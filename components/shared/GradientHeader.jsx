@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Search, User, ShoppingCart, Menu, X } from 'lucide-react';
 
-const SolidHeader = () => {
+const GradientHeader = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
@@ -25,7 +25,7 @@ const SolidHeader = () => {
           {/* Logo container */}
           <div className="flex items-center">
             <img 
-              src="logo.svg" 
+              src="white-logo.svg" 
               alt="Aeromen Logo" 
               className="h-8 md:h-12 object-contain"
             />
@@ -187,4 +187,4 @@ const SolidHeader = () => {
   );
 };
 
-export default SolidHeader;
+export default GradientHeader;

@@ -1,0 +1,158 @@
+"use client"
+
+import React, { useState } from 'react';
+
+const collectionsData = [
+  {
+    label: 'Checks',
+    img: 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f',
+    hoverImg: 'https://images.unsplash.com/photo-1517841905240-472988babdf9',
+  },
+  {
+    label: 'Prints',
+    img: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e',
+    hoverImg: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c',
+  },
+  {
+    label: 'Stripes',
+    img: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308',
+    hoverImg: 'https://images.unsplash.com/photo-1465101046530-73398c7f28ca',
+  },
+  {
+    label: 'Plains',
+    img: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308',
+    hoverImg: 'https://images.unsplash.com/photo-1465101046530-73398c7f28ca',
+  },
+  {
+    label: 'Core Range',
+    img: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308',
+    hoverImg: 'https://images.unsplash.com/photo-1465101046530-73398c7f28ca',
+  },
+];
+
+const headingStyle = {
+  width: '375.072px',
+  height: '45px',
+  flexShrink: 0,
+  color: '#000',
+  textAlign: 'center',
+  fontFamily: 'Montserrat, sans-serif',
+  fontSize: '36px',
+  fontStyle: 'normal',
+  fontWeight: 700,
+  lineHeight: '44px',
+  letterSpacing: '-1.44px',
+  margin: '0 auto',
+  marginBottom: '12px',
+};
+
+const subheadingStyle = {
+  textAlign: 'center',
+  color: '#555',
+  fontFamily: 'Montserrat, sans-serif',
+  fontSize: '18px',
+  marginBottom: '32px',
+};
+
+const containerStyle = {
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  padding: '40px 0',
+};
+
+const cardsRowStyle = {
+  display: 'flex',
+  gap: '24px',
+  justifyContent: 'center',
+};
+
+const cardOuterStyle = {
+  width: '242.339px',
+  height: '323px',
+  borderRadius: '12px',
+  flexShrink: 0,
+  position: 'relative',
+  overflow: 'hidden',
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'flex-end',
+  justifyContent: 'center',
+  transition: 'box-shadow 0.2s',
+  background: '#eee',
+};
+
+const imgStyle = {
+  position: 'absolute',
+  top: 0,
+  left: 0,
+  width: '100%',
+  height: '100%',
+  objectFit: 'cover',
+  transition: 'opacity 0.5s ease',
+  zIndex: 1,
+};
+
+const labelStyle = {
+  position: 'absolute',
+  bottom: '24px',
+  left: '0',
+  width: '100%',
+  color: '#fff',
+  fontFamily: 'Montserrat, sans-serif',
+  fontWeight: 700,
+  fontSize: '40px',
+  textAlign: 'center',
+  textShadow: '0 2px 8px rgba(0,0,0,0.4)',
+  letterSpacing: '-1.2px',
+  zIndex: 2,
+};
+
+const CollectionCard = ({ label, img, hoverImg }) => {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div
+      style={cardOuterStyle}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <img
+        src={img}
+        alt={label}
+        style={{ ...imgStyle, opacity: hovered ? 0 : 1 }}
+        draggable={false}
+      />
+      <img
+        src={hoverImg}
+        alt={label + ' hover'}
+        style={{ ...imgStyle, opacity: hovered ? 1 : 0 }}
+        draggable={false}
+      />
+      <span style={labelStyle}>{label}</span>
+    </div>
+  );
+};
+
+const Collections = () => (
+  <section style={containerStyle}>
+    <h2 style={headingStyle}>Our Collections</h2>
+    <div style={subheadingStyle}>
+      Explore our most-ordered styles, designed to move quickly off your shelves.
+    </div>
+    <div style={cardsRowStyle}>
+      {collectionsData.map((col) => (
+        <CollectionCard key={col.label} {...col} />
+      ))}
+    </div>
+    <div
+      style={{
+        width: '1277px',
+        height: '1px',
+        background: 'var(--Blue-blue-300, #728BAB)',
+        margin: '40px auto 0',
+      }}
+    />
+  </section>
+);
+
+export default Collections;

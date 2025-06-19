@@ -1,5 +1,7 @@
+"use client"
+
 import React from 'react';
-import { FaShieldAlt, FaFacebookF, FaInstagram, FaTwitter, FaLinkedinIn, FaPhoneAlt, FaWhatsapp } from 'react-icons/fa';
+import { FaShieldAlt, FaFacebookF, FaInstagram, FaTwitter, FaLinkedinIn, FaPhoneAlt, FaWhatsapp, FaEnvelope } from 'react-icons/fa';
 
 const Footer = () => {
   return (
@@ -8,7 +10,7 @@ const Footer = () => {
       style={{ background: 'var(--Foundation-Blue-Dark, #1A2D5D)' }}
     >
       {/* Top Section */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:px-20 px-4 pt-10 lg:pt-20 gap-10 lg:gap-20 w-full">
+      <div className="flex flex-col lg:flex-row justify-between items-start px-4 sm:px-8 lg:px-20 pt-10 lg:pt-20 gap-10 lg:gap-20 w-full">
         {/* Left: Info & Features */}
         <div className="flex flex-col gap-7 max-w-xl w-full">
           <div className="flex flex-col gap-1">
@@ -36,7 +38,7 @@ const Footer = () => {
         </div>
         {/* Right: Form */}
         <div className="flex justify-center w-full lg:w-auto">
-          <form className="bg-transparent flex flex-col gap-4 lg:gap-5 w-full max-w-[545px] mx-auto">
+          <form id="enquiry-form" className="bg-transparent flex flex-col gap-4 lg:gap-5 w-full max-w-[545px] mx-auto">
             <div className="text-2xl lg:text-4xl font-bold text-blue-100 font-montserrat leading-8 lg:leading-10 mb-2 text-center lg:text-left">Get Your Bulk Order Quote</div>
             <input
               type="text"
@@ -78,11 +80,11 @@ const Footer = () => {
       {/* Divider */}
       <div className="w-[95%] h-px bg-blue-300 mx-auto my-6 lg:my-8" />
       {/* Middle Section: Links & Info */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:px-20 px-4 gap-8 lg:gap-0 w-full">
+      <div className="flex flex-col lg:flex-row justify-between items-start px-4 sm:px-8 lg:px-20 gap-8 lg:gap-8 w-full">
         {/* Company Info */}
-        <div className="flex flex-col gap-4 max-w-xs w-full mb-6 lg:mb-0">
-          <div className="text-xl font-bold text-white font-montserrat leading-9">AEROMEN</div>
-          <div className="text-base font-medium text-blue-200 font-montserrat">
+        <div className="flex flex-col gap-4 max-w-xs w-full mb-6 lg:mb-0 items-center lg:items-start">
+          <div className="text-xl font-bold text-white font-montserrat leading-9 text-center lg:text-left">AEROMEN</div>
+          <div className="text-base font-medium text-blue-200 font-montserrat text-center lg:text-left">
             Crafted for Men. Trusted by Businesses.<br />
             <span className="font-extrabold">Made in India • Delivered Nationwide</span>
           </div>
@@ -94,32 +96,32 @@ const Footer = () => {
           </div>
         </div>
         {/* Quick Links */}
-        <div className="flex flex-col gap-5 min-w-[120px] w-full mb-6 lg:mb-0 items-center lg:items-start">
-          <div className="text-base font-bold text-white font-montserrat leading-9">Quick Links</div>
-          <div className="flex flex-col gap-2 w-full items-center lg:items-start">
-            <a href="#" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)]" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>About Us</a>
-            <a href="#" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)]" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>Products</a>
-            <a href="#" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)]" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>Bulk Orders</a>
-            <a href="#" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)]" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>Download Catalog</a>
+        <div className="flex flex-col gap-5 min-w-[120px] w-full mb-6 lg:mb-0">
+          <div className="text-base font-bold text-white font-montserrat leading-9 text-center lg:text-left">Quick Links</div>
+          <div className="flex flex-col gap-2 w-full">
+            <a href="#" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)] text-center lg:text-left hover:text-white transition-colors" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>About Us</a>
+            <a href="#" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)] text-center lg:text-left hover:text-white transition-colors" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>Products</a>
+            <a href="#" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)] text-center lg:text-left hover:text-white transition-colors" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>Bulk Orders</a>
+            <a href="#" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)] text-center lg:text-left hover:text-white transition-colors" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>Download Catalog</a>
           </div>
         </div>
         {/* Customer Service Links */}
-        <div className="flex flex-col gap-5 min-w-[120px] w-full mb-6 lg:mb-0 items-center lg:items-start">
-          <div className="text-base font-bold text-white font-montserrat leading-9">Customer Service</div>
-          <div className="flex flex-col gap-2 w-full items-center lg:items-start">
-            <a href="#" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)]" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>Contact Us</a>
-            <a href="#" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)]" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>FAQ</a>
+        <div className="flex flex-col gap-5 min-w-[120px] w-full mb-6 lg:mb-0">
+          <div className="text-base font-bold text-white font-montserrat leading-9 text-center lg:text-left">Customer Service</div>
+          <div className="flex flex-col gap-2 w-full">
+            <a href="#" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)] text-center lg:text-left hover:text-white transition-colors" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>Contact Us</a>
+            <a href="/Faq" className="font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)] text-center lg:text-left hover:text-white transition-colors" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>FAQ</a>
           </div>
         </div>
         {/* Customer Service Address & Phone */}
-        <div className="flex flex-col gap-2 max-w-xs w-full items-center lg:items-start">
-          <div className="text-base font-bold text-white font-montserrat leading-9 mb-1">Customer Service</div>
+        <div className="flex flex-col gap-2 max-w-xs w-full">
+          <div className="text-base font-bold text-white font-montserrat leading-9 mb-1 text-center lg:text-left">Customer Service</div>
           <div className="text-base font-medium text-blue-200 font-montserrat text-center lg:text-left">
             C-19, 2nd Floor, Beliram Industrial Estate, S.V.Road, Dahisar (East), Mumbai-400 068
           </div>
-          <div className="flex items-center gap-2 font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)] text-center lg:text-left" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>
+          <div className="flex flex-col sm:flex-row items-center gap-2 font-montserrat font-medium text-[15px] leading-normal text-[var(--Blue-blue-200,#9EAFC6)] text-center lg:text-left" style={{letterSpacing: '-0.6px', fontStyle: 'normal'}}>
             <span className="flex items-center gap-1"><FaPhoneAlt className="inline-block" />Phone</span>
-            <span className="mx-1">|</span>
+            <span className="hidden sm:inline mx-1">|</span>
             <span className="flex items-center gap-1"><FaWhatsapp className="inline-block" />WhatsApp:</span>
             <span className="font-bold">+91 82177 20449</span>
           </div>
@@ -130,17 +132,23 @@ const Footer = () => {
       {/* Bottom Bar */}
       <div className="w-full flex flex-col items-center justify-center pb-4">
         <div
-          className="w-full flex flex-col sm:flex-row items-center justify-between py-2 px-4 lg:px-8 gap-2"
+          className="w-full flex flex-col sm:flex-row items-center justify-between py-4 px-4 sm:px-8 lg:px-20 gap-4"
           style={{ background: 'lightgray 50% / cover no-repeat' }}
         >
-          <span className="text-black font-medium mb-2 sm:mb-0 w-full sm:w-auto text-center sm:text-left">Quick Enquiry? Let's Talk.</span>
-          <div className="flex flex-row gap-2 w-full sm:w-auto justify-center sm:justify-end">
-            <button className="flex items-center gap-2 bg-blue-900 text-white px-4 py-2 rounded-md text-base font-medium whitespace-nowrap w-full sm:w-auto justify-center"><FaPhoneAlt /> Call</button>
-            <button className="flex items-center gap-2 bg-white text-blue-900 px-4 py-2 rounded-md border text-base font-medium whitespace-nowrap w-full sm:w-auto justify-center"><FaWhatsapp /> WhatsApp</button>
-            <button className="flex items-center gap-2 bg-white text-blue-900 px-4 py-2 rounded-md border text-base font-medium whitespace-nowrap w-full sm:w-auto justify-center">Enquiry Form</button>
+          <span className="text-black font-medium text-center sm:text-left">Quick Enquiry? Let's Talk.</span>
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto justify-center sm:justify-end">
+            <button className="flex items-center justify-center gap-2 bg-blue-900 text-white px-4 py-2 rounded-md text-base font-medium whitespace-nowrap w-full sm:w-auto">
+              <FaPhoneAlt className="w-4 h-4" /> <a href="tel:917304862949">Call</a>
+            </button>
+            <button className="flex items-center justify-center gap-2 bg-white text-blue-900 px-4 py-2 rounded-md border text-base font-medium whitespace-nowrap w-full sm:w-auto">
+              <FaWhatsapp className="w-4 h-4" /><a href='https://wa.me/917304862949'> WhatsApp</a>
+            </button>
+            <button className="flex items-center justify-center gap-2 bg-white text-blue-900 px-4 py-2 rounded-md border text-base font-medium whitespace-nowrap w-full sm:w-auto">
+              <FaEnvelope className="w-4 h-4" /> <a href="#enquiry-form" className="w-full h-full flex items-center justify-center gap-2">Enquiry Form</a>
+            </button>
           </div>
         </div>
-        <div className="text-blue-50 text-base font-bold font-montserrat leading-9 mt-2 text-center px-2 w-full break-words">
+        <div className="text-blue-50 text-base font-bold font-montserrat leading-9 mt-4 text-center px-4 sm:px-8 lg:px-20 w-full break-words">
           © 2025 Aeromen. All rights reserved. Formal /semi casual wear designed for scale.
         </div>
       </div>

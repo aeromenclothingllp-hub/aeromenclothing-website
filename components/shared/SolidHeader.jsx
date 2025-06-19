@@ -25,7 +25,7 @@ const SolidHeader = () => {
           {/* Logo container */}
           <div className="flex items-center">
             <img 
-              src="logo.svg" 
+              src="black-logo.svg" 
               alt="Aeromen Logo" 
               className="h-8 md:h-12 object-contain"
             />
