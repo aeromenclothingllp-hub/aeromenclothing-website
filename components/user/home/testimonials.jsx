@@ -40,18 +40,19 @@ const testimonials = [
 ];
 
 const STAR_COLOR = '#4EA62F';
-const CARDS_PER_ROW = 3;
-const CARD_WIDTH = 610 + 32; // desktop width + gap
-const CARD_HEIGHT = 270; // desktop height
+const CARD_WIDTH_DESKTOP = 610; // Reduced from 610
+const CARD_GAP_DESKTOP = 24; // Reduced from 32
+const CARD_GAP_MOBILE = 40;
 
 const StarRating = ({ rating }) => (
   <div className="flex items-center gap-1">
     {[...Array(5)].map((_, i) => (
       <svg
         key={i}
-        width="20"
-        height="20"
+        width="16"
+        height="16"
         viewBox="0 0 20 20"
+        className="md:w-5 md:h-5"
         fill={i < rating ? STAR_COLOR : '#fff'}
         fillOpacity={i < rating ? 1 : 0.3}
         xmlns="http://www.w3.org/2000/svg"
@@ -62,121 +63,142 @@ const StarRating = ({ rating }) => (
   </div>
 );
 
-const TestimonialCard = ({ testimonial }) => {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-  if (!mounted) return null; // or a skeleton
+const TestimonialCard = ({ testimonial, isMobile }) => {
+  const cardStyle = {
+    background: "rgba(255,255,255,0.08)",
+    borderRadius: 20,
+    boxSizing: 'border-box',
+    ...(isMobile ? {
+      width: '98vw',
+      maxWidth: '430px',
+      minWidth: '360px',
+      height: 'auto',
+      minHeight: '200px'
+    } : {
+      width: `${CARD_WIDTH_DESKTOP}px`,
+      minWidth: `${CARD_WIDTH_DESKTOP}px`,
+      maxWidth: `${CARD_WIDTH_DESKTOP}px`,
+      height: '240px',
+      minHeight: '240px',
+      maxHeight: '240px'
+    })
+  };
 
-  // Responsive padding and spacing
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   return (
     <div
-      className="flex flex-col items-start gap-[10px] p-4 md:p-[40px]"
-      style={{ 
-        background: "rgba(255,255,255,0.08)", 
-        borderRadius: 24,
-        boxSizing: 'border-box',
-        width: '95vw',
-        minWidth: '95vw',
-        maxWidth: 610,
-        height: isMobile ? 210 : 270, // more height for mobile
-        minHeight: isMobile ? 210 : 270,
-        maxHeight: isMobile ? 240 : 270,
-        paddingBottom: isMobile ? 28 : 40, // extra bottom padding for mobile
-        paddingTop: isMobile ? 20 : 40,
-        paddingLeft: isMobile ? 16 : 40,
-        paddingRight: isMobile ? 16 : 40,
-        // Desktop overrides
-        ...(typeof window !== 'undefined' && window.innerWidth >= 768 ? {
-          width: 610,
-          minWidth: 610,
-          maxWidth: 610,
-        } : {})
-      }}
+      className="flex flex-col items-start gap-2 p-4 md:gap-3 md:p-6"
+      style={cardStyle}
     >
-      <div className="flex items-center justify-between w-full mb-2">
-        <div className="flex items-center gap-2 md:gap-4">
+      <div className="flex items-center justify-between w-full">
+        <div className="flex items-center gap-2 md:gap-3">
           <img
             src={testimonial.avatar}
             alt={testimonial.name}
-            className="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover border-2 border-white"
+            className="w-8 h-8 md:w-10 md:h-10 rounded-full object-cover border-2 border-white flex-shrink-0"
           />
-          <div>
-            <div className="text-white font-semibold text-base md:text-lg">{testimonial.name}</div>
-            <div className="text-gray-300 text-xs md:text-sm">{testimonial.title}</div>
+          <div className="min-w-0">
+            <div className="text-white font-semibold text-sm md:text-base truncate">{testimonial.name}</div>
+            <div className="text-gray-300 text-xs md:text-sm truncate">{testimonial.title}</div>
           </div>
         </div>
-        <StarRating rating={testimonial.rating} />
+        <div className="flex-shrink-0">
+          <StarRating rating={testimonial.rating} />
+        </div>
       </div>
-      <div className="text-2xl md:text-[56px] font-extrabold leading-none" style={{ color: STAR_COLOR, fontFamily: 'serif' }}>
+      
+      <div className="text-xl md:text-4xl font-extrabold leading-none" style={{ color: STAR_COLOR, fontFamily: 'serif' }}>
         &ldquo;
       </div>
-      <div className="text-white text-xs md:text-base leading-relaxed" style={{marginBottom: isMobile ? 8 : 0}}>{testimonial.text}</div>
+      
+      <div className="text-white text-xs md:text-sm leading-relaxed flex-1 overflow-hidden">
+        {testimonial.text}
+      </div>
     </div>
   );
 };
 
-const ContinuousMarqueeRow = ({ testimonials, reverse }) => {
+const ContinuousMarqueeRow = ({ testimonials, reverse = false }) => {
   const containerRef = useRef();
   const [offset, setOffset] = useState(0);
-  const [cardWidth, setCardWidth] = useState(CARD_WIDTH); // default to desktop for SSR
-  const [scrollSpeed, setScrollSpeed] = useState(0.5); // default to desktop
+  const [isMounted, setIsMounted] = useState(false);
+  const [dimensions, setDimensions] = useState({
+    isMobile: false,
+    cardWidth: CARD_WIDTH_DESKTOP,
+    gap: CARD_GAP_DESKTOP,
+    scrollSpeed: 0.3
+  });
+
   const totalCards = testimonials.length;
   const marqueeTestimonials = [...testimonials, ...testimonials];
   const direction = reverse ? -1 : 1;
 
-  // Set cardWidth and scrollSpeed on client
   useEffect(() => {
-    function updateCardWidthAndSpeed() {
-      if (window.innerWidth < 768) {
-        setCardWidth(window.innerWidth * 0.95 + 16);
-        setScrollSpeed(1.3); // slightly faster for smoother, continuous movement on mobile
-      } else {
-        setCardWidth(CARD_WIDTH);
-        setScrollSpeed(0.5); // slower for desktop
-      }
-    }
-    updateCardWidthAndSpeed();
-    window.addEventListener('resize', updateCardWidthAndSpeed);
-    return () => window.removeEventListener('resize', updateCardWidthAndSpeed);
+    setIsMounted(true);
   }, []);
 
-  const totalWidth = marqueeTestimonials.length * cardWidth;
+  useEffect(() => {
+    if (!isMounted) return;
+    
+    function updateDimensions() {
+      const isMobile = window.innerWidth < 768;
+      const cardWidth = isMobile ? 320 : CARD_WIDTH_DESKTOP; // Fixed mobile width
+      const gap = isMobile ? CARD_GAP_MOBILE : CARD_GAP_DESKTOP;
+      
+      setDimensions({
+        isMobile,
+        cardWidth: cardWidth + gap,
+        gap,
+        scrollSpeed: isMobile ? 0.4 : 0.3
+      });
+    }
+    
+    updateDimensions();
+    window.addEventListener('resize', updateDimensions);
+    return () => window.removeEventListener('resize', updateDimensions);
+  }, [isMounted]);
 
   useEffect(() => {
+    if (!isMounted) return;
+    
     let animationFrame;
     const animate = () => {
       setOffset((prev) => {
-        let next = prev + direction * scrollSpeed;
-        if (direction === 1 && next >= totalCards * cardWidth) {
+        let next = prev + direction * dimensions.scrollSpeed;
+        const singleSetWidth = totalCards * dimensions.cardWidth;
+        
+        if (direction === 1 && next >= singleSetWidth) {
           return 0;
-        } else if (direction === -1 && next <= -totalCards * cardWidth) {
+        } else if (direction === -1 && next <= -singleSetWidth) {
           return 0;
         }
         return next;
       });
       animationFrame = requestAnimationFrame(animate);
     };
+    
     animationFrame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animationFrame);
-  }, [direction, totalCards, cardWidth, scrollSpeed]);
+  }, [direction, totalCards, dimensions, isMounted]);
 
-  // Responsive gap
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  if (!isMounted) return null;
 
   return (
-    <div className="w-full overflow-x-hidden flex justify-center min-h-0">
+    <div className="w-full overflow-hidden flex justify-center">
       <div
         ref={containerRef}
-        className={`flex ${isMobile ? 'gap-3' : 'gap-8'}`}
+        className="flex"
         style={{
-          width: totalWidth,
-          transform: `translate3d(${-offset}px, 0, 0)`, // GPU-accelerated
-          transition: 'none',
+          gap: `${dimensions.gap}px`,
+          transform: `translate3d(${-offset}px, 0, 0)`,
+          willChange: 'transform',
         }}
       >
-        {marqueeTestimonials.map((t, i) => (
-          <TestimonialCard testimonial={t} key={i + t.name} />
+        {marqueeTestimonials.map((testimonial, i) => (
+          <TestimonialCard 
+            testimonial={testimonial} 
+            key={`${testimonial.name}-${i}`}
+            isMobile={dimensions.isMobile}
+          />
         ))}
       </div>
     </div>
@@ -184,24 +206,21 @@ const ContinuousMarqueeRow = ({ testimonials, reverse }) => {
 };
 
 export default function Testimonials() {
-  // Responsive vertical gap between rows
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   return (
     <section
-      className="flex flex-col items-center justify-center w-full pb-12 md:pb-24 min-h-0"
-      style={{ background: '#223C7C', flexShrink: 0 }}
+      className="flex flex-col items-center justify-center w-full py-8 md:py-16"
+      style={{ background: '#223C7C' }}
     >
-      <div className="flex flex-col items-center gap-4 px-4 md:px-0" style={{ width: "100%", maxWidth: 622 }}>
-        <h2 className="text-white text-2xl md:text-4xl font-bold text-center mt-8 md:mt-12">
+      <div className="flex flex-col items-center gap-3 px-4 md:gap-4 md:px-0 max-w-2xl">
+        <h2 className="text-white text-xl md:text-3xl font-bold text-center">
           What Retailers Say About Us
         </h2>
         <p className="text-gray-300 text-sm md:text-base text-center">
           Hear the trusted feedback from customers who have put their faith in us
         </p>
       </div>
-      <div
-        className={`flex flex-col justify-center items-center ${isMobile ? 'gap-5 mt-6' : 'gap-[60px] mt-16'} w-full min-h-0`}
-      >
+      
+      <div className="flex flex-col justify-center items-center gap-4 md:gap-8 mt-6 md:mt-12 w-full">
         <ContinuousMarqueeRow testimonials={testimonials.slice(0, 3).concat(testimonials.slice(3, 5))} />
         <ContinuousMarqueeRow testimonials={testimonials.slice(2).concat(testimonials.slice(0, 2))} reverse />
       </div>

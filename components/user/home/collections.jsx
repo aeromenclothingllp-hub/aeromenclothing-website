@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 const collectionsData = [
   {
@@ -65,6 +65,7 @@ const cardsRowStyle = {
   display: 'flex',
   gap: '24px',
   justifyContent: 'center',
+  flexWrap: 'wrap', // Added for better mobile fallback
 };
 
 const cardOuterStyle = {
@@ -108,11 +109,50 @@ const labelStyle = {
   zIndex: 2,
 };
 
-const CollectionCard = ({ label, img, hoverImg }) => {
+const mobileCardsRowStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(2, 140px)',
+  gap: '16px',
+  justifyContent: 'center',
+  width: '100%',
+  margin: '0 auto',
+};
+
+const mobileCardOuterStyle = {
+  width: '140px',
+  height: '180px',
+  borderRadius: '10px',
+  position: 'relative',
+  overflow: 'hidden',
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'flex-end',
+  justifyContent: 'center',
+  background: '#eee',
+  boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+  transition: 'box-shadow 0.2s',
+};
+
+const mobileLabelStyle = {
+  position: 'absolute',
+  bottom: '12px',
+  left: '0',
+  width: '100%',
+  color: '#fff',
+  fontFamily: 'Montserrat, sans-serif',
+  fontWeight: 700,
+  fontSize: '18px',
+  textAlign: 'center',
+  textShadow: '0 2px 8px rgba(0,0,0,0.4)',
+  letterSpacing: '-1.2px',
+  zIndex: 2,
+};
+
+const CollectionCard = ({ label, img, hoverImg, isMobile }) => {
   const [hovered, setHovered] = useState(false);
   return (
     <div
-      style={cardOuterStyle}
+      style={isMobile ? mobileCardOuterStyle : cardOuterStyle}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -128,31 +168,113 @@ const CollectionCard = ({ label, img, hoverImg }) => {
         style={{ ...imgStyle, opacity: hovered ? 1 : 0 }}
         draggable={false}
       />
-      <span style={labelStyle}>{label}</span>
+      <span style={isMobile ? mobileLabelStyle : labelStyle}>{label}</span>
     </div>
   );
 };
 
-const Collections = () => (
-  <section style={containerStyle}>
-    <h2 style={headingStyle}>Our Collections</h2>
-    <div style={subheadingStyle}>
-      Explore our most-ordered styles, designed to move quickly off your shelves.
-    </div>
-    <div style={cardsRowStyle}>
-      {collectionsData.map((col) => (
-        <CollectionCard key={col.label} {...col} />
-      ))}
-    </div>
-    <div
-      style={{
-        width: '1277px',
-        height: '1px',
-        background: 'var(--Blue-blue-300, #728BAB)',
-        margin: '40px auto 0',
-      }}
-    />
-  </section>
-);
+const Collections = () => {
+  const [isMobile, setIsMobile] = useState(null); // Changed to null initially
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    // Set client-side flag
+    setIsClient(true);
+    
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth <= 600);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // Don't render until we know the screen size
+  if (!isClient || isMobile === null) {
+    return (
+      <section style={containerStyle}>
+        <div style={{ height: '400px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div>Loading...</div>
+        </div>
+      </section>
+    );
+  }
+
+  if (isMobile) {
+    // 2 cards per row, always 3 rows for 5 cards
+    const rows = [];
+    for (let i = 0; i < collectionsData.length; i += 2) {
+      rows.push(collectionsData.slice(i, i + 2));
+    }
+    
+    return (
+      <section style={containerStyle}>
+        <h2 style={{...headingStyle, fontSize: '22px', lineHeight: '28px', width: '90vw', height: 'auto'}}>Our Collections</h2>
+        <div style={{...subheadingStyle, fontSize: '13px', marginBottom: '18px'}}>Explore our most-ordered styles, designed to move quickly off your shelves.</div>
+        {rows.map((row, idx) => {
+          // If this is the last row and only one card, use flexbox to center
+          const isLastRow = idx === rows.length - 1 && row.length === 1;
+          return (
+            <div
+              key={idx}
+              style={
+                isLastRow
+                  ? {
+                      display: 'flex',
+                      justifyContent: 'center',
+                      gap: '16px',
+                      width: '100%',
+                      margin: '0 auto',
+                      marginBottom: idx !== rows.length - 1 ? '28px' : 0,
+                    }
+                  : {
+                      ...mobileCardsRowStyle,
+                      marginBottom: idx !== rows.length - 1 ? '28px' : 0,
+                    }
+              }
+            >
+              {row.map((col) => (
+                <CollectionCard key={col.label} {...col} isMobile={true} />
+              ))}
+            </div>
+          );
+        })}
+        <div
+          style={{
+            width: '90vw',
+            maxWidth: '320px',
+            height: '1px',
+            background: 'var(--Blue-blue-300, #728BAB)',
+            margin: '18px auto 0',
+          }}
+        />
+      </section>
+    );
+  }
+
+  // Desktop/tablet: original layout
+  return (
+    <section style={containerStyle}>
+      <h2 style={headingStyle}>Our Collections</h2>
+      <div style={subheadingStyle}>
+        Explore our most-ordered styles, designed to move quickly off your shelves.
+      </div>
+      <div style={cardsRowStyle}>
+        {collectionsData.map((col) => (
+          <CollectionCard key={col.label} {...col} isMobile={false} />
+        ))}
+      </div>
+      <div
+        style={{
+          width: '1277px',
+          height: '1px',
+          background: 'var(--Blue-blue-300, #728BAB)',
+          margin: '40px auto 0',
+        }}
+      />
+    </section>
+  );
+};
 
 export default Collections;

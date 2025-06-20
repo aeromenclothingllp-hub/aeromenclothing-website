@@ -1,7 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
 @import "tailwindcss";
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
+}
+
+.gradient-header-btn {
+  transition: filter 0.2s, box-shadow 0.2s;
+}
+.gradient-header-btn:hover {
+  cursor: pointer;
+  filter: brightness(1.15);
+  box-shadow: 0 2px 8px 0 rgba(255,255,255,0.15);
 }
 

@@ -136,14 +136,14 @@ const Footer = () => {
           style={{ background: 'lightgray 50% / cover no-repeat' }}
         >
           <span className="text-black font-medium text-center sm:text-left">Quick Enquiry? Let's Talk.</span>
-          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto justify-center sm:justify-end">
-            <button className="flex items-center justify-center gap-2 bg-blue-900 text-white px-4 py-2 rounded-md text-base font-medium whitespace-nowrap w-full sm:w-auto">
+          <div className="flex flex-row flex-wrap gap-2 w-full sm:w-auto justify-center sm:justify-end">
+            <button className="flex items-center justify-center gap-2 bg-blue-900 text-white px-3 py-2 rounded-md text-sm sm:text-base font-medium whitespace-nowrap w-full sm:w-auto min-w-0 max-w-[130px] sm:max-w-none">
               <FaPhoneAlt className="w-4 h-4" /> <a href="tel:917304862949">Call</a>
             </button>
-            <button className="flex items-center justify-center gap-2 bg-white text-blue-900 px-4 py-2 rounded-md border text-base font-medium whitespace-nowrap w-full sm:w-auto">
+            <button className="flex items-center justify-center gap-2 bg-white text-blue-900 px-3 py-2 rounded-md border text-sm sm:text-base font-medium whitespace-nowrap w-full sm:w-auto min-w-0 max-w-[130px] sm:max-w-none">
               <FaWhatsapp className="w-4 h-4" /><a href='https://wa.me/917304862949'> WhatsApp</a>
             </button>
-            <button className="flex items-center justify-center gap-2 bg-white text-blue-900 px-4 py-2 rounded-md border text-base font-medium whitespace-nowrap w-full sm:w-auto">
+            <button className="flex items-center justify-center gap-2 bg-white text-blue-900 px-3 py-2 rounded-md border text-sm sm:text-base font-medium whitespace-nowrap w-full sm:w-auto min-w-0 max-w-[130px] sm:max-w-none">
               <FaEnvelope className="w-4 h-4" /> <a href="#enquiry-form" className="w-full h-full flex items-center justify-center gap-2">Enquiry Form</a>
             </button>
           </div>

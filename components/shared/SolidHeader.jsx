@@ -9,7 +9,15 @@ const SolidHeader = () => {
     <header className="w-full bg-white border-b border-gray-100">
       {/* Top bar with contact info and icons */}
       <div className="w-full px-4 md:px-6 py-3 flex justify-between items-center">
-        <div className="text-sm text-gray-600 hidden md:block">
+      <div className="text-sm text-white hidden md:block" style={{
+          color: '#000000',
+          fontFamily: 'Montserrat, sans-serif',
+          fontSize: '16px',
+          fontStyle: 'normal',
+          fontWeight: 400,
+          lineHeight: 'normal',
+          letterSpacing: '-0.64px'
+        }}>
           Contact us
         </div>
         <div className="flex items-center space-x-2 md:space-x-4">
