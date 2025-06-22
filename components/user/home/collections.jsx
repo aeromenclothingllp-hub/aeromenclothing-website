@@ -1,6 +1,13 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
+import { Montserrat } from 'next/font/google';
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-montserrat',
+});
 
 const collectionsData = [
   {
@@ -36,7 +43,6 @@ const headingStyle = {
   flexShrink: 0,
   color: '#000',
   textAlign: 'center',
-  fontFamily: 'Montserrat, sans-serif',
   fontSize: '36px',
   fontStyle: 'normal',
   fontWeight: 700,
@@ -49,7 +55,6 @@ const headingStyle = {
 const subheadingStyle = {
   textAlign: 'center',
   color: '#555',
-  fontFamily: 'Montserrat, sans-serif',
   fontSize: '18px',
   marginBottom: '32px',
 };
@@ -100,7 +105,6 @@ const labelStyle = {
   left: '0',
   width: '100%',
   color: '#fff',
-  fontFamily: 'Montserrat, sans-serif',
   fontWeight: 700,
   fontSize: '40px',
   textAlign: 'center',
@@ -139,7 +143,6 @@ const mobileLabelStyle = {
   left: '0',
   width: '100%',
   color: '#fff',
-  fontFamily: 'Montserrat, sans-serif',
   fontWeight: 700,
   fontSize: '18px',
   textAlign: 'center',
@@ -193,7 +196,7 @@ const Collections = () => {
   // Don't render until we know the screen size
   if (!isClient || isMobile === null) {
     return (
-      <section style={containerStyle}>
+      <section style={containerStyle} className={montserrat.variable}>
         <div style={{ height: '400px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div>Loading...</div>
         </div>
@@ -209,7 +212,7 @@ const Collections = () => {
     }
     
     return (
-      <section style={containerStyle}>
+      <section style={containerStyle} className={montserrat.variable}>
         <h2 style={{...headingStyle, fontSize: '22px', lineHeight: '28px', width: '90vw', height: 'auto'}}>Our Collections</h2>
         <div style={{...subheadingStyle, fontSize: '13px', marginBottom: '18px'}}>Explore our most-ordered styles, designed to move quickly off your shelves.</div>
         {rows.map((row, idx) => {
@@ -255,7 +258,7 @@ const Collections = () => {
 
   // Desktop/tablet: original layout
   return (
-    <section style={containerStyle}>
+    <section style={containerStyle} className={montserrat.variable}>
       <h2 style={headingStyle}>Our Collections</h2>
       <div style={subheadingStyle}>
         Explore our most-ordered styles, designed to move quickly off your shelves.

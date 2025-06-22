@@ -1,5 +1,18 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import { Montserrat, Open_Sans } from 'next/font/google';
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  weight: ['400', '600', '800'],
+  variable: '--font-montserrat',
+});
+
+const openSans = Open_Sans({
+  subsets: ['latin'],
+  weight: ['400', '600'],
+  variable: '--font-open-sans',
+});
 
 const CARD_DATA = [
   {
@@ -15,7 +28,7 @@ const CARD_DATA = [
     img: "https://images.unsplash.com/photo-1517841905240-472988babdf9",
   },
   {
-    title: "100% In house manufacturing",
+    title: "100% In house\nmanufacturing",
     desc: "Every shirt is stitched checked and packed in house for consitent quality",
     number: "03",
     img: "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e",
@@ -27,7 +40,7 @@ const CARD_DATA = [
     img: "https://images.unsplash.com/photo-1519125323398-675f0ddb6308",
   },
   {
-    title: "Trusted Nation wide",
+    title: "Trusted\nNation wide",
     desc: "More than 20 years in this business category. 500+ retailers satisfied 1M+ shirts delivered 88% dispatch last year",
     number: "05",
     img: "https://images.unsplash.com/photo-1465101046530-73398c7f28ca",
@@ -36,7 +49,6 @@ const CARD_DATA = [
 
 const headingStyle = {
   color: "#000",
-  fontFamily: 'Open Sans, sans-serif',
   fontSize: 64,
   fontStyle: "normal",
   fontWeight: 600,
@@ -47,7 +59,6 @@ const headingStyle = {
 
 const subheadingStyle = {
   color: "#A0A0A0",
-  fontFamily: 'Open Sans, sans-serif',
   fontSize: 20,
   fontWeight: 400,
   textAlign: "center",
@@ -63,7 +74,6 @@ const pillStyle = {
   gap: 10,
   borderRadius: 40,
   border: "1px solid #DCDCDC",
-  fontFamily: 'Open Sans, sans-serif',
   fontSize: 16,
   color: "#222",
   background: "#fff",
@@ -84,7 +94,6 @@ const buttonStyle = {
   background: "#223C7C",
   color: "#ECECEC",
   textAlign: "center",
-  fontFamily: 'Montserrat, sans-serif',
   fontSize: 22,
   fontStyle: "normal",
   fontWeight: 600,
@@ -109,28 +118,29 @@ function Card({ card, isActive, customStyle, idx }) {
   const getResponsiveClasses = () => {
     const baseClasses = "relative overflow-hidden";
     
-    // Title classes
-    let titleClasses = "absolute left-6 top-6 text-white font-bold z-10";
-    let descClasses = "absolute left-6 bottom-6 text-white z-10";
+    // Title classes - mobile: left-4, desktop: left-6
+    let titleClasses = "absolute left-4 md:left-6 top-6 text-white font-bold z-10";
+    // Desc classes - mobile: left-4, desktop: left-6
+    let descClasses = "absolute left-4 md:left-6 bottom-6 text-white z-10";
     let numberClasses = "absolute right-5 top-3 text-gray-300 font-semibold z-10";
     
-    if (idx === 0) {
-      titleClasses += " text-lg md:text-lg leading-7 md:leading-7 max-w-[226px]";
-      descClasses += " text-sm md:text-lg leading-5 md:leading-normal max-w-[226px]";
-      numberClasses += " text-2xl md:text-4xl";
-    } else if (idx === 1 || idx === 2) {
-      titleClasses += " text-xs md:text-lg leading-4 md:leading-7 max-w-[120px] md:max-w-[226px]";
-      descClasses += " text-xs md:text-lg leading-4 md:leading-normal max-w-[120px] md:max-w-[226px] line-clamp-none";
-      numberClasses += " text-xl md:text-4xl";
-    } else if (idx === 3 || idx === 4) {
-      titleClasses += " text-base md:text-lg leading-6 md:leading-7 max-w-[226px]";
-      descClasses += " text-sm md:text-lg leading-5 md:leading-normal";
-      numberClasses += " text-2xl md:text-4xl";
-      if (idx === 4) {
-        descClasses += " right-10 md:right-6";
+    // For mobile, first 4 cards are in a 2x2 grid, so they need smaller text
+    if (idx >= 0 && idx <= 3) {
+      titleClasses += " text-[10px] md:text-lg leading-4 md:leading-7 max-w-[120px] md:max-w-[226px]";
+      if (idx === 0) {
+        // Desktop style for card 1
+        titleClasses = "absolute left-4 md:left-6 top-6 text-white font-bold z-10 text-[10px] leading-4 max-w-[120px] md:text-lg md:leading-7 md:max-w-[226px]";
+        descClasses += " text-[10px] md:text-lg leading-5 md:leading-normal max-w-[226px]";
       } else {
-        descClasses += " max-w-[226px]";
+        descClasses += " text-[10px] md:text-lg leading-4 md:leading-normal max-w-[120px] md:max-w-[226px] line-clamp-none";
       }
+      numberClasses += " text-lg md:text-4xl";
+
+    } else if (idx === 4) { // Card 5
+      titleClasses += " text-xs md:text-lg leading-6 md:leading-7 max-w-[226px]";
+      descClasses += " text-[10px] md:text-lg leading-5 md:leading-normal";
+      numberClasses += " text-lg md:text-4xl";
+      descClasses += " right-10 md:right-6";
     }
     
     return { baseClasses, titleClasses, descClasses, numberClasses };
@@ -169,28 +179,19 @@ function Card({ card, isActive, customStyle, idx }) {
       
       {/* Card heading (title) */}
       <div 
-        className={titleClasses}
+        className={`${titleClasses} ${montserrat.variable}`}
         style={{ 
-          fontFamily: "Montserrat, sans-serif", 
           letterSpacing: "-0.72px",
+          whiteSpace: "pre-line",
         }}
       >
-        {/* For 3rd card, break 'manufacturing' to new line */}
-        {idx === 2 ? (
-          <span>
-            100% In house<br/>
-            manufacturing
-          </span>
-        ) : (
-          card.title
-        )}
+        {card.title}
       </div>
       
       {/* Card text (desc) at bottom left */}
       <div
-        className={descClasses}
+        className={`${descClasses} ${openSans.variable}`}
         style={{
-          fontFamily: 'Open Sans, sans-serif',
           letterSpacing: "-0.72px",
           fontWeight: 400,
           whiteSpace: "pre-line",
@@ -214,7 +215,7 @@ export default function GridSection() {
   }, []);
 
   return (
-    <section className="w-full flex flex-col items-center py-12 px-2 md:px-0" style={{ background: "#F8F8F8" }}>
+    <section className={`w-full flex flex-col items-center py-12 px-2 md:px-0 ${montserrat.variable} ${openSans.variable}`} style={{ background: "#F8F8F8" }}>
       <div style={pillStyle}>Building Success Together</div>
       <h2
         style={{ ...headingStyle, fontSize: undefined }}
@@ -230,50 +231,58 @@ export default function GridSection() {
       </div>
       
       {/* Mobile layout */}
-      <div className="flex flex-col gap-4 w-full max-w-5xl md:hidden">
-        {/* Card 1: full width on mobile */}
-        <Card
-          card={CARD_DATA[0]}
-          isActive={activeIdx === 0}
-          customStyle={{ height: 200, width: '100%' }}
-          idx={0}
-        />
-        
-        {/* Cards 2 & 3: side by side on mobile - reduced height */}
+      <div className="flex flex-col gap-4 w-full max-w-5xl md:hidden px-4">
+        {/* Row 1: Cards 1 & 2 */}
         <div className="flex flex-row gap-4 w-full">
+          <div className="w-1/2">
+            <Card
+              card={CARD_DATA[0]}
+              isActive={activeIdx === 0}
+              customStyle={{ height: 220, width: '100%' }}
+              idx={0}
+            />
+          </div>
           <div className="w-1/2">
             <Card
               card={CARD_DATA[1]}
               isActive={activeIdx === 1}
-              customStyle={{ height: 220, width: '100%' }} // Reduced from 260 to 220
+              customStyle={{ height: 220, width: '100%' }}
               idx={1}
-            />
-          </div>
-          <div className="w-1/2">
-            <Card
-              card={CARD_DATA[2]}
-              isActive={activeIdx === 2}
-              customStyle={{ height: 220, width: '100%' }} // Reduced from 260 to 220
-              idx={2}
             />
           </div>
         </div>
         
-        {/* Card 4: full width on mobile */}
-        <Card
-          card={CARD_DATA[3]}
-          isActive={activeIdx === 3}
-          customStyle={{ height: 220, width: '100%' }}
-          idx={3}
-        />
+        {/* Row 2: Cards 3 & 4 */}
+        <div className="flex flex-row gap-4 w-full">
+          <div className="w-1/2">
+            <Card
+              card={CARD_DATA[2]}
+              isActive={activeIdx === 2}
+              customStyle={{ height: 220, width: '100%' }}
+              idx={2}
+            />
+          </div>
+          <div className="w-1/2">
+            <Card
+              card={CARD_DATA[3]}
+              isActive={activeIdx === 3}
+              customStyle={{ height: 220, width: '100%' }}
+              idx={3}
+            />
+          </div>
+        </div>
         
-        {/* Card 5: full width on mobile */}
-        <Card
-          card={CARD_DATA[4]}
-          isActive={activeIdx === 4}
-          customStyle={{ height: 240, width: '100%' }}
-          idx={4}
-        />
+        {/* Row 3: Card 5 - Square and Centered */}
+        <div className="flex justify-center w-full">
+          <div className="w-1/2">
+            <Card
+              card={CARD_DATA[4]}
+              isActive={activeIdx === 4}
+              customStyle={{ height: 220, width: '100%' }}
+              idx={4}
+            />
+          </div>
+        </div>
       </div>
       
       {/* Desktop layout */}
@@ -315,9 +324,8 @@ export default function GridSection() {
       </div>
       
       <button
-        className="flex justify-center items-center rounded-md font-bold bg-[#223C7C] text-[#ECECEC] font-montserrat font-semibold border-none mx-auto mt-8 cursor-pointer w-[120px] h-[32px] text-[14px] px-2 md:w-[187px] md:h-[41px] md:text-[22px] md:px-4"
+        className={`flex justify-center items-center rounded-md font-bold bg-[#223C7C] text-[#ECECEC] font-semibold border-none mx-auto mt-8 cursor-pointer w-[120px] h-[32px] text-[14px] px-2 md:w-[187px] md:h-[41px] md:text-[22px] md:px-4 ${montserrat.variable}`}
         style={{
-          fontFamily: 'Montserrat, sans-serif',
           fontWeight: 800,
           letterSpacing: '-0.88px',
         }}

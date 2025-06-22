@@ -104,6 +104,16 @@ const responsiveStyles = `
       min-width: 180px;
       max-width: 320px;
     }
+    .service-item svg {
+      width: 38px;
+      height: 38px;
+    }
+    .service-title {
+      font-size: 19px;
+    }
+    .service-desc {
+      font-size: 14px;
+    }
   }
   @media (max-width: 600px) {
     .services-container {
@@ -114,20 +124,24 @@ const responsiveStyles = `
     .services-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 18px;
+      gap: 16px;
       align-items: stretch;
     }
     .service-item {
       width: 100%;
       max-width: 100%;
       min-width: 0;
-      padding: 12px 0;
+      padding: 10px 0;
+    }
+    .service-item svg {
+      width: 32px;
+      height: 32px;
     }
     .service-title {
-      font-size: 18px;
+      font-size: 16px;
     }
     .service-desc {
-      font-size: 14px;
+      font-size: 13px;
     }
   }
 `;

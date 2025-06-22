@@ -1,5 +1,12 @@
 "use client"
 import React from "react";
+import { Montserrat } from 'next/font/google';
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  weight: ['400', '600'],
+  variable: '--font-montserrat',
+});
 
 const logos = [1, 2, 3, 4, 5];
 
@@ -64,8 +71,8 @@ export default function PartnerLogo() {
       </div>
       {/* Button */}
       <button
-        className="bg-[#1A2D5D] text-white px-6 sm:px-8 md:px-10 py-3 sm:py-4 rounded-md text-sm sm:text-base font-semibold shadow-md hover:bg-[#16305a] transition-colors"
-        style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 600 }}
+        className={`bg-[#1A2D5D] text-white px-6 sm:px-8 md:px-10 py-3 sm:py-4 rounded-md text-sm sm:text-base font-semibold shadow-md hover:bg-[#16305a] transition-colors ${montserrat.variable}`}
+        style={{ fontWeight: 600 }}
       >
         Become a Partner
       </button>

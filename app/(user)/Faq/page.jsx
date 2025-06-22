@@ -7,6 +7,7 @@ import { FaWhatsapp } from 'react-icons/fa'
 // Simple FAQItem component for collapsible FAQ entries
 const FAQItem = ({ question, answer }) => (
   <div
+    className="faq-item"
     style={{
       background: '#F8F8F8',
       borderRadius: '8px',
@@ -15,10 +16,10 @@ const FAQItem = ({ question, answer }) => (
       padding: '20px 24px',
     }}
   >
-    <div style={{ fontWeight: 600, fontSize: 'clamp(1rem, 2vw, 1.1rem)', marginBottom: '10px' }}>
+    <div className="faq-question" style={{ fontWeight: 600, fontSize: 'clamp(1rem, 2vw, 1.1rem)', marginBottom: '10px' }}>
       {question}
     </div>
-    <div style={{ color: '#555', fontSize: 'clamp(0.9rem, 1.5vw, 1rem)' }}>{answer}</div>
+    <div className="faq-answer" style={{ color: '#555', fontSize: 'clamp(0.9rem, 1.5vw, 1rem)' }}>{answer}</div>
   </div>
 );
 
@@ -83,14 +84,15 @@ const page = () => {
           padding: 'clamp(16px, 3vw, 24px)',
         }}
       >
-        <h2 style={{ fontWeight: 700, fontSize: 'clamp(1.3rem, 3vw, 2rem)', marginBottom: '12px', textAlign: 'center' }}>Still Have Questions?</h2>
-        <p style={{ fontSize: 'clamp(0.9rem, 2vw, 1.1rem)', color: '#555', marginBottom: '24px', textAlign: 'center' }}>
+        <h2 className="still-questions-heading" style={{ fontWeight: 700, fontSize: 'clamp(1.3rem, 3vw, 2rem)', marginBottom: '12px', textAlign: 'center' }}>Still Have Questions?</h2>
+        <p className="still-questions-p" style={{ fontSize: 'clamp(0.9rem, 2vw, 1.1rem)', color: '#555', marginBottom: '24px', textAlign: 'center' }}>
           Our team is here to help. Contact us through your preferred channel.
         </p>
         <a
           href="https://wa.me/917304862949"
           target="_blank"
           rel="noopener noreferrer"
+          className="whatsapp-link"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -133,6 +135,28 @@ const page = () => {
           }
           div[style*='maxWidth: 1442px'] {
             max-width: 98vw !important;
+          }
+          .faq-item {
+            padding: 16px !important;
+          }
+          .faq-question {
+            font-size: 0.95rem !important;
+          }
+          .faq-answer {
+            font-size: 0.85rem !important;
+          }
+          .still-questions-heading {
+            font-size: 1.2rem !important;
+          }
+          .still-questions-p {
+            font-size: 0.9rem !important;
+          }
+          .whatsapp-link {
+            font-size: 0.9rem !important;
+            padding: 10px 16px !important;
+          }
+          .whatsapp-link svg {
+            font-size: 1.1rem !important;
           }
         }
       `}</style>

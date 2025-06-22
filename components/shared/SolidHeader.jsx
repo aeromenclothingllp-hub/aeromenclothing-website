@@ -1,17 +1,23 @@
 "use client"
 import React, { useState } from 'react';
 import { Search, User, ShoppingCart, Menu, X } from 'lucide-react';
+import { Montserrat } from 'next/font/google';
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  weight: ['400'],
+  variable: '--font-montserrat',
+});
 
 const SolidHeader = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <header className="w-full bg-white border-b border-gray-100">
+    <header className={`w-full bg-white border-b border-gray-100 ${montserrat.variable}`}>
       {/* Top bar with contact info and icons */}
       <div className="w-full px-4 md:px-6 py-3 flex justify-between items-center">
       <div className="text-sm text-white hidden md:block" style={{
           color: '#000000',
-          fontFamily: 'Montserrat, sans-serif',
           fontSize: '16px',
           fontStyle: 'normal',
           fontWeight: 400,
@@ -35,7 +41,7 @@ const SolidHeader = () => {
             <img 
               src="black-logo.svg" 
               alt="Aeromen Logo" 
-              className="h-8 md:h-12 object-contain"
+              className="h-6 md:h-10 object-contain"
             />
           </div>
           {/* Mobile icons container */}
@@ -67,7 +73,6 @@ const SolidHeader = () => {
                 href="#" 
                 className="text-black hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontFamily: 'Montserrat, sans-serif',
                   fontSize: 'clamp(16px, 1.5vw, 22px)',
                   fontWeight: 400,
                   lineHeight: '26px',
@@ -82,7 +87,6 @@ const SolidHeader = () => {
                 href="#" 
                 className="text-black hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontFamily: 'Montserrat, sans-serif',
                   fontSize: 'clamp(16px, 1.5vw, 22px)',
                   fontWeight: 400,
                   lineHeight: '26px',
@@ -97,7 +101,6 @@ const SolidHeader = () => {
                 href="#" 
                 className="text-black hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontFamily: 'Montserrat, sans-serif',
                   fontSize: 'clamp(16px, 1.5vw, 22px)',
                   fontWeight: 400,
                   lineHeight: '26px',
@@ -112,7 +115,6 @@ const SolidHeader = () => {
                 href="#" 
                 className="text-black hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontFamily: 'Montserrat, sans-serif',
                   fontSize: 'clamp(16px, 1.5vw, 22px)',
                   fontWeight: 400,
                   lineHeight: '26px',
@@ -133,7 +135,6 @@ const SolidHeader = () => {
                 href="#" 
                 className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
-                  fontFamily: 'Montserrat, sans-serif',
                   fontSize: '18px',
                   fontWeight: 400,
                   lineHeight: '26px',
@@ -148,7 +149,6 @@ const SolidHeader = () => {
                 href="#" 
                 className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
-                  fontFamily: 'Montserrat, sans-serif',
                   fontSize: '18px',
                   fontWeight: 400,
                   lineHeight: '26px',
@@ -163,7 +163,6 @@ const SolidHeader = () => {
                 href="#" 
                 className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
-                  fontFamily: 'Montserrat, sans-serif',
                   fontSize: '18px',
                   fontWeight: 400,
                   lineHeight: '26px',
@@ -178,7 +177,6 @@ const SolidHeader = () => {
                 href="#" 
                 className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
-                  fontFamily: 'Montserrat, sans-serif',
                   fontSize: '18px',
                   fontWeight: 400,
                   lineHeight: '26px',
