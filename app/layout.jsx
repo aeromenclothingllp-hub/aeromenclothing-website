@@ -1,4 +1,8 @@
-import Head from 'next/head';
+import { Geist, Geist_Mono, Montserrat, Open_Sans } from "next/font/google";
+import "./globals.css";
+import Script from "next/script";
+import QuickEnquiry from "@/components/shared/QuickEnquiry";
+// import CookieBanner from "@/components/CookieBanner"; // Optional if you want cookie consent
 
 export const metadata = {
   title: "Aeromen",
@@ -6,12 +10,9 @@ export const metadata = {
 };
 
 export const viewport = {
-  width: 'device-width',
+  width: "device-width",
   initialScale: 1,
 };
-
-import { Geist, Geist_Mono, Montserrat, Open_Sans } from "next/font/google";
-import "./globals.css";
 
 const geistSans = Geist({
   subsets: ["latin"],
@@ -38,13 +39,49 @@ const openSans = Open_Sans({
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <Head>
+      <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-      </Head>
+      </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${montserrat.variable} ${openSans.variable} antialiased`}
       >
         {children}
+
+        {/* QuickEnquiry component - appears on all pages */}
+        <QuickEnquiry />
+
+        {/* Cookie Banner if required */}
+        {/* <CookieBanner /> */}
+
+        {/* Meta Pixel Script - fires only in production */}
+        {process.env.NODE_ENV === "production" && (
+          <>
+            <Script id="meta-pixel" strategy="afterInteractive">
+              {`
+                !function(f,b,e,v,n,t,s)
+                {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+                n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+                if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+                n.queue=[];t=b.createElement(e);t.async=!0;
+                t.src=v;s=b.getElementsByTagName(e)[0];
+                s.parentNode.insertBefore(t,s)}(window, document,'script',
+                'https://connect.facebook.net/en_US/fbevents.js');
+                fbq('init', '1432776504526743');
+                fbq('track', 'PageView');
+              `}
+            </Script>
+
+            {/* Noscript fallback */}
+            <noscript>
+              <img
+                height="1"
+                width="1"
+                style={{ display: "none" }}
+                src="https://www.facebook.com/tr?id=1432776504526743&ev=PageView&noscript=1"
+              />
+            </noscript>
+          </>
+        )}
       </body>
     </html>
   );

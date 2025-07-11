@@ -3,6 +3,7 @@ import Footer from '@/components/shared/Footer'
 import SolidHeader from '@/components/shared/SolidHeader'
 import React, { useState } from 'react'
 import { FaWhatsapp } from 'react-icons/fa'
+import QuickEnquiry from '@/components/shared/QuickEnquiry'
 
 // Simple FAQItem component for collapsible FAQ entries
 const FAQItem = ({ question, answer }) => (
@@ -161,6 +162,7 @@ const page = () => {
         }
       `}</style>
       <Footer/>
+      <QuickEnquiry />
     </div>
   )
 }

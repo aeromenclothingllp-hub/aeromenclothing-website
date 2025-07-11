@@ -7,7 +7,7 @@ const testimonials = [
     title: "Retail Head, Fabwear India",
     avatar: "https://randomuser.me/api/portraits/men/32.jpg",
     rating: 5,
-    text: "Aeromen’s consistent quality and timely delivery have truly set them apart.",
+    text: "Aeromen's consistent quality and timely delivery have truly set them apart.",
   },
   {
     name: "Vikram Mehta",
@@ -35,13 +35,13 @@ const testimonials = [
     title: "UX & Visual Merchandising Consultant",
     avatar: "https://randomuser.me/api/portraits/women/46.jpg",
     rating: 5,
-    text: "Aeromen’s premium finish and dependable service elevate our brand experience.",
+    text: "Aeromen's premium finish and dependable service elevate our brand experience.",
   },
 ];
 
 const STAR_COLOR = "#4EA62F";
-const CARD_WIDTH_DESKTOP = 610; // Reduced from 610
-const CARD_GAP_DESKTOP = 24; // Reduced from 32
+const CARD_WIDTH_DESKTOP = 610;
+const CARD_GAP_DESKTOP = 24;
 const CARD_GAP_MOBILE = 24;
 
 const StarRating = ({ rating, isMobile }) => (
@@ -160,7 +160,8 @@ const ContinuousMarqueeRow = ({ testimonials, reverse = false }) => {
   });
 
   const totalCards = testimonials.length;
-  const marqueeTestimonials = [...testimonials, ...testimonials];
+  // Create enough duplicates for seamless scrolling
+  const marqueeTestimonials = [...testimonials, ...testimonials, ...testimonials];
   const direction = reverse ? -1 : 1;
 
   useEffect(() => {
@@ -172,7 +173,7 @@ const ContinuousMarqueeRow = ({ testimonials, reverse = false }) => {
 
     function updateDimensions() {
       const isMobile = window.innerWidth < 768;
-      const cardWidth = isMobile ? 320 : CARD_WIDTH_DESKTOP; // Fixed mobile width
+      const cardWidth = isMobile ? 320 : CARD_WIDTH_DESKTOP;
       const gap = isMobile ? CARD_GAP_MOBILE : CARD_GAP_DESKTOP;
 
       setDimensions({
@@ -194,13 +195,14 @@ const ContinuousMarqueeRow = ({ testimonials, reverse = false }) => {
     let animationFrame;
     const animate = () => {
       setOffset((prev) => {
-        let next = prev + direction * dimensions.scrollSpeed;
+        const next = prev + direction * dimensions.scrollSpeed;
         const singleSetWidth = totalCards * dimensions.cardWidth;
-
+        
+        // Reset position seamlessly when one full set has scrolled
         if (direction === 1 && next >= singleSetWidth) {
-          return 0;
+          return next - singleSetWidth;
         } else if (direction === -1 && next <= -singleSetWidth) {
-          return 0;
+          return next + singleSetWidth;
         }
         return next;
       });

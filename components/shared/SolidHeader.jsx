@@ -1,55 +1,66 @@
-"use client"
-import React, { useState } from 'react';
-import { Search, User, ShoppingCart, Menu, X } from 'lucide-react';
-import { Montserrat } from 'next/font/google';
+"use client";
+import React, { useState } from "react";
+import { Search, User, ShoppingCart, Menu, X } from "lucide-react";
+import { Montserrat } from "next/font/google";
 
 const montserrat = Montserrat({
-  subsets: ['latin'],
-  weight: ['400'],
-  variable: '--font-montserrat',
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-montserrat",
 });
 
 const SolidHeader = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <header className={`w-full bg-white border-b border-gray-100 ${montserrat.variable}`}>
+    <header
+      className={`w-full bg-white border-b border-gray-100 ${montserrat.variable}`}
+    >
       {/* Top bar with contact info and icons */}
       <div className="w-full px-4 md:px-6 py-3 flex justify-between items-center">
-      <div className="text-sm text-white hidden md:block" style={{
-          color: '#000000',
-          fontSize: '16px',
-          fontStyle: 'normal',
-          fontWeight: 400,
-          lineHeight: 'normal',
-          letterSpacing: '-0.64px'
-        }}>
+        <div
+          className="text-sm text-white hidden md:block"
+          style={{
+            color: "#000000",
+            fontSize: "14px",
+            fontStyle: "normal",
+            fontWeight: 400,
+            lineHeight: "normal",
+            letterSpacing: "-0.64px",
+          }}
+        >
           Contact us
         </div>
         <div className="flex items-center space-x-2 md:space-x-4">
-          <button className="p-2 hover:bg-gray-50 rounded-full transition-colors hidden md:block">
-            <ShoppingCart className="w-5 h-5 text-gray-600" />
-          </button>
+          <a href="/cart">
+            <button className="p-2 hover:bg-gray-50 rounded-full transition-colors hidden md:block">
+              <ShoppingCart className="w-5 h-5 text-gray-600" />
+            </button>
+          </a>
         </div>
       </div>
 
       {/* Main header with logo - Modified for mobile layout */}
-      <div className="w-full px-4 md:px-6 py-4 md:py-6">
-        <div className="flex justify-between items-center md:justify-center">
-          {/* Logo container */}
-          <div className="flex items-center">
-            <img 
-              src="black-logo.svg" 
-              alt="Aeromen Logo" 
-              className="h-6 md:h-10 object-contain"
+      <div className="w-full px-4 md:px-6 py-4 md:py-6 relative">
+        {/* Mobile Header */}
+        <div className="flex justify-between items-center md:hidden relative">
+          {/* Centered Logo for mobile */}
+          <div className="absolute left-1/2 transform -translate-x-1/2">
+            <img
+              src="/black-logo.svg"
+              alt="Aeromen Logo"
+              className="h-5 object-contain"
             />
           </div>
-          {/* Mobile icons container */}
-          <div className="flex items-center space-x-2 md:hidden">
-            <button className="p-2 hover:bg-gray-50 rounded-full transition-colors">
-              <ShoppingCart className="w-5 h-5 text-gray-600" />
-            </button>
-            <button 
+          {/* Right-side icons: Cart and Menu */}
+          <div className="flex items-center space-x-1 ml-auto absolute right-0 top-1/2 -translate-y-1/2">
+            <a href="/cart">
+              {" "}
+              <button className="p-2 hover:bg-gray-50 rounded-full transition-colors ml-3">
+                <ShoppingCart className="w-5 h-5 text-gray-600" />
+              </button>
+            </a>
+            <button
               className="p-2 hover:bg-gray-50 rounded-full transition-colors"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
@@ -61,6 +72,17 @@ const SolidHeader = () => {
             </button>
           </div>
         </div>
+        {/* Desktop Header: Centered Logo */}
+        <div className="hidden md:flex justify-center items-center md:justify-center relative">
+          {/* Logo container */}
+          <div className="flex items-center mx-auto">
+            <img
+              src="/black-logo.svg"
+              alt="Aeromen Logo"
+              className="h-8 md:h-9 object-contain"
+            />
+          </div>
+        </div>
       </div>
 
       {/* Navigation menu */}
@@ -69,56 +91,56 @@ const SolidHeader = () => {
         <div className="hidden md:flex justify-center">
           <ul className="flex items-center space-x-6 lg:space-x-12">
             <li>
-              <a 
-                href="#" 
+              <a
+                href="/aboutus"
                 className="text-black hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontSize: 'clamp(16px, 1.5vw, 22px)',
+                  fontSize: "clamp(14px, 1.2vw, 18px)",
                   fontWeight: 400,
-                  lineHeight: '26px',
-                  letterSpacing: '-0.88px'
+                  lineHeight: "22px",
+                  letterSpacing: "-0.7px",
                 }}
               >
                 Who We Are
               </a>
             </li>
             <li>
-              <a 
-                href="#" 
+              <a
+                href="/collections"
                 className="text-black hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontSize: 'clamp(16px, 1.5vw, 22px)',
+                  fontSize: "clamp(14px, 1.2vw, 18px)",
                   fontWeight: 400,
-                  lineHeight: '26px',
-                  letterSpacing: '-0.88px'
+                  lineHeight: "22px",
+                  letterSpacing: "-0.7px",
                 }}
               >
                 Collections
               </a>
             </li>
             <li>
-              <a 
-                href="#" 
+              <a
+                href="/whoweserve"
                 className="text-black hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontSize: 'clamp(16px, 1.5vw, 22px)',
+                  fontSize: "clamp(14px, 1.2vw, 18px)",
                   fontWeight: 400,
-                  lineHeight: '26px',
-                  letterSpacing: '-0.88px'
+                  lineHeight: "22px",
+                  letterSpacing: "-0.7px",
                 }}
               >
                 Client Segments
               </a>
             </li>
             <li>
-              <a 
-                href="#" 
+              <a
+                href="#"
                 className="text-black hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontSize: 'clamp(16px, 1.5vw, 22px)',
+                  fontSize: "clamp(14px, 1.2vw, 18px)",
                   fontWeight: 400,
-                  lineHeight: '26px',
-                  letterSpacing: '-0.88px'
+                  lineHeight: "22px",
+                  letterSpacing: "-0.7px",
                 }}
               >
                 Catalog
@@ -128,62 +150,90 @@ const SolidHeader = () => {
         </div>
 
         {/* Mobile Navigation */}
-        <div className={`md:hidden ${isMobileMenuOpen ? 'block' : 'hidden'}`}>
+        <div className={`md:hidden ${isMobileMenuOpen ? "block" : "hidden"}`}>
           <ul className="flex flex-col space-y-4 py-4">
             <li>
-              <a 
-                href="#" 
+              <a
+                href="/aboutus"
                 className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
-                  fontSize: '18px',
+                  fontSize: "16px",
                   fontWeight: 400,
-                  lineHeight: '26px',
-                  letterSpacing: '-0.88px'
+                  lineHeight: "22px",
+                  letterSpacing: "-0.7px",
                 }}
               >
                 Who We Are
               </a>
             </li>
             <li>
-              <a 
-                href="#" 
+              <a
+                href="/collections"
                 className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
-                  fontSize: '18px',
+                  fontSize: "16px",
                   fontWeight: 400,
-                  lineHeight: '26px',
-                  letterSpacing: '-0.88px'
+                  lineHeight: "22px",
+                  letterSpacing: "-0.7px",
                 }}
               >
                 Collections
               </a>
             </li>
             <li>
-              <a 
-                href="#" 
+              <a
+                href="/whoweserve"
                 className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
-                  fontSize: '18px',
+                  fontSize: "16px",
                   fontWeight: 400,
-                  lineHeight: '26px',
-                  letterSpacing: '-0.88px'
+                  lineHeight: "22px",
+                  letterSpacing: "-0.7px",
                 }}
               >
                 Client Segments
               </a>
             </li>
             <li>
-              <a 
-                href="#" 
+              <a
+                href="#"
                 className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
-                  fontSize: '18px',
+                  fontSize: "16px",
                   fontWeight: 400,
-                  lineHeight: '26px',
-                  letterSpacing: '-0.88px'
+                  lineHeight: "22px",
+                  letterSpacing: "-0.7px",
                 }}
               >
                 Catalog
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
+                style={{
+                  fontSize: "16px",
+                  fontWeight: 400,
+                  lineHeight: "22px",
+                  letterSpacing: "-0.7px",
+                }}
+              >
+                Contact Us
+              </a>
+            </li>
+            <li>
+              <a
+                href="/scan"
+                className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
+                style={{
+                  fontSize: "16px",
+                  fontWeight: 400,
+                  lineHeight: "22px",
+                  letterSpacing: "-0.7px",
+                }}
+              >
+                Scanner for Salesperson
               </a>
             </li>
           </ul>

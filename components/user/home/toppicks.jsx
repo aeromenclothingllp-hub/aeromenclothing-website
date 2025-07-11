@@ -1,5 +1,12 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
+import { Montserrat } from "next/font/google";
+
+const montserrat = Montserrat({
+  subsets: ["latin"],
+  variable: "--font-montserrat",
+  weight: ["400", "500", "700"],
+});
 
 const cards = [
   {
@@ -68,18 +75,30 @@ const cards = [
   },
 ];
 
-const CARDS_PER_VIEW = 4;
-
 export default function TopPicks() {
   const [startIdx, setStartIdx] = useState(0);
   const scrollContainerRef = useRef(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [cardsPerView, setCardsPerView] = useState(4);
+
+  // Detect mobile on mount and on resize
+  useEffect(() => {
+    function handleResize() {
+      const mobile = window.innerWidth < 640;
+      setIsMobile(mobile);
+      setCardsPerView(mobile ? 1 : 4);
+    }
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   const handlePrev = () => {
     setStartIdx((prev) => Math.max(0, prev - 1));
   };
   const handleNext = () => {
     setStartIdx((prev) =>
-      prev < cards.length - CARDS_PER_VIEW ? prev + 1 : prev
+      prev < cards.length - cardsPerView ? prev + 1 : prev
     );
   };
 
@@ -98,7 +117,7 @@ export default function TopPicks() {
         container.scrollTo({ left: scrollAmount, behavior: 'smooth' });
       }
     }
-  }, [startIdx]);
+  }, [startIdx, cardsPerView]);
   
   // To keep dots in sync with manual scroll on mobile
   useEffect(() => {
@@ -112,6 +131,7 @@ export default function TopPicks() {
             const cardWidth = container.children[0].offsetWidth;
             const gap = 16;
             const scrollLeft = container.scrollLeft;
+            // Use cardsPerView for calculation
             const newStartIdx = Math.round(scrollLeft / (cardWidth + gap));
             if(newStartIdx !== startIdx) {
                 setStartIdx(newStartIdx);
@@ -121,7 +141,7 @@ export default function TopPicks() {
 
     container.addEventListener('scroll', handleScroll);
     return () => container.removeEventListener('scroll', handleScroll);
-  }, [startIdx]);
+  }, [startIdx, cardsPerView]);
 
   return (
     <div
@@ -257,7 +277,7 @@ export default function TopPicks() {
         {/* Right Arrow */}
         <button
           onClick={handleNext}
-          disabled={startIdx >= cards.length - CARDS_PER_VIEW}
+          disabled={startIdx >= cards.length - cardsPerView}
           className="absolute right-0 sm:right-4 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50"
           aria-label="Next"
         >
@@ -276,7 +296,7 @@ export default function TopPicks() {
       </div>
       {/* Dots */}
       <div className="flex gap-2 mt-4 mb-2">
-        {Array.from({ length: cards.length - CARDS_PER_VIEW + 1 }).map(
+        {Array.from({ length: cards.length - cardsPerView + 1 }).map(
           (_, idx) => (
             <span
               key={idx}
@@ -301,7 +321,7 @@ export default function TopPicks() {
           MOQ 200 pcs 7-day delivery (on ready stock)
         </div>
         <button
-          className="flex justify-center items-center gap-2 text-white font-semibold font-montserrat"
+          className={`flex justify-center items-center gap-2 text-white font-semibold ${montserrat.variable}`}
           style={{
             width: "clamp(150px, 30vw, 187px)",
             height: "clamp(35px, 6vw, 41px)",
@@ -309,9 +329,11 @@ export default function TopPicks() {
             borderRadius: 6,
             background: "#223C7C",
             fontSize: "clamp(12px, 2.5vw, 14px)",
+            fontFamily: "var(--font-montserrat), Montserrat, sans-serif",
+            fontWeight: 600,
           }}
         >
-          Explore More
+          Shop Now
         </button>
       </div>
     </div>

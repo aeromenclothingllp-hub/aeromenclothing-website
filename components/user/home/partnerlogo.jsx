@@ -13,34 +13,35 @@ const logos = [1, 2, 3, 4, 5];
 export default function PartnerLogo() {
   return (
     <div
-      className="w-full max-w-[1443.53px] h-auto min-h-[300px] mx-auto flex flex-col items-center justify-center relative px-4 sm:px-8 md:px-12 lg:px-16 py-8 md:py-12 lg:py-16"
+      className={`w-full max-w-[1443.53px] h-auto min-h-[300px] mx-auto flex flex-col items-center justify-center relative px-4 sm:px-8 md:px-12 lg:px-16 py-8 md:py-12 lg:py-16 font-montserrat ${montserrat.variable}`}
       style={{
         background: '#F8F8F8',
         aspectRatio: '1443.53/409',
         flexShrink: 0,
+        fontFamily: 'var(--font-montserrat), sans-serif',
       }}
     >
       {/* Logos Row */}
       <div className="w-full overflow-hidden">
-        {/* Desktop: static row, Mobile: auto-scroll row */}
-        <div
-          className="hidden sm:flex w-full justify-between gap-x-8 sm:gap-x-12 md:gap-x-16 lg:gap-x-24 mt-4 mb-8"
-        >
-          {logos.map((_, idx) => (
-            <div
-              key={idx}
-              className="flex flex-col items-center min-w-[80px]"
-            >
-              <div className="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center shadow-md">
-                <img
-                  src={`https://placehold.co/64x64?text=Logo`}
-                  alt="Partner Logo"
-                  className="w-16 h-16 rounded-full object-cover"
-                />
+        {/* Desktop: moving row */}
+        <div className="hidden sm:block w-full relative mt-4 mb-8">
+          <div className="flex items-center gap-x-8 sm:gap-x-12 md:gap-x-16 lg:gap-x-24 animate-partner-scroll" style={{ width: 'max-content' }}>
+            {logos.concat(logos).map((_, idx) => (
+              <div
+                key={idx}
+                className="flex flex-col items-center min-w-[80px]"
+              >
+                <div className="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center shadow-md">
+                  <img
+                    src={`https://placehold.co/64x64?text=Logo`}
+                    alt="Partner Logo"
+                    className="w-16 h-16 rounded-full object-cover"
+                  />
+                </div>
+                <span className="mt-4 text-gray-500 text-base font-normal text-center">Partner Logo</span>
               </div>
-              <span className="mt-4 text-gray-500 text-base font-normal text-center">Partner Logo</span>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
         {/* Mobile: auto-scrolling row */}
         <div className="sm:hidden w-full relative mt-4 mb-8">
@@ -65,13 +66,13 @@ export default function PartnerLogo() {
       </div>
       {/* Centered Text */}
       <div className="text-center mb-6 md:mb-8 px-2 md:px-2">
-        <span className="text-base sm:text-lg md:text-2xl font-normal text-black">
+        <span className="text-sm sm:text-lg md:text-2xl font-normal text-black">
           Join 100+ retailers who count on Aeromen to keep their shelves stocked with better shirts.
         </span>
       </div>
       {/* Button */}
       <button
-        className={`bg-[#1A2D5D] text-white px-6 sm:px-8 md:px-10 py-3 sm:py-4 rounded-md text-sm sm:text-base font-semibold shadow-md hover:bg-[#16305a] transition-colors ${montserrat.variable}`}
+        className="bg-[#1A2D5D] text-white px-4 sm:px-8 md:px-10 py-2 sm:py-4 rounded-md text-xs sm:text-base font-semibold shadow-md hover:bg-[#16305a] transition-colors"
         style={{ fontWeight: 600 }}
       >
         Become a Partner

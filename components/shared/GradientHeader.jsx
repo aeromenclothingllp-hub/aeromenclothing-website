@@ -1,23 +1,19 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { Search, User, ShoppingCart, Menu, X } from "lucide-react";
-import { Montserrat } from 'next/font/google';
+import { Montserrat } from "next/font/google";
 
 const montserrat = Montserrat({
-  subsets: ['latin'],
-  weight: ['400'],
-  variable: '--font-montserrat',
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-montserrat",
 });
 
 const GradientHeader = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  const images = [
-    "home-image1.jpg",
-    "home-image2.jpg",
-    "home-image3.jpg"
-  ];
+  const images = ["home-image1.jpg", "home-image2.jpg", "home-image3.jpg"];
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -28,7 +24,9 @@ const GradientHeader = () => {
   }, [images.length]);
 
   return (
-    <section className={`relative w-full h-[450px] md:h-[865px] flex flex-col items-center justify-center overflow-hidden ${montserrat.variable}`}>
+    <section
+      className={`relative w-full h-[550px] md:h-[865px] flex flex-col items-center justify-center overflow-hidden ${montserrat.variable}`}
+    >
       {/* Carousel Images */}
       <div className="absolute inset-0 w-full h-full z-0">
         <div className="w-full h-full flex transition-transform duration-700 ease-in-out">
@@ -38,10 +36,10 @@ const GradientHeader = () => {
               src={image}
               alt={`Hero ${index + 1}`}
               className="w-full h-full object-cover absolute inset-0 transition-opacity duration-700"
-              style={{ 
-                minHeight: '100%', 
-                minWidth: '100%',
-                opacity: currentImageIndex === index ? 1 : 0
+              style={{
+                minHeight: "100%",
+                minWidth: "100%",
+                opacity: currentImageIndex === index ? 1 : 0,
               }}
             />
           ))}
@@ -49,9 +47,11 @@ const GradientHeader = () => {
         <div className="absolute inset-0 bg-black/40" />{" "}
         {/* Overlay for readability */}
       </div>
-      
+
       {/* Header overlays the hero image - INCREASED Z-INDEX */}
-      <header className={`absolute top-0 left-0 w-full bg-gradient-to-b from-black/80 to-black/0 z-30 ${montserrat.variable}`}>
+      <header
+        className={`absolute top-0 left-0 w-full bg-gradient-to-b from-black/80 to-black/0 z-30 ${montserrat.variable}`}
+      >
         {/* Top bar with contact info and icons */}
         <div className="w-full px-4 md:px-6 py-3 flex justify-between items-center">
           <div
@@ -68,21 +68,18 @@ const GradientHeader = () => {
             Contact us
           </div>
           <div className="flex items-center space-x-2 md:space-x-4">
-            <button className="p-2 hover:bg-black/10 rounded-full transition-colors hidden md:block">
-              <ShoppingCart className="w-5 h-5 text-white" />
-            </button>
+            <a href="/cart">
+              <button className="p-2 hover:bg-black/10 rounded-full transition-colors hidden md:block">
+                <ShoppingCart className="w-5 h-5 text-white" />
+              </button>
+            </a>
           </div>
         </div>
 
         {/* Main header with logo */}
         <div className="w-full px-4 md:px-6 py-4 md:py-6">
           {/* Mobile Header */}
-          <div className="flex justify-between items-center md:hidden">
-            {/* Left-side cart icon */}
-            <button className="p-2 hover:bg-black/10 rounded-full transition-colors">
-              <ShoppingCart className="w-5 h-5 text-white" />
-            </button>
-            
+          <div className="flex justify-between items-center md:hidden relative">
             {/* Centered Logo for mobile */}
             <div className="absolute left-1/2 transform -translate-x-1/2">
               <img
@@ -92,17 +89,24 @@ const GradientHeader = () => {
               />
             </div>
 
-            {/* Right-side menu icon */}
-            <button
-              className="p-2 hover:bg-black/10 rounded-full transition-colors"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            >
-              {isMobileMenuOpen ? (
-                <X className="w-5 h-5 text-white" />
-              ) : (
-                <Menu className="w-5 h-5 text-white" />
-              )}
-            </button>
+            {/* Right-side icons: Cart and Menu */}
+            <div className="flex items-center space-x-1 ml-auto">
+              <a href="/cart">
+                <button className="p-2 hover:bg-black/10 rounded-full transition-colors ml-3">
+                  <ShoppingCart className="w-5 h-5 text-white" />
+                </button>
+              </a>
+              <button
+                className="p-2 hover:bg-black/10 rounded-full transition-colors"
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              >
+                {isMobileMenuOpen ? (
+                  <X className="w-5 h-5 text-white" />
+                ) : (
+                  <Menu className="w-5 h-5 text-white" />
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Desktop Header: Centered Logo */}
@@ -122,13 +126,13 @@ const GradientHeader = () => {
             <ul className="flex items-center space-x-6 lg:space-x-12">
               <li>
                 <a
-                  href="#"
+                  href="/aboutus"
                   className="text-white hover:text-gray-200 transition-colors duration-200"
                   style={{
-                    fontSize: 'clamp(16px, 1.5vw, 22px)',
+                    fontSize: "clamp(16px, 1.5vw, 22px)",
                     fontWeight: 400,
-                    lineHeight: '26px',
-                    letterSpacing: '-0.88px'
+                    lineHeight: "26px",
+                    letterSpacing: "-0.88px",
                   }}
                 >
                   Who We Are
@@ -136,13 +140,13 @@ const GradientHeader = () => {
               </li>
               <li>
                 <a
-                  href="#"
+                  href="/collections"
                   className="text-white hover:text-gray-200 transition-colors duration-200"
                   style={{
-                    fontSize: 'clamp(16px, 1.5vw, 22px)',
+                    fontSize: "clamp(16px, 1.5vw, 22px)",
                     fontWeight: 400,
-                    lineHeight: '26px',
-                    letterSpacing: '-0.88px'
+                    lineHeight: "26px",
+                    letterSpacing: "-0.88px",
                   }}
                 >
                   Collections
@@ -150,13 +154,13 @@ const GradientHeader = () => {
               </li>
               <li>
                 <a
-                  href="#"
+                  href="/whoweserve"
                   className="text-white hover:text-gray-200 transition-colors duration-200"
                   style={{
-                    fontSize: 'clamp(16px, 1.5vw, 22px)',
+                    fontSize: "clamp(16px, 1.5vw, 22px)",
                     fontWeight: 400,
-                    lineHeight: '26px',
-                    letterSpacing: '-0.88px'
+                    lineHeight: "26px",
+                    letterSpacing: "-0.88px",
                   }}
                 >
                   Client Segments
@@ -167,10 +171,10 @@ const GradientHeader = () => {
                   href="#"
                   className="text-white hover:text-gray-200 transition-colors duration-200"
                   style={{
-                    fontSize: 'clamp(16px, 1.5vw, 22px)',
+                    fontSize: "clamp(16px, 1.5vw, 22px)",
                     fontWeight: 400,
-                    lineHeight: '26px',
-                    letterSpacing: '-0.88px'
+                    lineHeight: "26px",
+                    letterSpacing: "-0.88px",
                   }}
                 >
                   Catalog
@@ -184,13 +188,13 @@ const GradientHeader = () => {
             <ul className="flex flex-col space-y-4 py-4">
               <li>
                 <a
-                  href="#"
+                  href="/aboutus"
                   className="text-white hover:text-gray-200 transition-colors duration-200 block text-center"
                   style={{
-                    fontSize: '18px',
+                    fontSize: "18px",
                     fontWeight: 400,
-                    lineHeight: '26px',
-                    letterSpacing: '-0.88px'
+                    lineHeight: "26px",
+                    letterSpacing: "-0.88px",
                   }}
                 >
                   Who We Are
@@ -198,13 +202,13 @@ const GradientHeader = () => {
               </li>
               <li>
                 <a
-                  href="#"
+                  href="/collections"
                   className="text-white hover:text-gray-200 transition-colors duration-200 block text-center"
                   style={{
-                    fontSize: '18px',
+                    fontSize: "18px",
                     fontWeight: 400,
-                    lineHeight: '26px',
-                    letterSpacing: '-0.88px'
+                    lineHeight: "26px",
+                    letterSpacing: "-0.88px",
                   }}
                 >
                   Collections
@@ -212,13 +216,13 @@ const GradientHeader = () => {
               </li>
               <li>
                 <a
-                  href="#"
+                  href="/whoweserve"
                   className="text-white hover:text-gray-200 transition-colors duration-200 block text-center"
                   style={{
-                    fontSize: '18px',
+                    fontSize: "18px",
                     fontWeight: 400,
-                    lineHeight: '26px',
-                    letterSpacing: '-0.88px'
+                    lineHeight: "26px",
+                    letterSpacing: "-0.88px",
                   }}
                 >
                   Client Segments
@@ -229,40 +233,89 @@ const GradientHeader = () => {
                   href="#"
                   className="text-white hover:text-gray-200 transition-colors duration-200 block text-center"
                   style={{
-                    fontSize: '18px',
+                    fontSize: "18px",
                     fontWeight: 400,
-                    lineHeight: '26px',
-                    letterSpacing: '-0.88px'
+                    lineHeight: "26px",
+                    letterSpacing: "-0.88px",
                   }}
                 >
                   Catalog
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  className="text-white hover:text-gray-200 transition-colors duration-200 block text-center"
+                  style={{
+                    fontSize: "18px",
+                    fontWeight: 400,
+                    lineHeight: "26px",
+                    letterSpacing: "-0.88px",
+                  }}
+                >
+                  Contact us
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/scan"
+                  className="text-white hover:text-gray-200 transition-colors duration-200 block text-center"
+                  style={{
+                    fontSize: "18px",
+                    fontWeight: 400,
+                    lineHeight: "26px",
+                    letterSpacing: "-0.88px",
+                  }}
+                >
+                  Scanner for Salesperson
                 </a>
               </li>
             </ul>
           </div>
         </nav>
       </header>
-      
+
       {/* Hero Content - REDUCED Z-INDEX */}
       <div className="relative z-10 flex flex-col items-center justify-end h-full w-full px-4 pb-8 md:pb-24 lg:pb-32">
         <h1
-          className="text-white text-center font-extrabold"
+          className={`text-white text-center font-extrabold ${montserrat.variable}`}
           style={{
             letterSpacing: "-1px",
             alignSelf: "stretch",
+            fontFamily: "var(--font-montserrat)",
           }}
         >
-          <span className="text-xl xs:text-2xl sm:text-3xl md:text-[55px] md:leading-[56px] md:h-[67px] font-extrabold tracking-wider" style={{letterSpacing: '0.04em'}}>Crafted for Men. Trusted by Businesses.</span>
+          <span
+            className="block md:inline text-2xl xs:text-3xl sm:text-4xl md:text-[48px] md:leading-[52px] md:h-[60px] font-extrabold tracking-wider"
+            style={{
+              letterSpacing: "0.04em",
+              fontFamily: "var(--font-montserrat)",
+            }}
+          >
+            Crafted for Men.
+          </span>
+          <span
+            className="block md:inline text-2xl xs:text-3xl sm:text-4xl md:text-[48px] md:leading-[52px] md:h-[60px] font-extrabold tracking-wider mt-1 md:mt-0 md:ml-2"
+            style={{
+              letterSpacing: "0.04em",
+              fontFamily: "var(--font-montserrat)",
+            }}
+          >
+            Trusted by Businesses.
+          </span>
         </h1>
         <p
-          className="mt-2 sm:mt-4 text-white text-sm xs:text-base sm:text-lg md:text-lg font-medium text-center"
-          style={{ fontWeight: 400 }}
+          className={`mt-3 sm:mt-5 text-white text-base xs:text-lg sm:text-xl md:text-2xl font-medium text-center ${montserrat.variable}`}
+          style={{ fontWeight: 400, fontFamily: "var(--font-montserrat)" }}
         >
           B2B Shirt Supplier in India - Since 2007
         </p>
-        <div className="flex flex-col md:flex-row gap-2 md:gap-4 mt-5 md:mt-8 justify-center items-center w-full max-w-[500px]">
+        {/* Buttons Row - Always in a row, font size increased, Montserrat font applied */}
+        <div
+          className={`flex flex-row gap-2 md:gap-4 mt-5 md:mt-8 justify-center items-center w-full max-w-[500px] ${montserrat.variable}`}
+        >
           <button
-            className="gradient-header-btn hover:bg-blue-800 transition-colors duration-200 w-28 xs:w-36 sm:w-40 md:w-[187px] h-9 md:h-[41px] text-xs sm:text-sm md:text-lg lg:text-xl"
+            className="gradient-header-btn hover:bg-blue-800 transition-colors duration-200 w-32 xs:w-36 sm:w-40 md:w-[187px] h-9 md:h-[41px] text-sm xs:text-base md:text-lg lg:text-xl font-montserrat whitespace-nowrap"
             style={{
               display: "flex",
               padding: "8px 10px",
@@ -274,6 +327,7 @@ const GradientHeader = () => {
               color: "#FFF",
               fontWeight: 600,
               letterSpacing: "-0.64px",
+              fontFamily: "var(--font-montserrat)",
             }}
             onClick={() => {
               console.log("View Collection clicked");
@@ -283,7 +337,7 @@ const GradientHeader = () => {
             View Collection
           </button>
           <button
-            className="gradient-header-btn hover:bg-gray-200 transition-colors duration-200 w-36 xs:w-44 sm:w-48 md:w-[234px] h-9 md:h-[41px] text-xs sm:text-sm md:text-lg lg:text-xl"
+            className="gradient-header-btn hover:bg-gray-200 transition-colors duration-200 w-40 xs:w-44 sm:w-48 md:w-[234px] h-9 md:h-[41px] text-sm xs:text-base md:text-lg lg:text-xl font-montserrat whitespace-nowrap"
             style={{
               display: "flex",
               padding: "8px 10px",
@@ -295,6 +349,7 @@ const GradientHeader = () => {
               color: "#223C7C",
               fontWeight: 600,
               letterSpacing: "-0.64px",
+              fontFamily: "var(--font-montserrat)",
             }}
             onClick={() => {
               console.log("Enquire Bulk Orders clicked");

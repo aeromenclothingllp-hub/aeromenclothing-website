@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Montserrat, Open_Sans } from 'next/font/google';
 
 const montserrat = Montserrat({
@@ -59,7 +59,6 @@ const headingStyle = {
 
 const subheadingStyle = {
   color: "#A0A0A0",
-  fontSize: 20,
   fontWeight: 400,
   textAlign: "center",
   marginBottom: 32,
@@ -104,7 +103,7 @@ const buttonStyle = {
   cursor: "pointer",
 };
 
-function Card({ card, isActive, customStyle, idx }) {
+function Card({ card, isActive, customStyle, idx, mobileSmall, mobileFifth, mobileExpanded }) {
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -126,20 +125,36 @@ function Card({ card, isActive, customStyle, idx }) {
     
     // For mobile, first 4 cards are in a 2x2 grid, so they need smaller text
     if (idx >= 0 && idx <= 3) {
-      titleClasses += " text-[10px] md:text-lg leading-4 md:leading-7 max-w-[120px] md:max-w-[226px]";
-      if (idx === 0) {
-        // Desktop style for card 1
-        titleClasses = "absolute left-4 md:left-6 top-6 text-white font-bold z-10 text-[10px] leading-4 max-w-[120px] md:text-lg md:leading-7 md:max-w-[226px]";
-        descClasses += " text-[10px] md:text-lg leading-5 md:leading-normal max-w-[226px]";
+      if (mobileExpanded) {
+        // Bigger text when cards 1-4 are expanded in mobile
+        titleClasses += " text-[14px] md:text-lg leading-5 md:leading-7 max-w-[200px] md:max-w-[226px]";
+        descClasses += " text-[12px] md:text-lg leading-4 md:leading-normal max-w-[200px] md:max-w-[226px]";
+        numberClasses += " text-xl md:text-4xl";
       } else {
-        descClasses += " text-[10px] md:text-lg leading-4 md:leading-normal max-w-[120px] md:max-w-[226px] line-clamp-none";
+        // Smaller text when cards 1-4 are not expanded in mobile
+        titleClasses += " text-[10px] md:text-lg leading-4 md:leading-7 max-w-[120px] md:max-w-[226px]";
+        if (idx === 0) {
+          // Desktop style for card 1
+          titleClasses = "absolute left-4 md:left-6 top-6 text-white font-bold z-10 text-[10px] leading-4 max-w-[120px] md:text-lg md:leading-7 md:max-w-[226px]";
+          descClasses += " text-[10px] md:text-lg leading-5 md:leading-normal max-w-[226px]";
+        } else {
+          descClasses += " text-[10px] md:text-lg leading-4 md:leading-normal max-w-[120px] md:max-w-[226px] line-clamp-none";
+        }
+        numberClasses += " text-lg md:text-4xl";
       }
-      numberClasses += " text-lg md:text-4xl";
 
-    } else if (idx === 4) { // Card 5
-      titleClasses += " text-xs md:text-lg leading-6 md:leading-7 max-w-[226px]";
-      descClasses += " text-[10px] md:text-lg leading-5 md:leading-normal";
-      numberClasses += " text-lg md:text-4xl";
+    } else if (idx === 4) { // Card 5 - smaller text only on mobile, bigger when expanded
+      if (mobileExpanded) {
+        // Bigger text when 5th card is expanded in mobile
+        titleClasses += " text-[14px] md:text-lg leading-5 md:leading-7 max-w-[200px] md:max-w-[226px]";
+        descClasses += " text-[12px] md:text-lg leading-4 md:leading-normal";
+        numberClasses += " text-xl md:text-4xl";
+      } else {
+        // Smaller text when 5th card is not expanded in mobile
+        titleClasses += " text-[8px] md:text-lg leading-4 md:leading-7 max-w-[180px] md:max-w-[226px]";
+        descClasses += " text-[7px] md:text-lg leading-3 md:leading-normal";
+        numberClasses += " text-sm md:text-4xl";
+      }
       descClasses += " right-10 md:right-6";
     }
     
@@ -173,7 +188,7 @@ function Card({ card, isActive, customStyle, idx }) {
       />
       
       {/* Card number top right */}
-      <div className={numberClasses} style={{ fontFamily: "Outfit, sans-serif" }}>
+      <div className={numberClasses} style={{ fontFamily: "Outfit, sans-serif", fontSize: mobileSmall ? 12 : undefined }}>
         {card.number}
       </div>
       
@@ -183,6 +198,8 @@ function Card({ card, isActive, customStyle, idx }) {
         style={{ 
           letterSpacing: "-0.72px",
           whiteSpace: "pre-line",
+          fontSize: mobileSmall ? 10 : undefined,
+          maxWidth: mobileSmall ? 70 : undefined,
         }}
       >
         {card.title}
@@ -196,6 +213,8 @@ function Card({ card, isActive, customStyle, idx }) {
           fontWeight: 400,
           whiteSpace: "pre-line",
           wordBreak: 'break-word',
+          fontSize: (mobileSmall && (idx === 0 || idx === 2 || idx === 3) && !mobileExpanded) ? 7 : (mobileFifth && mobileSmall ? 6 : (mobileSmall ? 8 : undefined)),
+          maxWidth: mobileSmall ? 70 : undefined,
         }}
       >
         {card.desc}
@@ -206,6 +225,9 @@ function Card({ card, isActive, customStyle, idx }) {
 
 export default function GridSection() {
   const [activeIdx, setActiveIdx] = useState(0);
+  const [mobileExpandedIdx, setMobileExpandedIdx] = useState(null);
+  const [hasScrolled, setHasScrolled] = useState(false);
+  const mobileRowRef = useRef(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -214,77 +236,105 @@ export default function GridSection() {
     return () => clearInterval(interval);
   }, []);
 
+  // Helper to determine if mobile
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+
+  // Hide arrow after user scrolls
+  useEffect(() => {
+    const row = mobileRowRef.current;
+    if (!row) return;
+    const handleScroll = () => {
+      if (row.scrollLeft > 10) setHasScrolled(true);
+      else setHasScrolled(false);
+    };
+    row.addEventListener('scroll', handleScroll);
+    return () => row.removeEventListener('scroll', handleScroll);
+  }, []);
+
   return (
-    <section className={`w-full flex flex-col items-center py-12 px-2 md:px-0 ${montserrat.variable} ${openSans.variable}`} style={{ background: "#F8F8F8" }}>
-      <div style={pillStyle}>Building Success Together</div>
+    <section 
+      data-component="gridsection"
+      className={`w-full flex flex-col items-center py-12 px-2 md:px-0 ${montserrat.variable} ${openSans.variable}`} 
+      style={{ background: "#F8F8F8" }}
+    >
+      <div style={pillStyle} className="text-[10px] md:text-[16px]">Building Success Together</div>
       <h2
         style={{ ...headingStyle, fontSize: undefined }}
-        className="text-[22px] md:text-[64px] font-bold mb-2 mt-2"
+        className="text-[22px] md:text-[57px] font-bold mb-2 mt-2"
       >
         Why Retailers Choose Aeromen
       </h2>
       <div
         style={{ ...subheadingStyle }}
-        className="text-[15px] md:text-[28px]"
+        className="text-[12px] md:text-[17px]"
       >
         The ultimate source for premium shirts — built with precision, priced with purpose.
       </div>
       
-      {/* Mobile layout */}
-      <div className="flex flex-col gap-4 w-full max-w-5xl md:hidden px-4">
-        {/* Row 1: Cards 1 & 2 */}
-        <div className="flex flex-row gap-4 w-full">
-          <div className="w-1/2">
-            <Card
-              card={CARD_DATA[0]}
-              isActive={activeIdx === 0}
-              customStyle={{ height: 220, width: '100%' }}
-              idx={0}
-            />
+      {/* Mobile layout: single row with scroll, no scroll line, smaller cards, expandable on click */}
+      <div
+        ref={mobileRowRef}
+        className="flex md:hidden w-full max-w-5xl flex-nowrap gap-3 px-2 overflow-x-auto relative"
+        style={{ 
+          WebkitOverflowScrolling: 'touch',
+          scrollbarWidth: 'none',
+          msOverflowStyle: 'none'
+        }}
+      >
+        <style jsx>{`
+          .overflow-x-auto::-webkit-scrollbar {
+            display: none;
+          }
+          @keyframes arrow-bounce {
+            0%, 100% { transform: translateX(0); opacity: 0.7; }
+            50% { transform: translateX(10px); opacity: 1; }
+          }
+        `}</style>
+        {CARD_DATA.map((card, idx) => {
+          const isExpanded = mobileExpandedIdx === idx;
+          return (
+            <div
+              key={idx}
+              className={`transition-all duration-300 ${isExpanded ? 'w-full' : 'min-w-[120px] max-w-[140px]'} flex-shrink-0`}
+              style={{
+                width: isExpanded ? '100%' : 120,
+                height: isExpanded ? 220 : 140,
+                cursor: isExpanded ? 'default' : 'pointer',
+                zIndex: isExpanded ? 10 : 1,
+              }}
+              onClick={() => {
+                if (mobileExpandedIdx === idx) {
+                  setMobileExpandedIdx(null);
+                } else {
+                  setMobileExpandedIdx(idx);
+                }
+              }}
+            >
+              <Card
+                card={card}
+                isActive={activeIdx === idx}
+                customStyle={{
+                  height: isExpanded ? 220 : 140,
+                  width: '100%',
+                  fontSize: isExpanded ? 14 : 10,
+                }}
+                idx={idx}
+                mobileSmall={!isExpanded}
+                mobileFifth={idx === 4}
+                mobileExpanded={isExpanded}
+              />
+            </div>
+          );
+        })}
+        {/* Animated right arrow indicator for mobile scroll */}
+        {!hasScrolled && (
+          <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 z-20 flex md:hidden" style={{height: '40px', alignItems: 'center'}}>
+            <svg width="32" height="40" viewBox="0 0 32 40" fill="none" xmlns="http://www.w3.org/2000/svg" style={{animation: 'arrow-bounce 1.2s infinite'}}>
+              <path d="M12 10l8 10-8 10" stroke="#FFD700" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
           </div>
-          <div className="w-1/2">
-            <Card
-              card={CARD_DATA[1]}
-              isActive={activeIdx === 1}
-              customStyle={{ height: 220, width: '100%' }}
-              idx={1}
-            />
-          </div>
-        </div>
-        
-        {/* Row 2: Cards 3 & 4 */}
-        <div className="flex flex-row gap-4 w-full">
-          <div className="w-1/2">
-            <Card
-              card={CARD_DATA[2]}
-              isActive={activeIdx === 2}
-              customStyle={{ height: 220, width: '100%' }}
-              idx={2}
-            />
-          </div>
-          <div className="w-1/2">
-            <Card
-              card={CARD_DATA[3]}
-              isActive={activeIdx === 3}
-              customStyle={{ height: 220, width: '100%' }}
-              idx={3}
-            />
-          </div>
-        </div>
-        
-        {/* Row 3: Card 5 - Square and Centered */}
-        <div className="flex justify-center w-full">
-          <div className="w-1/2">
-            <Card
-              card={CARD_DATA[4]}
-              isActive={activeIdx === 4}
-              customStyle={{ height: 220, width: '100%' }}
-              idx={4}
-            />
-          </div>
-        </div>
+        )}
       </div>
-      
       {/* Desktop layout */}
       <div className="hidden md:flex flex-col gap-4 w-full max-w-5xl">
         <div className="flex gap-4 flex-nowrap w-full">
@@ -297,7 +347,7 @@ export default function GridSection() {
           <Card
             card={CARD_DATA[1]}
             isActive={activeIdx === 1}
-            customStyle={{ height: 260, width: 261 }}
+            customStyle={{ height: 260, width: 320 }}
             idx={1}
           />
           <Card
@@ -322,16 +372,16 @@ export default function GridSection() {
           />
         </div>
       </div>
-      
-      <button
+      <a href="/aboutus"><button
         className={`flex justify-center items-center rounded-md font-bold bg-[#223C7C] text-[#ECECEC] font-semibold border-none mx-auto mt-8 cursor-pointer w-[120px] h-[32px] text-[14px] px-2 md:w-[187px] md:h-[41px] md:text-[22px] md:px-4 ${montserrat.variable}`}
         style={{
-          fontWeight: 800,
+          fontWeight: 600,
           letterSpacing: '-0.88px',
+          fontFamily: "var(--font-montserrat), Montserrat, sans-serif",
         }}
       >
         Know more
-      </button>
+      </button></a>
     </section>
   );
 }
