@@ -60,7 +60,7 @@ const SolidHeader = () => {
           <div className="absolute left-1/2 transform -translate-x-1/2">
             <a href="/">
               <img
-                src="aeromen-card-img.png"
+                src="/aeromen-card-img.png"
                 alt="Aeromen Logo"
                 className="h-5 object-contain cursor-pointer"
               />
@@ -92,7 +92,7 @@ const SolidHeader = () => {
           <div className="flex items-center mx-auto">
             <a href="/">
               <img
-                src="aeromen-card-img.png"
+                src="/aeromen-card-img.png"
                 alt="Aeromen Logo"
                 className="h-10 md:h-12 object-contain cursor-pointer"
               />

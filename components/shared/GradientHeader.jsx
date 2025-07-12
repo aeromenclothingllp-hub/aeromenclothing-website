@@ -96,7 +96,7 @@ const GradientHeader = () => {
             <div className="absolute left-1/2 transform -translate-x-1/2">
               <a href="/">
                 <img
-                  src="aeromen-card-img.png"
+                  src="/aeromen-card-img.png"
                   alt="Aeromen Logo"
                   className="h-6 object-contain cursor-pointer"
                 />
@@ -127,7 +127,7 @@ const GradientHeader = () => {
           <div className="hidden md:flex justify-center py-2">
             <a href="/">
               <img
-                src="aeromen-card-img.png"
+                src="/aeromen-card-img.png"
                 alt="Aeromen Logo"
                 className="h-14 object-contain cursor-pointer"
               />
