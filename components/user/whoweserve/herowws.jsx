@@ -138,7 +138,7 @@ const Herowws = () => {
             <ul className="flex items-center space-x-6 lg:space-x-12">
               <li>
                 <a
-                  href="/aboutus"
+                  href="/AboutUs"
                   className="text-white hover:text-gray-200 transition-colors duration-200"
                   style={{
                     fontSize: "clamp(16px, 1.5vw, 22px)",
@@ -200,7 +200,7 @@ const Herowws = () => {
             <ul className="flex flex-col space-y-4 py-4">
               <li>
                 <a
-                  href="/aboutus"
+                  href="/AboutUs"
                   className="text-white hover:text-gray-200 transition-colors duration-200 block text-center"
                   style={{
                     fontSize: "18px",

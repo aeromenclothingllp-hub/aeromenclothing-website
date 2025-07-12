@@ -108,7 +108,7 @@ const SolidHeader = () => {
           <ul className="flex items-center space-x-6 lg:space-x-12">
             <li>
               <a
-                href="/aboutus"
+                href="/AboutUs"
                 className="text-black hover:text-gray-600 transition-colors duration-200"
                 style={{
                   fontSize: "clamp(14px, 1.2vw, 18px)",
@@ -136,7 +136,7 @@ const SolidHeader = () => {
             </li>
             <li>
               <a
-                href="/whoweserve"
+                href="/WhoWeServe"
                 className="text-black hover:text-gray-600 transition-colors duration-200"
                 style={{
                   fontSize: "clamp(14px, 1.2vw, 18px)",
@@ -170,7 +170,7 @@ const SolidHeader = () => {
           <ul className="flex flex-col space-y-4 py-4">
             <li>
               <a
-                href="/aboutus"
+                href="/AboutUs"
                 className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
                   fontSize: "16px",
@@ -198,7 +198,7 @@ const SolidHeader = () => {
             </li>
             <li>
               <a
-                href="/whoweserve"
+                href="/WhoWeServe"
                 className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
                   fontSize: "16px",

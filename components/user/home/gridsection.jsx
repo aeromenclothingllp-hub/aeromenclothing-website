@@ -402,7 +402,7 @@ export default function GridSection() {
           />
         </div>
       </div>
-      <a href="/aboutus"><button
+      <a href="/AboutUs"><button
         className={`flex justify-center items-center rounded-md font-bold bg-[#223C7C] text-[#ECECEC] font-semibold border-none mx-auto mt-8 cursor-pointer w-[120px] h-[32px] text-[14px] px-2 md:w-[187px] md:h-[41px] md:text-[22px] md:px-4 ${montserrat.variable}`}
         style={{
           fontWeight: 600,
