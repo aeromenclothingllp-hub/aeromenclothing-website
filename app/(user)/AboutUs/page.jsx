@@ -23,7 +23,7 @@ const montserrat = Montserrat({
   variable: "--font-montserrat",
 });
 
-const Aboutus = () => {
+ export default function Aboutus() {
   const clientSegments = [
     {
       icon: Building2,
@@ -738,4 +738,3 @@ const Aboutus = () => {
   );
 };
 
-export default Aboutus;
