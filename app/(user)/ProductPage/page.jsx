@@ -31,9 +31,6 @@ const product = {
     "/home-image1.jpg",
     "/home-image2.jpg",
     "/home-image3.jpg",
-    "/aeromen-card-img.png",
-    "/home-image1.jpg",
-    "/home-image2.jpg",
   ],
   mainImage: "/home-image1.jpg",
   specifications: [
@@ -99,9 +96,8 @@ export default function ProductPage() {
     0
   );
 
-  // Split images for two rows
-  const firstRowImages = product.images.slice(0, 3);
-  const secondRowImages = product.images.slice(3, 6);
+  // All images in one row
+  const thumbnailImages = product.images;
 
   return (
     <div className={montserrat.className}>
@@ -126,6 +122,19 @@ export default function ProductPage() {
                 modules={[Navigation]}
                 style={{ width: '100%' }}
               >
+                {/* Main image first */}
+                <SwiperSlide>
+                  <div
+                    className="w-full h-[320px] rounded-[12px] bg-cover bg-center shadow-md cursor-pointer"
+                    style={{ backgroundImage: `url('${product.mainImage}')` }}
+                    onClick={() => openLightbox(product.mainImage)}
+                    aria-label="Open main image"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={e => { if (e.key === 'Enter') openLightbox(product.mainImage); }}
+                  />
+                </SwiperSlide>
+                {/* Thumbnail images */}
                 {product.images.map((img, i) => (
                   <SwiperSlide key={i}>
                     <div
@@ -164,36 +173,20 @@ export default function ProductPage() {
               tabIndex={0}
               onKeyDown={e => { if (e.key === 'Enter') openLightbox(product.mainImage); }}
             />
-            {/* Thumbnails in two rows */}
-            <div className="flex flex-col gap-2 sm:gap-3 xl:gap-4 w-full xl:w-auto items-center">
-              <div className="flex gap-2 sm:gap-3 xl:gap-4 w-full xl:w-auto overflow-x-visible xl:overflow-visible justify-center max-w-[300px] sm:max-w-[400px] md:max-w-[500px]">
-                {firstRowImages.map((img, i) => (
-                  <div
-                    key={i}
-                    className="min-w-[110px] h-[120px] sm:min-w-[90px] sm:h-[100px] md:min-w-[120px] md:h-[140px] xl:w-[170px] xl:h-[200px] rounded-[8px] xl:rounded-[10px] bg-cover bg-center cursor-pointer border-2 border-transparent hover:border-[#223C7C] transition"
-                    style={{ backgroundImage: `url('${img}')` }}
-                    onClick={() => openLightbox(img)}
-                    aria-label={`Open image ${i+1}`}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={e => { if (e.key === 'Enter') openLightbox(img); }}
-                  />
-                ))}
-              </div>
-              <div className="flex gap-2 sm:gap-3 xl:gap-4 w-full xl:w-auto overflow-x-visible xl:overflow-visible justify-center max-w-[300px] sm:max-w-[400px] md:max-w-[500px]">
-                {secondRowImages.map((img, i) => (
-                  <div
-                    key={i}
-                    className="min-w-[110px] h-[120px] sm:min-w-[90px] sm:h-[100px] md:min-w-[120px] md:h-[140px] xl:w-[170px] xl:h-[200px] rounded-[8px] xl:rounded-[10px] bg-cover bg-center cursor-pointer border-2 border-transparent hover:border-[#223C7C] transition"
-                    style={{ backgroundImage: `url('${img}')` }}
-                    onClick={() => openLightbox(img)}
-                    aria-label={`Open image ${i+4}`}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={e => { if (e.key === 'Enter') openLightbox(img); }}
-                  />
-                ))}
-              </div>
+            {/* Thumbnails in one row */}
+            <div className="flex gap-2 sm:gap-3 xl:gap-4 w-full xl:w-auto overflow-x-visible xl:overflow-visible justify-center max-w-[300px] sm:max-w-[400px] md:max-w-[500px]">
+              {thumbnailImages.map((img, i) => (
+                <div
+                  key={i}
+                  className="min-w-[110px] h-[120px] sm:min-w-[90px] sm:h-[100px] md:min-w-[120px] md:h-[140px] xl:w-[170px] xl:h-[200px] rounded-[8px] xl:rounded-[10px] bg-cover bg-center cursor-pointer border-2 border-transparent hover:border-[#223C7C] transition"
+                  style={{ backgroundImage: `url('${img}')` }}
+                  onClick={() => openLightbox(img)}
+                  aria-label={`Open image ${i+1}`}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={e => { if (e.key === 'Enter') openLightbox(img); }}
+                />
+              ))}
             </div>
             {/* Lightbox Modal */}
             {lightboxOpen && selectedImage && (

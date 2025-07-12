@@ -95,7 +95,7 @@ const Herowws = () => {
             {/* Centered Logo for mobile */}
             <div className="absolute left-1/2 transform -translate-x-1/2">
               <img
-                src="white-logo.svg"
+                src="aeromen-card-img.png"
                 alt="Aeromen Logo"
                 className="h-6 object-contain"
               />
@@ -124,7 +124,7 @@ const Herowws = () => {
           {/* Desktop Header: Centered Logo */}
           <div className="hidden md:flex justify-center py-2">
             <img
-              src="white-logo.svg"
+              src="aeromen-card-img.png"
               alt="Aeromen Logo"
               className="h-12 object-contain"
             />

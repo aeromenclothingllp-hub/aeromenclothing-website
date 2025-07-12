@@ -2,17 +2,11 @@
 import Footer from "@/components/shared/Footer";
 import SolidHeader from "@/components/shared/SolidHeader";
 import React from "react";
-import { Montserrat } from 'next/font/google';
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
-
-const montserrat = Montserrat({
-  subsets: ['latin'],
-  weights: ['400', '600', '700'],
-});
 
 const OrderSummaryPage = () => {
   return (
-    <div className={montserrat.className}>
+    <div className="font-montserrat">
       <SolidHeader />
       <div className="min-h-screen w-full flex flex-col items-center justify-start bg-[#F7F7F8] py-3 px-3 sm:py-6 sm:px-6 lg:px-8">
         {/* Heading */}

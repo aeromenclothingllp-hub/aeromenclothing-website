@@ -320,21 +320,24 @@ export default function TopPicks() {
         >
           MOQ 200 pcs 7-day delivery (on ready stock)
         </div>
-        <button
-          className={`flex justify-center items-center gap-2 text-white font-semibold ${montserrat.variable}`}
-          style={{
-            width: "clamp(150px, 30vw, 187px)",
-            height: "clamp(35px, 6vw, 41px)",
-            padding: 10,
-            borderRadius: 6,
-            background: "#223C7C",
-            fontSize: "clamp(12px, 2.5vw, 14px)",
-            fontFamily: "var(--font-montserrat), Montserrat, sans-serif",
-            fontWeight: 600,
-          }}
-        >
-          Shop Now
-        </button>
+        <a href="/collections">
+          <button
+            className={`flex justify-center items-center gap-2 text-white font-semibold ${montserrat.variable}`}
+            style={{
+              width: "clamp(150px, 30vw, 187px)",
+              height: "clamp(35px, 6vw, 41px)",
+              padding: 10,
+              borderRadius: 6,
+              background: "#223C7C",
+              fontSize: "clamp(12px, 2.5vw, 14px)",
+              fontFamily: "var(--font-montserrat), Montserrat, sans-serif",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Shop Now
+          </button>
+        </a>
       </div>
     </div>
   );
