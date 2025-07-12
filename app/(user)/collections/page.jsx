@@ -127,17 +127,17 @@ export default function CollectionsPage() {
           {/* Drawer */}
           <div className="relative w-full bg-white rounded-t-2xl p-6 max-h-[90vh] overflow-y-auto animate-slideUp pb-24">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">Filters</h2>
+              <h2 className="text-lg font-semibold text-[#223C7C]">Filters</h2>
               <button onClick={() => setMobileFilterOpen(false)}>
                 <FiX size={24} />
               </button>
             </div>
             {/* Filters */}
             <div className="mb-6">
-              <div className="mb-3 text-base font-semibold">Category</div>
+              <div className="mb-3 text-base font-semibold text-[#223C7C]">Category</div>
               <div className="flex flex-wrap gap-2">
                 {categories.map((cat) => (
-                  <label key={cat} className="flex items-center gap-2 text-[#222] text-sm">
+                  <label key={cat} className="flex items-center gap-2 text-[#223C7C] text-sm font-semibold">
                     <input
                       type="checkbox"
                       className="accent-[#223C7C]"
@@ -156,7 +156,7 @@ export default function CollectionsPage() {
               </div>
             </div>
             <div className="mb-6">
-              <div className="mb-3 text-base font-semibold">Size</div>
+              <div className="mb-3 text-base font-semibold text-[#223C7C]">Size</div>
               <div className="flex flex-wrap gap-2">
                 {sizes.map((size) => {
                   const selected = selectedSizes.includes(size);
@@ -167,7 +167,7 @@ export default function CollectionsPage() {
                       className={`w-10 h-8 border rounded text-sm font-medium transition-colors duration-150 ${
                         selected
                           ? "border-[#223C7C] bg-[#223C7C] text-white"
-                          : "border-[#B0B0B0] bg-white text-[#222]"
+                          : "border-[#B0B0B0] bg-white text-[#223C7C]"
                       }`}
                       onClick={() => {
                         setSelectedSizes((prev) =>
@@ -184,7 +184,7 @@ export default function CollectionsPage() {
               </div>
             </div>
             <div className="mb-6">
-              <div className="mb-3 text-base font-semibold">Color</div>
+              <div className="mb-3 text-base font-semibold text-[#223C7C]">Color</div>
               <div className="flex gap-3 flex-wrap">
                 {colors.map((colorObj) => {
                   const selected = selectedColors.includes(colorObj.value);
@@ -210,9 +210,9 @@ export default function CollectionsPage() {
               </div>
             </div>
             <div className="mb-6">
-              <div className="mb-3 text-base font-semibold">Sleeves</div>
+              <div className="mb-3 text-base font-semibold text-[#223C7C]">Sleeves</div>
               <div className="flex flex-col gap-2">
-                <label className="flex items-center gap-2 text-[#222] text-sm">
+                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
                   <input
                     type="radio"
                     name="sleeves-mobile"
@@ -222,7 +222,7 @@ export default function CollectionsPage() {
                   />
                   Full Sleeves
                 </label>
-                <label className="flex items-center gap-2 text-[#222] text-sm">
+                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
                   <input
                     type="radio"
                     name="sleeves-mobile"
@@ -232,7 +232,7 @@ export default function CollectionsPage() {
                   />
                   Half Sleeves
                 </label>
-                <label className="flex items-center gap-2 text-[#222] text-sm">
+                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
                   <input
                     type="radio"
                     name="sleeves-mobile"
@@ -242,7 +242,7 @@ export default function CollectionsPage() {
                   />
                   Chinese Collar
                 </label>
-                <label className="flex items-center gap-2 text-[#222] text-sm">
+                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
                   <input
                     type="radio"
                     name="sleeves-mobile"
@@ -252,7 +252,7 @@ export default function CollectionsPage() {
                   />
                   Button Down
                 </label>
-                <label className="flex items-center gap-2 text-[#222] text-sm">
+                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
                   <input
                     type="radio"
                     name="sleeves-mobile"
@@ -266,7 +266,7 @@ export default function CollectionsPage() {
             </div>
             {/* Sort Section */}
             <div className="mb-6">
-              <div className="mb-3 text-base font-semibold">Sort</div>
+              <div className="mb-3 text-base font-semibold text-[#223C7C]">Sort</div>
               <div className="flex flex-col gap-2">
                 {[
                   "Newest First",
@@ -274,7 +274,7 @@ export default function CollectionsPage() {
                   "Price: High to Low",
                   "Best Sellers",
                 ].map((option) => (
-                  <label key={option} className="flex items-center gap-2 text-[#222] text-sm">
+                  <label key={option} className="flex items-center gap-2 text-[#223C7C] text-sm">
                     <input
                       type="radio"
                       name="sort-mobile"
@@ -323,7 +323,7 @@ export default function CollectionsPage() {
             style={{ width: 320, background: "#F8F8F8", minHeight: 1000 }}
           >
             <div className="flex items-center justify-between mb-8">
-              <h2 className="text-xl font-semibold">Filters</h2>
+              <h2 className="text-xl font-semibold text-[#223C7C]">Filters</h2>
               <button
                 className="text-[#223C7C] text-sm font-medium"
                 onClick={() => {
@@ -408,7 +408,7 @@ export default function CollectionsPage() {
             </div>
             {/* Category */}
             <div className="mb-8">
-              <div className="mb-3 text-base font-semibold">Category</div>
+              <div className="mb-3 text-base font-semibold text-[#223C7C]">Category</div>
               <div
                 style={{
                   display: "flex",
@@ -420,7 +420,7 @@ export default function CollectionsPage() {
                 {categories.map((cat) => (
                   <label
                     key={cat}
-                    className="flex items-center gap-2 text-[#222] text-sm"
+                    className="flex items-center gap-2 text-[#223C7C] text-sm font-semibold"
                   >
                     <input
                       type="checkbox"
@@ -441,7 +441,7 @@ export default function CollectionsPage() {
             </div>
             {/* Size */}
             <div className="mb-8">
-              <div className="mb-3 text-base font-semibold">Size</div>
+              <div className="mb-3 text-base font-semibold text-[#223C7C]">Size</div>
               <div
                 style={{ display: "flex", flexDirection: "column", gap: 12 }}
               >
@@ -455,7 +455,7 @@ export default function CollectionsPage() {
                         className={`w-10 h-8 border rounded text-sm font-medium transition-colors duration-150 ${
                           selected
                             ? "border-[#223C7C] bg-[#223C7C] text-white"
-                            : "border-[#B0B0B0] bg-white text-[#222]"
+                            : "border-[#B0B0B0] bg-white text-[#223C7C]"
                         }`}
                         onClick={() => {
                           setSelectedSizes((prev) =>
@@ -474,7 +474,7 @@ export default function CollectionsPage() {
             </div>
             {/* Color */}
             <div className="mb-8">
-              <div className="mb-3 text-base font-semibold">Color</div>
+              <div className="mb-3 text-base font-semibold text-[#223C7C]">Color</div>
               <div className="flex gap-3 flex-wrap">
                 {colors.map((colorObj, idx) => {
                   const selected = selectedColors.includes(colorObj.value);
@@ -501,9 +501,9 @@ export default function CollectionsPage() {
             </div>
             {/* Sleeves */}
             <div className="mb-8">
-              <div className="mb-3 text-base font-semibold">Sleeves</div>
+              <div className="mb-3 text-base font-semibold text-[#223C7C]">Sleeves</div>
               <div className="flex flex-col gap-2">
-                <label className="flex items-center gap-2 text-[#222] text-sm">
+                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
                   <input
                     type="radio"
                     name="sleeves"
@@ -513,7 +513,7 @@ export default function CollectionsPage() {
                   />
                   Full Sleeves <span className="text-[#B0B0B0]">(450)</span>
                 </label>
-                <label className="flex items-center gap-2 text-[#222] text-sm">
+                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
                   <input
                     type="radio"
                     name="sleeves"
@@ -523,7 +523,7 @@ export default function CollectionsPage() {
                   />
                   Half Sleeves <span className="text-[#B0B0B0]">(450)</span>
                 </label>
-                <label className="flex items-center gap-2 text-[#222] text-sm">
+                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
                   <input
                     type="radio"
                     name="sleeves"
@@ -533,7 +533,7 @@ export default function CollectionsPage() {
                   />
                   Chinese Collar
                 </label>
-                <label className="flex items-center gap-2 text-[#222] text-sm">
+                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
                   <input
                     type="radio"
                     name="sleeves"
@@ -543,7 +543,7 @@ export default function CollectionsPage() {
                   />
                   Button Down
                 </label>
-                <label className="flex items-center gap-2 text-[#222] text-sm">
+                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
                   <input
                     type="radio"
                     name="sleeves"
@@ -573,9 +573,9 @@ export default function CollectionsPage() {
             <div className="flex items-center justify-between mb-6 px-3 md:px-0">
               {/* Heading: small on mobile, large on desktop */}
               <h1
-                className="text-lg md:text-[24px] font-semibold text-black font-montserrat leading-tight md:leading-normal md:tracking-tight"
+                className="text-lg md:text-[24px] font-semibold text-[#223C7C] font-montserrat leading-tight md:leading-normal md:tracking-tight"
                 style={{
-                  color: '#000',
+                  color: '#223C7C',
                   fontFamily: 'Montserrat, sans-serif',
                   fontWeight: 600,
                   letterSpacing: -0.96,
@@ -587,12 +587,12 @@ export default function CollectionsPage() {
               <div className="hidden md:flex items-center gap-4">
                 {/* Sort Dropdown */}
                 <div className="flex items-center bg-transparent">
-                  <span className="text-[#818181] text-sm mr-1">Sort by:</span>
+                  <span className="text-[#223C7C] text-sm mr-1">Sort by:</span>
                   <select
                     className="font-bold text-sm bg-transparent outline-none border-none appearance-none cursor-pointer mr-2"
                     value={sort}
                     onChange={(e) => setSort(e.target.value)}
-                    style={{ color: '#222' }}
+                    style={{ color: '#223C7C' }}
                   >
                     <option value="Newest First">Newest First</option>
                     <option value="Price: Low to High">Price: Low to High</option>
@@ -651,7 +651,7 @@ export default function CollectionsPage() {
                   ></div>
                   {/* Caption */}
                   <div
-                    className="flex flex-col px-2 pt-1 pb-2 gap-0.5 relative min-h-[60px] rounded-b-[12px] border border-[#9EAFC6] border-t-0 bg-white md:px-4 md:pt-2 md:pb-2 md:gap-1 md:min-h-[120px] md:rounded-b-[16px]"
+                    className="flex flex-col px-2 pt-1 pb-2 gap-0.5 relative min-h-[60px] rounded-b-[12px] bg-white md:px-4 md:pt-2 md:pb-2 md:gap-1 md:min-h-[120px] md:rounded-b-[16px] md:border md:border-[#9EAFC6] md:border-t-0"
                   >
                     <img
                       src="/aeromen-card-img.png"
@@ -659,13 +659,13 @@ export default function CollectionsPage() {
                       className="w-12 h-4 object-contain mb-0.5 md:w-20 md:h-7 md:mb-0"
                     />
                     <span
-                      className="text-xs font-medium text-[#222] mb-0.5 break-words leading-snug md:text-base md:mb-1 md:min-h-[28px]"
+                      className="text-xs font-medium text-[#223C7C] mb-0.5 break-words leading-snug md:text-base md:mb-1 md:min-h-[28px]"
                       title={product.title}
                       style={{wordBreak: 'break-word'}}>
                       {product.title}
                     </span>
                     <div className="flex items-center gap-0.5 flex-wrap md:gap-2">
-                      <span className="text-sm font-bold text-[#222] md:text-lg">
+                      <span className="text-sm font-bold text-[#223C7C] md:text-lg">
                         ₹{product.price}
                       </span>
                       <span className="text-[10px] text-[#818181] line-through md:text-sm">

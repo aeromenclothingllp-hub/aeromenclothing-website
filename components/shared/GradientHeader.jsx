@@ -55,7 +55,7 @@ const GradientHeader = () => {
         {/* Top bar with contact info and icons */}
         <div className="w-full px-4 md:px-6 py-3 flex justify-between items-center">
           <div
-            className="text-sm text-white hidden md:block"
+            className="text-sm text-white hidden md:block cursor-pointer hover:text-gray-200 transition-colors"
             style={{
               color: "#FFF",
               fontSize: "16px",
@@ -63,6 +63,18 @@ const GradientHeader = () => {
               fontWeight: 400,
               lineHeight: "normal",
               letterSpacing: "-0.64px",
+            }}
+            onClick={() => {
+              const formElement = document.getElementById("enquiry-form");
+              if (formElement) {
+                const elementRect = formElement.getBoundingClientRect();
+                const absoluteElementTop = elementRect.top + window.pageYOffset;
+                const middle = absoluteElementTop - (window.innerHeight / 2) + (elementRect.height / 2);
+                window.scrollTo({
+                  top: middle,
+                  behavior: "smooth"
+                });
+              }
             }}
           >
             Contact us
@@ -82,11 +94,13 @@ const GradientHeader = () => {
           <div className="flex justify-between items-center md:hidden relative">
             {/* Centered Logo for mobile */}
             <div className="absolute left-1/2 transform -translate-x-1/2">
-              <img
-                src="white-logo.svg"
-                alt="Aeromen Logo"
-                className="h-6 object-contain"
-              />
+              <a href="/">
+                <img
+                  src="white-logo.svg"
+                  alt="Aeromen Logo"
+                  className="h-6 object-contain cursor-pointer"
+                />
+              </a>
             </div>
 
             {/* Right-side icons: Cart and Menu */}
@@ -111,11 +125,13 @@ const GradientHeader = () => {
 
           {/* Desktop Header: Centered Logo */}
           <div className="hidden md:flex justify-center py-2">
-            <img
-              src="white-logo.svg"
-              alt="Aeromen Logo"
-              className="h-12 object-contain"
-            />
+            <a href="/">
+              <img
+                src="white-logo.svg"
+                alt="Aeromen Logo"
+                className="h-14 object-contain cursor-pointer"
+              />
+            </a>
           </div>
         </div>
 
@@ -245,12 +261,24 @@ const GradientHeader = () => {
               <li>
                 <a
                   href="#"
-                  className="text-white hover:text-gray-200 transition-colors duration-200 block text-center"
+                  className="text-white hover:text-gray-200 transition-colors duration-200 block text-center cursor-pointer"
                   style={{
                     fontSize: "18px",
                     fontWeight: 400,
                     lineHeight: "26px",
                     letterSpacing: "-0.88px",
+                  }}
+                  onClick={() => {
+                    const formElement = document.getElementById("enquiry-form");
+                    if (formElement) {
+                      const elementRect = formElement.getBoundingClientRect();
+                      const absoluteElementTop = elementRect.top + window.pageYOffset;
+                      const middle = absoluteElementTop - (window.innerHeight / 2) + (elementRect.height / 2);
+                      window.scrollTo({
+                        top: middle,
+                        behavior: "smooth"
+                      });
+                    }
                   }}
                 >
                   Contact us
@@ -276,7 +304,7 @@ const GradientHeader = () => {
       </header>
 
       {/* Hero Content - REDUCED Z-INDEX */}
-      <div className="relative z-10 flex flex-col items-center justify-end h-full w-full px-4 pb-8 md:pb-24 lg:pb-32">
+      <div className="relative z-10 flex flex-col items-center justify-end h-full w-full px-4 pb-7 md:pb-24 lg:pb-32">
         <h1
           className={`text-white text-center font-extrabold ${montserrat.variable}`}
           style={{
@@ -286,7 +314,7 @@ const GradientHeader = () => {
           }}
         >
           <span
-            className="block md:inline text-2xl xs:text-3xl sm:text-4xl md:text-[48px] md:leading-[52px] md:h-[60px] font-extrabold tracking-wider"
+            className="block md:inline text-2xl xs:text-2xl sm:text-3xl md:text-[48px] md:leading-[52px] md:h-[60px] font-extrabold tracking-wider"
             style={{
               letterSpacing: "0.04em",
               fontFamily: "var(--font-montserrat)",
@@ -295,7 +323,7 @@ const GradientHeader = () => {
             Crafted for Men.
           </span>
           <span
-            className="block md:inline text-2xl xs:text-3xl sm:text-4xl md:text-[48px] md:leading-[52px] md:h-[60px] font-extrabold tracking-wider mt-1 md:mt-0 md:ml-2"
+            className="block md:inline text-2xl xs:text-2xl sm:text-3xl md:text-[48px] md:leading-[52px] md:h-[60px] font-extrabold tracking-wider mt-1 md:mt-0 md:ml-2"
             style={{
               letterSpacing: "0.04em",
               fontFamily: "var(--font-montserrat)",
@@ -305,23 +333,23 @@ const GradientHeader = () => {
           </span>
         </h1>
         <p
-          className={`mt-3 sm:mt-5 text-white text-base xs:text-lg sm:text-xl md:text-2xl font-medium text-center ${montserrat.variable}`}
+          className={`mt-3 sm:mt-4 md:mt-5 text-white text-base xs:text-base sm:text-lg md:text-2xl font-medium text-center ${montserrat.variable}`}
           style={{ fontWeight: 400, fontFamily: "var(--font-montserrat)" }}
         >
           B2B Shirt Supplier in India - Since 2007
         </p>
         {/* Buttons Row - Always in a row, font size increased, Montserrat font applied */}
         <div
-          className={`flex flex-row gap-2 md:gap-4 mt-5 md:mt-8 justify-center items-center w-full max-w-[500px] ${montserrat.variable}`}
+          className={`flex flex-row gap-2 md:gap-4 mt-4 md:mt-8 justify-center items-center w-full max-w-[500px] ${montserrat.variable}`}
         >
           <button
-            className="gradient-header-btn hover:bg-blue-800 transition-colors duration-200 w-32 xs:w-36 sm:w-40 md:w-[187px] h-9 md:h-[41px] text-sm xs:text-base md:text-lg lg:text-xl font-montserrat whitespace-nowrap"
+            className="gradient-header-btn hover:bg-blue-800 transition-colors duration-200 w-30 xs:w-34 sm:w-38 md:w-[187px] h-9 md:h-[41px] text-sm xs:text-sm md:text-lg lg:text-xl font-montserrat whitespace-nowrap"
             style={{
               display: "flex",
-              padding: "8px 10px",
+              padding: "7px 9px",
               justifyContent: "center",
               alignItems: "center",
-              gap: "10px",
+              gap: "9px",
               borderRadius: "6px",
               background: "#223C7C",
               color: "#FFF",
@@ -337,13 +365,13 @@ const GradientHeader = () => {
             View Collection
           </button>
           <button
-            className="gradient-header-btn hover:bg-gray-200 transition-colors duration-200 w-40 xs:w-44 sm:w-48 md:w-[234px] h-9 md:h-[41px] text-sm xs:text-base md:text-lg lg:text-xl font-montserrat whitespace-nowrap"
+            className="gradient-header-btn hover:bg-gray-200 transition-colors duration-200 w-38 xs:w-42 sm:w-46 md:w-[234px] h-9 md:h-[41px] text-sm xs:text-sm md:text-lg lg:text-xl font-montserrat whitespace-nowrap"
             style={{
               display: "flex",
-              padding: "8px 10px",
+              padding: "7px 9px",
               justifyContent: "center",
               alignItems: "center",
-              gap: "10px",
+              gap: "9px",
               borderRadius: "6px",
               background: "#EAEEF3",
               color: "#223C7C",
@@ -352,8 +380,16 @@ const GradientHeader = () => {
               fontFamily: "var(--font-montserrat)",
             }}
             onClick={() => {
-              console.log("Enquire Bulk Orders clicked");
-              // Add your action here
+              const formElement = document.getElementById("enquiry-form");
+              if (formElement) {
+                const elementRect = formElement.getBoundingClientRect();
+                const absoluteElementTop = elementRect.top + window.pageYOffset;
+                const middle = absoluteElementTop - (window.innerHeight / 2) + (elementRect.height / 2);
+                window.scrollTo({
+                  top: middle,
+                  behavior: "smooth"
+                });
+              }
             }}
           >
             Enquire Bulk Orders

@@ -55,7 +55,7 @@ const Herowws = () => {
         {/* Top bar with contact info and icons */}
         <div className="w-full px-4 md:px-6 py-3 flex justify-between items-center">
           <div
-            className="text-sm text-white hidden md:block"
+            className="text-sm text-white hidden md:block cursor-pointer hover:text-gray-200 transition-colors"
             style={{
               color: "#FFF",
               fontSize: "16px",
@@ -63,6 +63,18 @@ const Herowws = () => {
               fontWeight: 400,
               lineHeight: "normal",
               letterSpacing: "-0.64px",
+            }}
+            onClick={() => {
+              const formElement = document.getElementById("enquiry-form");
+              if (formElement) {
+                const elementRect = formElement.getBoundingClientRect();
+                const absoluteElementTop = elementRect.top + window.pageYOffset;
+                const middle = absoluteElementTop - (window.innerHeight / 2) + (elementRect.height / 2);
+                window.scrollTo({
+                  top: middle,
+                  behavior: "smooth"
+                });
+              }
             }}
           >
             Contact us
@@ -245,12 +257,24 @@ const Herowws = () => {
               <li>
                 <a
                   href="#"
-                  className="text-white hover:text-gray-200 transition-colors duration-200 block text-center"
+                  className="text-white hover:text-gray-200 transition-colors duration-200 block text-center cursor-pointer"
                   style={{
                     fontSize: "18px",
                     fontWeight: 400,
                     lineHeight: "26px",
                     letterSpacing: "-0.88px",
+                  }}
+                  onClick={() => {
+                    const formElement = document.getElementById("enquiry-form");
+                    if (formElement) {
+                      const elementRect = formElement.getBoundingClientRect();
+                      const absoluteElementTop = elementRect.top + window.pageYOffset;
+                      const middle = absoluteElementTop - (window.innerHeight / 2) + (elementRect.height / 2);
+                      window.scrollTo({
+                        top: middle,
+                        behavior: "smooth"
+                      });
+                    }
                   }}
                 >
                   Contact us

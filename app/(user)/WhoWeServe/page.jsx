@@ -835,118 +835,310 @@ const Whoweserve = () => {
             Everything B2B buyers need to know about working with Aeromen.
           </div>
 
-          {/* FAQ Cards Grid */}
-          <div className="flex flex-col gap-4 lg:gap-6 w-full max-w-7xl">
-            {/* Row 1 */}
-            <div className="grid grid-cols-2 lg:flex lg:flex-row gap-4 lg:gap-8">
-              {/* Card 1 */}
-              <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
-                <div
-                  className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  What types of businesses do you supply shirts to?
+          {/* FAQ Cards Grid - Scrollable Container */}
+          <div className="w-full max-w-7xl h-[400px] sm:h-[500px] lg:h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-[#223C7C] scrollbar-track-[#DEE2EB] pr-2">
+            <div className="flex flex-col gap-4 lg:gap-6 w-full">
+              {/* Row 1 */}
+              <div className="grid grid-cols-2 lg:flex lg:flex-row gap-4 lg:gap-8">
+                {/* Card 1 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    What types of businesses do you supply shirts to?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    We supply to a wide range of B2B buyers including retail
+                    chains, e-commerce resellers, exporters, corporate uniform
+                    buyers, boutique stores, and private label fashion brands.
+                  </div>
                 </div>
-                <div
-                  className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  We supply to a wide range of B2B buyers including retail
-                  chains, e-commerce resellers, exporters, corporate uniform
-                  buyers, boutique stores, and private label fashion brands.
+                {/* Card 2 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    What is the minimum order quantity (MOQ)?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    MOQ for ready stock shirts starts at 150–200 pieces. For
+                    made-to-order or custom label production, the MOQ depends on
+                    fabric and design but typically starts from 300 pcs.
+                  </div>
                 </div>
               </div>
-              {/* Card 2 */}
-              <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
-                <div
-                  className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  What is the minimum order quantity (MOQ)?
-                </div>
-                <div
-                  className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  MOQ for ready stock shirts starts at 150–200 pieces. For
-                  made-to-order or custom label production, the MOQ depends on
-                  fabric and design but typically starts from 300 pcs.
-                </div>
-              </div>
-            </div>
 
-            {/* Row 2 */}
-            <div className="grid grid-cols-2 lg:flex lg:flex-row gap-4 lg:gap-8">
-              {/* Card 3 */}
-              <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
-                <div
-                  className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  Do you offer private label or custom branding?
+              {/* Row 2 */}
+              <div className="grid grid-cols-2 lg:flex lg:flex-row gap-4 lg:gap-8">
+                {/* Card 3 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Do you offer private label or custom branding?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Yes. We provide full private label services — including neck
+                    tags, custom barcodes, and brand packaging — ideal for D2C and
+                    export clients.
+                  </div>
                 </div>
-                <div
-                  className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  Yes. We provide full private label services — including neck
-                  tags, custom barcodes, and brand packaging — ideal for D2C and
-                  export clients.
+                {/* Card 4 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Can we order a sample before placing a bulk order?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Yes. We offer fabric swatches as samples so you can assess
+                    quality, texture, and finish before placing a bulk order.
+                    Ready shirt samples are not provided.
+                  </div>
                 </div>
               </div>
-              {/* Card 4 */}
-              <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
-                <div
-                  className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  Can we order a sample before placing a bulk order?
-                </div>
-                <div
-                  className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  Yes. We offer fabric swatches as samples so you can assess
-                  quality, texture, and finish before placing a bulk order.
-                  Ready shirt samples are not provided.
-                </div>
-              </div>
-            </div>
 
-            {/* Row 3 */}
-            <div className="grid grid-cols-2 lg:flex lg:flex-row gap-4 lg:gap-8">
-              {/* Card 5 */}
-              <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
-                <div
-                  className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  Do you support fast turnaround or urgent orders?
+              {/* Row 3 */}
+              <div className="grid grid-cols-2 lg:flex lg:flex-row gap-4 lg:gap-8">
+                {/* Card 5 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Do you support fast turnaround or urgent orders?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Yes, we support urgent orders and fast turnaround for select
+                    styles and volumes. Please contact us for availability and
+                    timelines.
+                  </div>
                 </div>
-                <div
-                  className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  Yes, we support urgent orders and fast turnaround for select
-                  styles and volumes. Please contact us for availability and
-                  timelines.
+                {/* Card 6 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Do you ship across India and internationally?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Yes, we ship pan-India and to select international
+                    destinations with full tracking and reliable logistics
+                    partners.
+                  </div>
                 </div>
               </div>
-              {/* Card 6 */}
-              <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
-                <div
-                  className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  Do you ship across India and internationally?
+
+              {/* Row 4 - Additional FAQs */}
+              <div className="grid grid-cols-2 lg:flex lg:flex-row gap-4 lg:gap-8">
+                {/* Card 7 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    What payment terms do you offer?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    We offer flexible payment terms including advance payment, 
+                    partial advance with balance on delivery, and credit terms 
+                    for established customers. Terms vary based on order volume.
+                  </div>
                 </div>
-                <div
-                  className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
-                  style={{ fontFamily: "Open Sans" }}
-                >
-                  Yes, we ship pan-India and to select international
-                  destinations with full tracking and reliable logistics
-                  partners.
+                {/* Card 8 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    What quality assurance measures do you have?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    We have a comprehensive QC process including fabric testing, 
+                    stitching quality checks, size accuracy verification, and 
+                    final inspection before dispatch.
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 5 */}
+              <div className="grid grid-cols-2 lg:flex lg:flex-row gap-4 lg:gap-8">
+                {/* Card 9 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Do you offer customization for corporate uniforms?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Yes, we offer embroidery, custom sizing, fabric selection, 
+                    and branded packaging for corporate orders. Minimum quantities 
+                    apply for customization.
+                  </div>
+                </div>
+                {/* Card 10 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    What is your typical delivery timeline?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Ready stock orders ship within 48-72 hours. Custom orders 
+                    typically take 7-15 days depending on complexity and volume. 
+                    Express delivery available.
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 6 */}
+              <div className="grid grid-cols-2 lg:flex lg:flex-row gap-4 lg:gap-8">
+                {/* Card 11 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Do you provide size charts and measurements?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Yes, we provide detailed size charts for all our shirt 
+                    styles. We also offer custom sizing for bulk orders to 
+                    ensure perfect fit for your customers.
+                  </div>
+                </div>
+                {/* Card 12 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    What fabrics and materials do you work with?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    We work with premium cotton, cotton-polyester blends, 
+                    linen, and performance fabrics. All materials are tested 
+                    for quality and durability.
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 7 */}
+              <div className="grid grid-cols-2 lg:flex lg:flex-row gap-4 lg:gap-8">
+                {/* Card 13 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Can you handle large volume orders?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Yes, we can handle orders from 200 pieces to 50,000+ pieces. 
+                    Our production capacity allows us to scale efficiently while 
+                    maintaining quality standards.
+                  </div>
+                </div>
+                {/* Card 14 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Do you offer after-sales support?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Yes, we provide comprehensive after-sales support including 
+                    order tracking, delivery updates, and assistance with any 
+                    quality-related concerns.
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 8 */}
+              <div className="grid grid-cols-2 lg:flex lg:flex-row gap-4 lg:gap-8">
+                {/* Card 15 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    What makes Aeromen different from other suppliers?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    We combine quality manufacturing with technology-driven 
+                    processes, fast delivery, competitive pricing, and 
+                    personalized customer service for B2B clients.
+                  </div>
+                </div>
+                {/* Card 16 */}
+                <div className="flex w-full lg:w-[632px] min-h-[100px] lg:min-h-[140px] lg:h-32 flex-col justify-center items-center gap-2.5 rounded-xl bg-white p-3 lg:p-6">
+                  <div
+                    className="font-semibold text-sm lg:text-lg text-[#222] mb-1.5 self-start"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    How do I get started with my first order?
+                  </div>
+                  <div
+                    className="text-[#555] text-xs lg:text-[15px] self-start leading-relaxed"
+                    style={{ fontFamily: "Open Sans" }}
+                  >
+                    Contact us via WhatsApp, email, or phone. We'll discuss 
+                    your requirements, share our catalog, and guide you through 
+                    the ordering process step by step.
+                  </div>
                 </div>
               </div>
             </div>

@@ -66,17 +66,33 @@ const subheadingStyle = {
 
 const pillStyle = {
   display: "flex",
-  height: 36,
+  height: 38,
   padding: "8px 16px",
   justifyContent: "center",
   alignItems: "center",
   gap: 10,
   borderRadius: 40,
   border: "1px solid #DCDCDC",
-  fontSize: 16,
+  fontSize: 17,
   color: "#222",
   background: "#fff",
   margin: "0 auto 24px auto",
+  width: "fit-content",
+};
+
+const mobilePillStyle = {
+  display: "flex",
+  height: 28,
+  padding: "4px 12px",
+  justifyContent: "center",
+  alignItems: "center",
+  gap: 6,
+  borderRadius: 20,
+  border: "1px solid #DCDCDC",
+  fontSize: 12,
+  color: "#222",
+  background: "#fff",
+  margin: "0 auto 16px auto",
   width: "fit-content",
 };
 
@@ -227,6 +243,7 @@ export default function GridSection() {
   const [activeIdx, setActiveIdx] = useState(0);
   const [mobileExpandedIdx, setMobileExpandedIdx] = useState(null);
   const [hasScrolled, setHasScrolled] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const mobileRowRef = useRef(null);
 
   useEffect(() => {
@@ -237,7 +254,15 @@ export default function GridSection() {
   }, []);
 
   // Helper to determine if mobile
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Hide arrow after user scrolls
   useEffect(() => {
@@ -257,7 +282,12 @@ export default function GridSection() {
       className={`w-full flex flex-col items-center py-12 px-2 md:px-0 ${montserrat.variable} ${openSans.variable}`} 
       style={{ background: "#F8F8F8" }}
     >
-      <div style={pillStyle} className="text-[10px] md:text-[16px]">Building Success Together</div>
+      <div 
+        style={isMobile ? mobilePillStyle : pillStyle} 
+        className="text-[8px] md:text-[16px]"
+      >
+        Building Success Together
+      </div>
       <h2
         style={{ ...headingStyle, fontSize: undefined }}
         className="text-[22px] md:text-[57px] font-bold mb-2 mt-2"
