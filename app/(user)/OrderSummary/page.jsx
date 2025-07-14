@@ -131,9 +131,9 @@ const OrderSummaryPage = () => {
           {/* Right Side: Order Summary & Custom Requirements */}
           <div className="flex flex-col gap-3 sm:gap-4 w-full lg:w-auto">
             {/* Order Summary Container */}
-            <div className="w-full lg:w-[522px] h-fit flex-shrink-0 rounded-xl border border-[#223C7C] bg-white p-3 sm:p-6">
-              <h2 className="text-lg sm:text-2xl font-semibold mb-3 sm:mb-6">Order Summary</h2>
-              <div className="space-y-2 sm:space-y-4 text-sm sm:text-lg">
+            <div className="w-full lg:w-[522px] h-fit flex-shrink-0 rounded-xl border border-[#223C7C] bg-white p-3 sm:p-5">
+              <h2 className="text-lg sm:text-[1.35rem] font-semibold mb-3 sm:mb-5">Order Summary</h2>
+              <div className="space-y-2 sm:space-y-3 text-sm sm:text-[1.08rem]">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
                   <span>₹2,520.00</span>
@@ -142,27 +142,27 @@ const OrderSummaryPage = () => {
                   <span>Retailers Discount (<span style={{ background: '#FEF08A', fontWeight: 'bold', borderRadius: '3px', padding: '0 2px' }}>~</span>37%)</span>
                   <span>-₹932.40</span>
                 </div>
-                <hr className="my-2 sm:my-4" />
+                <hr className="my-2 sm:my-3" />
                 <div className="flex justify-between font-bold">
                   <span>Total</span>
                   <span>₹1,587.60</span>
                 </div>
               </div>
 
-              <div className="mt-3 sm:mt-6 p-2 sm:p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <p className="text-xs sm:text-base text-yellow-800 font-medium">
+              <div className="mt-3 sm:mt-5 p-2 sm:p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <p className="text-xs sm:text-sm text-yellow-800 font-medium">
                   Note: The above prices are tentative and not fixed. Final pricing will be confirmed upon order confirmation.
                 </p>
               </div>
             </div>
             
             {/* Custom Requirements */}
-            <div className="w-full lg:w-[524px] min-h-[160px] sm:min-h-[180px] rounded-[12px] border-2 border-[#223C7C] bg-white p-2 sm:p-4 flex flex-col">
-              <div className="text-[16px] sm:text-[19px] lg:text-[20px] font-semibold mb-2 sm:mb-3 text-[#223C7C]">
+            <div className="w-full lg:w-[524px] min-h-[135px] sm:min-h-[155px] rounded-[12px] border-2 border-[#223C7C] bg-white p-2.5 sm:p-3.5 flex flex-col">
+              <div className="text-[15px] sm:text-[17px] lg:text-[18px] font-semibold mb-2 sm:mb-2.5 text-[#223C7C]">
                 Custom Requirements
               </div>
               <textarea
-                className="w-full flex-1 text-[13px] sm:text-[15px] focus:outline-none resize-none rounded-[12px] border border-[#818181] p-2 sm:p-3"
+                className="w-full flex-1 text-[13px] sm:text-[15px] focus:outline-none resize-none rounded-[12px] border border-[#818181] p-1.5 sm:p-2.5"
                 placeholder='e.g. "Need shirts packed without boxes," "Delivery required by 10th June," or "Separate sizes in labeled cartons."'
               />
             </div>
