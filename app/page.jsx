@@ -32,9 +32,9 @@ const page = () => {
   return (
     <>
       <div>
-        <div><a href='/BookingSuccess'>Booking success</a></div> 
-        <div><a href='/ProductPage'>Product Page</a></div>
-        <div><a href='/OrderSummary'>Order Summary</a></div>    
+        {/* <div><a href='/BookingSuccess'>Booking success</a></div>  */}
+        {/* <div><a href='/ProductPage'>Product Page</a></div> */}
+        {/* <div><a href='/OrderSummary'>Order Summary</a></div>     */}
         <GradientHeader />
         <GridSection />
         <Collections />
