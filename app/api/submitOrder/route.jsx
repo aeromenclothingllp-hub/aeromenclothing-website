@@ -88,7 +88,7 @@ export async function POST(request) {
       message: form.requirements || null,
       status: "New",
       created_at: new Date().toISOString(),
-      additional_requirements: form.requirements || submitData.requirements,
+      additional_requirements: form.requirements,
 
       cart_items: cart.map((item) => ({
         ...item,
