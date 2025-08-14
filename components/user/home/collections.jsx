@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Montserrat } from 'next/font/google';
+import Link from 'next/link';
 
 const montserrat = Montserrat({
   subsets: ['latin'],
@@ -30,18 +31,13 @@ const collectionsData = [
     img: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308',
     hoverImg: 'https://images.unsplash.com/photo-1465101046530-73398c7f28ca',
   },
-  {
-    label: 'Core Range',
-    img: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308',
-    hoverImg: 'https://images.unsplash.com/photo-1465101046530-73398c7f28ca',
-  },
 ];
 
 const headingStyle = {
   width: '375.072px',
   height: '45px',
   flexShrink: 0,
-  color: '#000',
+  color: '#021137',
   textAlign: 'center',
   fontSize: '36px',
   fontStyle: 'normal',
@@ -54,7 +50,7 @@ const headingStyle = {
 
 const subheadingStyle = {
   textAlign: 'center',
-  color: '#555',
+  color: '#021137',
   fontSize: '18px',
   marginBottom: '32px',
 };
@@ -86,6 +82,7 @@ const cardOuterStyle = {
   justifyContent: 'center',
   transition: 'box-shadow 0.2s',
   background: '#eee',
+  margin: '0 15px', // Added spacing between cards
 };
 
 const imgStyle = {
@@ -213,8 +210,8 @@ const Collections = () => {
     
     return (
       <section style={containerStyle} className={montserrat.variable}>
-        <h2 style={{...headingStyle, fontSize: '22px', lineHeight: '28px', width: '90vw', height: 'auto'}}>Our Collections</h2>
-        <div style={{...subheadingStyle, fontSize: '13px', marginBottom: '18px'}}>Explore our most-ordered styles, designed to move quickly off your shelves.</div>
+        <h2 style={{...headingStyle, fontSize: '22px', lineHeight: '28px', width: '90vw', height: 'auto', color: '#021137'}}>Our Collections</h2>
+        <div style={{...subheadingStyle, fontSize: '13px', marginBottom: '18px', color: '#021137'}}>Explore our most-ordered styles, designed to move quickly off your shelves.</div>
         {rows.map((row, idx) => {
           // If this is the last row and only one card, use flexbox to center
           const isLastRow = idx === rows.length - 1 && row.length === 1;
@@ -238,7 +235,9 @@ const Collections = () => {
               }
             >
               {row.map((col) => (
-                <CollectionCard key={col.label} {...col} isMobile={true} />
+                <Link key={col.label} href={`/collections/${col.label.toLowerCase().replace(/\s+/g, '')}`} style={{ textDecoration: 'none' }}>
+                  <CollectionCard {...col} isMobile={true} />
+                </Link>
               ))}
             </div>
           );
@@ -265,7 +264,9 @@ const Collections = () => {
       </div>
       <div style={cardsRowStyle}>
         {collectionsData.map((col) => (
-          <CollectionCard key={col.label} {...col} isMobile={false} />
+          <Link key={col.label} href={`/collections/${col.label.toLowerCase().replace(/\s+/g, '')}`} style={{ textDecoration: 'none' }}>
+            <CollectionCard {...col} isMobile={false} />
+          </Link>
         ))}
       </div>
       <div

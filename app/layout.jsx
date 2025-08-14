@@ -2,6 +2,7 @@ import { Geist, Geist_Mono, Montserrat, Open_Sans } from "next/font/google";
 import "./globals.css";
 import Script from "next/script";
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
+import { CartProvider } from "@/components/shared/CartContext";
 // import CookieBanner from "@/components/CookieBanner"; // Optional if you want cookie consent
 
 export const metadata = {
@@ -45,14 +46,13 @@ export default function RootLayout({ children }) {
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${montserrat.variable} ${openSans.variable} antialiased`}
       >
-        {children}
-
-        {/* QuickEnquiry component - appears on all pages */}
-        <QuickEnquiry />
-
+        <CartProvider>
+          {children}
+          {/* QuickEnquiry component - appears on all pages */}
+          <QuickEnquiry />
+        </CartProvider>
         {/* Cookie Banner if required */}
         {/* <CookieBanner /> */}
-
         {/* Meta Pixel Script - fires only in production */}
         {process.env.NODE_ENV === "production" && (
           <>
@@ -70,7 +70,6 @@ export default function RootLayout({ children }) {
                 fbq('track', 'PageView');
               `}
             </Script>
-
             {/* Noscript fallback */}
             <noscript>
               <img

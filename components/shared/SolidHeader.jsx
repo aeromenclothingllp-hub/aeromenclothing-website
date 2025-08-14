@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { Search, User, ShoppingCart, Menu, X } from "lucide-react";
 import { Montserrat } from "next/font/google";
+import Link from "next/link";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -21,8 +22,8 @@ const SolidHeader = () => {
         <div
           className="text-sm text-white hidden md:block cursor-pointer hover:text-gray-600 transition-colors"
           style={{
-            color: "#000000",
-            fontSize: "14px",
+            color: "#021137",
+            fontSize: "16px",
             fontStyle: "normal",
             fontWeight: 400,
             lineHeight: "normal",
@@ -44,60 +45,57 @@ const SolidHeader = () => {
           Contact us
         </div>
         <div className="flex items-center space-x-2 md:space-x-4">
-          <a href="/cart">
+          <Link href="/cart">
             <button className="p-2 hover:bg-gray-50 rounded-full transition-colors hidden md:block">
-              <ShoppingCart className="w-5 h-5 text-gray-600" />
+              <ShoppingCart className="w-5 h-5 text-[#021137]" />
             </button>
-          </a>
+          </Link>
         </div>
       </div>
 
       {/* Main header with logo - Modified for mobile layout */}
-      <div className="w-full px-4 md:px-6 py-4 md:py-6 relative">
+      <div className="w-full px-4 md:px-6 py-0 md:py-0">
         {/* Mobile Header */}
         <div className="flex justify-between items-center md:hidden relative">
           {/* Centered Logo for mobile */}
           <div className="absolute left-1/2 transform -translate-x-1/2">
-            <a href="/">
+            <Link href="/">
               <img
                 src="/aeromen-card-img.png"
                 alt="Aeromen Logo"
-                className="h-5 object-contain cursor-pointer"
+                className="h-7 object-contain cursor-pointer m-0 p-0"
               />
-            </a>
+            </Link>
           </div>
           {/* Right-side icons: Cart and Menu */}
-          <div className="flex items-center space-x-1 ml-auto absolute right-0 top-1/2 -translate-y-1/2">
-            <a href="/cart">
-              {" "}
+          <div className="flex items-center space-x-1 ml-auto">
+            <Link href="/cart">
               <button className="p-2 hover:bg-gray-50 rounded-full transition-colors ml-3">
-                <ShoppingCart className="w-5 h-5 text-gray-600" />
+                <ShoppingCart className="w-5 h-5 text-[#021137]" />
               </button>
-            </a>
+            </Link>
             <button
               className="p-2 hover:bg-gray-50 rounded-full transition-colors"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? (
-                <X className="w-5 h-5 text-gray-600" />
+                <X className="w-5 h-5 text-[#021137]" />
               ) : (
-                <Menu className="w-5 h-5 text-gray-600" />
+                <Menu className="w-5 h-5 text-[#021137]" />
               )}
             </button>
           </div>
         </div>
         {/* Desktop Header: Centered Logo */}
-        <div className="hidden md:flex justify-center items-center md:justify-center relative">
-          {/* Logo container */}
-          <div className="flex items-center mx-auto">
-            <a href="/">
-              <img
-                src="/aeromen-card-img.png"
-                alt="Aeromen Logo"
-                className="h-10 md:h-12 object-contain cursor-pointer"
-              />
-            </a>
-          </div>
+        <div className="hidden md:flex justify-center py-2 mb-6">
+          <Link href="/">
+            <img
+              src="/aeromen-card-img.png"
+              alt="Aeromen Logo"
+              className="h-12 object-contain cursor-pointer m-0 p-0"
+              style={{ marginTop: '-12px' }}
+            />
+          </Link>
         </div>
       </div>
 
@@ -107,60 +105,64 @@ const SolidHeader = () => {
         <div className="hidden md:flex justify-center">
           <ul className="flex items-center space-x-6 lg:space-x-12">
             <li>
-              <a
+              <Link
                 href="/AboutUs"
-                className="text-black hover:text-gray-600 transition-colors duration-200"
+                className="hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontSize: "clamp(14px, 1.2vw, 18px)",
+                  color: "#021137",
+                  fontSize: "clamp(16px, 1.5vw, 22px)",
                   fontWeight: 400,
                   lineHeight: "22px",
                   letterSpacing: "-0.7px",
                 }}
               >
                 Who We Are
-              </a>
+              </Link>
             </li>
             <li>
-              <a
+              <Link
                 href="/collections"
-                className="text-black hover:text-gray-600 transition-colors duration-200"
+                className="hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontSize: "clamp(14px, 1.2vw, 18px)",
+                  color: "#021137",
+                  fontSize: "clamp(16px, 1.5vw, 22px)",
                   fontWeight: 400,
-                  lineHeight: "22px",
-                  letterSpacing: "-0.7px",
+                  lineHeight: "26px",
+                  letterSpacing: "-0.88px",
                 }}
               >
                 Collections
-              </a>
+              </Link>
             </li>
             <li>
-              <a
+              <Link
                 href="/WhoWeServe"
-                className="text-black hover:text-gray-600 transition-colors duration-200"
+                className="hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontSize: "clamp(14px, 1.2vw, 18px)",
+                  color: "#021137",
+                  fontSize: "clamp(16px, 1.5vw, 22px)",
                   fontWeight: 400,
-                  lineHeight: "22px",
-                  letterSpacing: "-0.7px",
+                  lineHeight: "26px",
+                  letterSpacing: "-0.88px",
                 }}
               >
                 Client Segments
-              </a>
+              </Link>
             </li>
             <li>
-              <a
+              <Link
                 href="#"
-                className="text-black hover:text-gray-600 transition-colors duration-200"
+                className="hover:text-gray-600 transition-colors duration-200"
                 style={{
-                  fontSize: "clamp(14px, 1.2vw, 18px)",
+                  color: "#021137",
+                  fontSize: "clamp(16px, 1.5vw, 22px)",
                   fontWeight: 400,
-                  lineHeight: "22px",
-                  letterSpacing: "-0.7px",
+                  lineHeight: "26px",
+                  letterSpacing: "-0.88px",
                 }}
               >
                 Catalog
-              </a>
+              </Link>
             </li>
           </ul>
         </div>
@@ -169,10 +171,11 @@ const SolidHeader = () => {
         <div className={`md:hidden ${isMobileMenuOpen ? "block" : "hidden"}`}>
           <ul className="flex flex-col space-y-4 py-4">
             <li>
-              <a
+              <Link
                 href="/AboutUs"
-                className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
+                className="hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
+                  color: "#021137",
                   fontSize: "16px",
                   fontWeight: 400,
                   lineHeight: "22px",
@@ -180,13 +183,14 @@ const SolidHeader = () => {
                 }}
               >
                 Who We Are
-              </a>
+              </Link>
             </li>
             <li>
-              <a
+              <Link
                 href="/collections"
-                className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
+                className="hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
+                  color: "#021137",
                   fontSize: "16px",
                   fontWeight: 400,
                   lineHeight: "22px",
@@ -194,13 +198,14 @@ const SolidHeader = () => {
                 }}
               >
                 Collections
-              </a>
+              </Link>
             </li>
             <li>
-              <a
+              <Link
                 href="/WhoWeServe"
-                className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
+                className="hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
+                  color: "#021137",
                   fontSize: "16px",
                   fontWeight: 400,
                   lineHeight: "22px",
@@ -208,13 +213,14 @@ const SolidHeader = () => {
                 }}
               >
                 Client Segments
-              </a>
+              </Link>
             </li>
             <li>
-              <a
+              <Link
                 href="#"
-                className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
+                className="hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
+                  color: "#021137",
                   fontSize: "16px",
                   fontWeight: 400,
                   lineHeight: "22px",
@@ -222,13 +228,14 @@ const SolidHeader = () => {
                 }}
               >
                 Catalog
-              </a>
+              </Link>
             </li>
             <li>
-              <a
+              <Link
                 href="#"
-                className="text-black hover:text-gray-600 transition-colors duration-200 block text-center cursor-pointer"
+                className="hover:text-gray-600 transition-colors duration-200 block text-center cursor-pointer"
                 style={{
+                  color: "#021137",
                   fontSize: "16px",
                   fontWeight: 400,
                   lineHeight: "22px", 
@@ -248,13 +255,14 @@ const SolidHeader = () => {
                 }}
               >
                 Contact Us
-              </a>
+              </Link>
             </li>
             <li>
-              <a
+              <Link
                 href="/scan"
-                className="text-black hover:text-gray-600 transition-colors duration-200 block text-center"
+                className="hover:text-gray-600 transition-colors duration-200 block text-center"
                 style={{
+                  color: "#021137",
                   fontSize: "16px",
                   fontWeight: 400,
                   lineHeight: "22px",
@@ -262,7 +270,7 @@ const SolidHeader = () => {
                 }}
               >
                 Scanner for Salesperson
-              </a>
+              </Link>
             </li>
           </ul>
         </div>

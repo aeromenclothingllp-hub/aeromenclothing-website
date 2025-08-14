@@ -1,54 +1,55 @@
 "use client";
 import React, { useEffect, useState, useRef } from "react";
-import { Montserrat, Open_Sans } from 'next/font/google';
+import { Montserrat, Open_Sans } from "next/font/google";
+import Link from "next/link";
 
 const montserrat = Montserrat({
-  subsets: ['latin'],
-  weight: ['400', '600', '800'],
-  variable: '--font-montserrat',
+  subsets: ["latin"],
+  weight: ["400", "600", "800"],
+  variable: "--font-montserrat",
 });
 
 const openSans = Open_Sans({
-  subsets: ['latin'],
-  weight: ['400', '600'],
-  variable: '--font-open-sans',
+  subsets: ["latin"],
+  weight: ["400", "600"],
+  variable: "--font-open-sans",
 });
 
 const CARD_DATA = [
   {
     title: "Premium mill fabric",
-    desc: "We use certified fabric only which are from arvind mills, monza...",
+    desc: "We use only certified fabrics sourced from leading mills like Arvind, Monza, and more.",
     number: "01",
     img: "https://images.unsplash.com/photo-1512436991641-6745cdb1723f",
   },
   {
     title: "Made for B2B",
-    desc: "500+ retailers across india trust aeromen's product reliability, service and support.",
+    desc: "Over 1000 retailers across India rely on Aeromen for consistent quality, service, and support.",
     number: "02",
     img: "https://images.unsplash.com/photo-1517841905240-472988babdf9",
   },
   {
     title: "100% In house\nmanufacturing",
-    desc: "Every shirt is stitched checked and packed in house for consitent quality",
+    desc: "Every shirt is stitched, checked, and packed in-house to ensure consistent quality.",
     number: "03",
     img: "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e",
   },
   {
     title: "What we offer",
-    desc: "#garments for retailers\n#uniform manufacturing\n# private label support",
+    desc: "Garments for retailers\nUniform manufacturing\nPrivate label support",
     number: "04",
     img: "https://images.unsplash.com/photo-1519125323398-675f0ddb6308",
   },
   {
     title: "Trusted\nNation wide",
-    desc: "More than 20 years in this business category. 500+ retailers satisfied 1M+ shirts delivered 88% dispatch last year",
+    desc: "Over 20 years in business. Trusted by 500+ retailers.\n1M+ shirts delivered with 88% on-time dispatch rate last year.",
     number: "05",
     img: "https://images.unsplash.com/photo-1465101046530-73398c7f28ca",
   },
 ];
 
 const headingStyle = {
-  color: "#000",
+  color: "#021137",
   fontSize: 64,
   fontStyle: "normal",
   fontWeight: 600,
@@ -119,7 +120,15 @@ const buttonStyle = {
   cursor: "pointer",
 };
 
-function Card({ card, isActive, customStyle, idx, mobileSmall, mobileFifth, mobileExpanded }) {
+function Card({
+  card,
+  isActive,
+  customStyle,
+  idx,
+  mobileSmall,
+  mobileFifth,
+  mobileExpanded,
+}) {
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -127,57 +136,69 @@ function Card({ card, isActive, customStyle, idx, mobileSmall, mobileFifth, mobi
   }, []);
 
   // Ensure customStyle.width is a valid number
-  const cardWidth = customStyle?.width && !isNaN(customStyle.width) ? customStyle.width : 300;
+  const cardWidth =
+    customStyle?.width && !isNaN(customStyle.width) ? customStyle.width : 300;
 
   // Get responsive styles using CSS classes instead of JS
   const getResponsiveClasses = () => {
     const baseClasses = "relative overflow-hidden";
-    
+
     // Title classes - mobile: left-4, desktop: left-6
-    let titleClasses = "absolute left-4 md:left-6 top-6 text-white font-bold z-10";
+    let titleClasses =
+      "absolute left-4 md:left-6 top-6 text-white font-bold z-10";
     // Desc classes - mobile: left-4, desktop: left-6
     let descClasses = "absolute left-4 md:left-6 bottom-6 text-white z-10";
-    let numberClasses = "absolute right-5 top-3 text-gray-300 font-semibold z-10";
-    
+    let numberClasses =
+      "absolute right-5 top-3 text-gray-300 font-semibold z-10";
+
     // For mobile, first 4 cards are in a 2x2 grid, so they need smaller text
     if (idx >= 0 && idx <= 3) {
       if (mobileExpanded) {
         // Bigger text when cards 1-4 are expanded in mobile
-        titleClasses += " text-[14px] md:text-lg leading-5 md:leading-7 max-w-[200px] md:max-w-[226px]";
-        descClasses += " text-[12px] md:text-lg leading-4 md:leading-normal max-w-[200px] md:max-w-[226px]";
+        titleClasses +=
+          " text-[14px] md:text-lg leading-5 md:leading-7 max-w-[200px] md:max-w-[226px]";
+        descClasses +=
+          " text-[12px] md:text-lg leading-4 md:leading-normal max-w-[200px] md:max-w-[226px]";
         numberClasses += " text-xl md:text-4xl";
       } else {
         // Smaller text when cards 1-4 are not expanded in mobile
-        titleClasses += " text-[10px] md:text-lg leading-4 md:leading-7 max-w-[120px] md:max-w-[226px]";
+        titleClasses +=
+          " text-[10px] md:text-lg leading-4 md:leading-7 max-w-[120px] md:max-w-[226px]";
         if (idx === 0) {
           // Desktop style for card 1
-          titleClasses = "absolute left-4 md:left-6 top-6 text-white font-bold z-10 text-[10px] leading-4 max-w-[120px] md:text-lg md:leading-7 md:max-w-[226px]";
-          descClasses += " text-[10px] md:text-lg leading-5 md:leading-normal max-w-[226px]";
+          titleClasses =
+            "absolute left-4 md:left-6 top-6 text-white font-bold z-10 text-[10px] leading-4 max-w-[120px] md:text-lg md:leading-7 md:max-w-[226px]";
+          descClasses +=
+            " text-[10px] md:text-lg leading-5 md:leading-normal max-w-[226px]";
         } else {
-          descClasses += " text-[10px] md:text-lg leading-4 md:leading-normal max-w-[120px] md:max-w-[226px] line-clamp-none";
+          descClasses +=
+            " text-[10px] md:text-lg leading-4 md:leading-normal max-w-[120px] md:max-w-[226px] line-clamp-none";
         }
         numberClasses += " text-lg md:text-4xl";
       }
-
-    } else if (idx === 4) { // Card 5 - smaller text only on mobile, bigger when expanded
+    } else if (idx === 4) {
+      // Card 5 - smaller text only on mobile, bigger when expanded
       if (mobileExpanded) {
         // Bigger text when 5th card is expanded in mobile
-        titleClasses += " text-[14px] md:text-lg leading-5 md:leading-7 max-w-[200px] md:max-w-[226px]";
+        titleClasses +=
+          " text-[14px] md:text-lg leading-5 md:leading-7 max-w-[200px] md:max-w-[226px]";
         descClasses += " text-[12px] md:text-lg leading-4 md:leading-normal";
         numberClasses += " text-xl md:text-4xl";
       } else {
         // Smaller text when 5th card is not expanded in mobile
-        titleClasses += " text-[8px] md:text-lg leading-4 md:leading-7 max-w-[180px] md:max-w-[226px]";
+        titleClasses +=
+          " text-[8px] md:text-lg leading-4 md:leading-7 max-w-[180px] md:max-w-[226px]";
         descClasses += " text-[7px] md:text-lg leading-3 md:leading-normal";
         numberClasses += " text-sm md:text-4xl";
       }
       descClasses += " right-10 md:right-6";
     }
-    
+
     return { baseClasses, titleClasses, descClasses, numberClasses };
   };
 
-  const { baseClasses, titleClasses, descClasses, numberClasses } = getResponsiveClasses();
+  const { baseClasses, titleClasses, descClasses, numberClasses } =
+    getResponsiveClasses();
 
   return (
     <div
@@ -202,16 +223,22 @@ function Card({ card, isActive, customStyle, idx, mobileSmall, mobileFifth, mobi
             "linear-gradient(180deg, #00000000 0%, #00000099 70%, #0000004D 100%)",
         }}
       />
-      
+
       {/* Card number top right */}
-      <div className={numberClasses} style={{ fontFamily: "Outfit, sans-serif", fontSize: mobileSmall ? 12 : undefined }}>
+      <div
+        className={numberClasses}
+        style={{
+          fontFamily: "Outfit, sans-serif",
+          fontSize: mobileSmall ? 12 : undefined,
+        }}
+      >
         {card.number}
       </div>
-      
+
       {/* Card heading (title) */}
-      <div 
+      <div
         className={`${titleClasses} ${montserrat.variable}`}
-        style={{ 
+        style={{
           letterSpacing: "-0.72px",
           whiteSpace: "pre-line",
           fontSize: mobileSmall ? 10 : undefined,
@@ -220,7 +247,7 @@ function Card({ card, isActive, customStyle, idx, mobileSmall, mobileFifth, mobi
       >
         {card.title}
       </div>
-      
+
       {/* Card text (desc) at bottom left */}
       <div
         className={`${descClasses} ${openSans.variable}`}
@@ -228,8 +255,17 @@ function Card({ card, isActive, customStyle, idx, mobileSmall, mobileFifth, mobi
           letterSpacing: "-0.72px",
           fontWeight: 400,
           whiteSpace: "pre-line",
-          wordBreak: 'break-word',
-          fontSize: (mobileSmall && (idx === 0 || idx === 2 || idx === 3) && !mobileExpanded) ? 7 : (mobileFifth && mobileSmall ? 6 : (mobileSmall ? 8 : undefined)),
+          wordBreak: "break-word",
+          fontSize:
+            mobileSmall &&
+            (idx === 0 || idx === 2 || idx === 3) &&
+            !mobileExpanded
+              ? 7
+              : mobileFifth && mobileSmall
+              ? 6
+              : mobileSmall
+              ? 8
+              : undefined,
           maxWidth: mobileSmall ? 70 : undefined,
         }}
       >
@@ -258,10 +294,10 @@ export default function GridSection() {
     const checkMobile = () => {
       setIsMobile(window.innerWidth < 768);
     };
-    
+
     checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
   // Hide arrow after user scrolls
@@ -272,43 +308,47 @@ export default function GridSection() {
       if (row.scrollLeft > 10) setHasScrolled(true);
       else setHasScrolled(false);
     };
-    row.addEventListener('scroll', handleScroll);
-    return () => row.removeEventListener('scroll', handleScroll);
+    row.addEventListener("scroll", handleScroll);
+    return () => row.removeEventListener("scroll", handleScroll);
   }, []);
 
   return (
-    <section 
+    <section
       data-component="gridsection"
-      className={`w-full flex flex-col items-center py-12 px-2 md:px-0 ${montserrat.variable} ${openSans.variable}`} 
+      className={`w-full flex flex-col items-center py-12 px-2 md:px-0 ${montserrat.variable} ${openSans.variable}`}
       style={{ background: "#F8F8F8" }}
     >
-      <div 
-        style={isMobile ? mobilePillStyle : pillStyle} 
+      <div
+        style={{
+          ...(isMobile ? mobilePillStyle : pillStyle),
+          color: "#021137",
+        }}
         className="text-[8px] md:text-[16px]"
       >
         Building Success Together
       </div>
       <h2
-        style={{ ...headingStyle, fontSize: undefined }}
+        style={{ ...headingStyle, fontSize: undefined, color: "#021137" }}
         className="text-[22px] md:text-[57px] font-bold mb-2 mt-2"
       >
-        Why Retailers Choose Aeromen
+        Why Leading Retailers Trust Aeromen
       </h2>
       <div
-        style={{ ...subheadingStyle }}
+        style={{ ...subheadingStyle, color: "#021137" }}
         className="text-[12px] md:text-[17px]"
       >
-        The ultimate source for premium shirts — built with precision, priced with purpose.
+        Your source for premium shirts — built with precision, priced with
+        purpose, backed by experience.
       </div>
-      
+
       {/* Mobile layout: single row with scroll, no scroll line, smaller cards, expandable on click */}
       <div
         ref={mobileRowRef}
         className="flex md:hidden w-full max-w-5xl flex-nowrap gap-3 px-2 overflow-x-auto relative"
-        style={{ 
-          WebkitOverflowScrolling: 'touch',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none'
+        style={{
+          WebkitOverflowScrolling: "touch",
+          scrollbarWidth: "none",
+          msOverflowStyle: "none",
         }}
       >
         <style jsx>{`
@@ -316,8 +356,15 @@ export default function GridSection() {
             display: none;
           }
           @keyframes arrow-bounce {
-            0%, 100% { transform: translateX(0); opacity: 0.7; }
-            50% { transform: translateX(10px); opacity: 1; }
+            0%,
+            100% {
+              transform: translateX(0);
+              opacity: 0.7;
+            }
+            50% {
+              transform: translateX(10px);
+              opacity: 1;
+            }
           }
         `}</style>
         {CARD_DATA.map((card, idx) => {
@@ -325,11 +372,13 @@ export default function GridSection() {
           return (
             <div
               key={idx}
-              className={`transition-all duration-300 ${isExpanded ? 'w-full' : 'min-w-[120px] max-w-[140px]'} flex-shrink-0`}
+              className={`transition-all duration-300 ${
+                isExpanded ? "w-full" : "min-w-[120px] max-w-[140px]"
+              } flex-shrink-0`}
               style={{
-                width: isExpanded ? '100%' : 120,
+                width: isExpanded ? "100%" : 120,
                 height: isExpanded ? 220 : 140,
-                cursor: isExpanded ? 'default' : 'pointer',
+                cursor: isExpanded ? "default" : "pointer",
                 zIndex: isExpanded ? 10 : 1,
               }}
               onClick={() => {
@@ -345,7 +394,7 @@ export default function GridSection() {
                 isActive={activeIdx === idx}
                 customStyle={{
                   height: isExpanded ? 220 : 140,
-                  width: '100%',
+                  width: "100%",
                   fontSize: isExpanded ? 14 : 10,
                 }}
                 idx={idx}
@@ -358,9 +407,25 @@ export default function GridSection() {
         })}
         {/* Animated right arrow indicator for mobile scroll */}
         {!hasScrolled && (
-          <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 z-20 flex md:hidden" style={{height: '40px', alignItems: 'center'}}>
-            <svg width="32" height="40" viewBox="0 0 32 40" fill="none" xmlns="http://www.w3.org/2000/svg" style={{animation: 'arrow-bounce 1.2s infinite'}}>
-              <path d="M12 10l8 10-8 10" stroke="#FFD700" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
+          <div
+            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 z-20 flex md:hidden"
+            style={{ height: "40px", alignItems: "center" }}
+          >
+            <svg
+              width="32"
+              height="40"
+              viewBox="0 0 32 40"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              style={{ animation: "arrow-bounce 1.2s infinite" }}
+            >
+              <path
+                d="M12 10l8 10-8 10"
+                stroke="#FFD700"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </div>
         )}
@@ -402,16 +467,18 @@ export default function GridSection() {
           />
         </div>
       </div>
-      <a href="/AboutUs"><button
-        className={`flex justify-center items-center rounded-md font-bold bg-[#223C7C] text-[#ECECEC] font-semibold border-none mx-auto mt-8 cursor-pointer w-[120px] h-[32px] text-[14px] px-2 md:w-[187px] md:h-[41px] md:text-[22px] md:px-4 ${montserrat.variable}`}
-        style={{
-          fontWeight: 600,
-          letterSpacing: '-0.88px',
-          fontFamily: "var(--font-montserrat), Montserrat, sans-serif",
-        }}
-      >
-        Know more
-      </button></a>
+      <Link href="/AboutUs">
+        <button
+          className={`flex justify-center items-center rounded-md font-bold bg-[#021137] text-[#ECECEC] font-semibold border-none mx-auto mt-8 cursor-pointer w-[120px] h-[32px] text-[14px] px-2 md:w-[187px] md:h-[41px] md:text-[22px] md:px-4 ${montserrat.variable}`}
+          style={{
+            fontWeight: 600,
+            letterSpacing: "-0.88px",
+            fontFamily: "var(--font-montserrat), Montserrat, sans-serif",
+          }}
+        >
+          Know more
+        </button>
+      </Link>
     </section>
   );
 }

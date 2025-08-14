@@ -26,7 +26,7 @@ const QuickEnquiry = () => {
       const documentHeight = document.documentElement.scrollHeight - window.innerHeight;
       const scrollPercentage = (scrollTop / documentHeight) * 100;
       
-      if (scrollPercentage > 10) {
+      if (scrollPercentage > 3) {
         setIsVisible(true);
       } else {
         setIsVisible(false);
@@ -126,18 +126,18 @@ const QuickEnquiry = () => {
         Quick Enquiry? Let's Connect.
       </span>
       <div className="flex flex-row gap-2 sm:gap-4 w-full sm:w-auto justify-center sm:justify-end">
-        <a href="tel:917304862949" className="flex items-center justify-center gap-0.5 bg-blue-900 text-white px-3 py-2 sm:px-3 sm:py-2 rounded-md text-[13px] sm:text-base font-semibold whitespace-nowrap w-auto min-w-0 hover:bg-blue-800 transition-colors">
+        <a href="tel:917304862949" className="flex items-center justify-center gap-0.5 bg-[#021137] text-white px-3 py-2 sm:px-3 sm:py-2 rounded-md text-[13px] sm:text-base font-semibold whitespace-nowrap w-auto min-w-0 hover:bg-[#032055] transition-colors">
           <FaPhoneAlt className="w-5 h-5 sm:w-4 sm:h-4" />
           Call
         </a>
-        <a href="https://wa.me/917304862949" className="flex items-center justify-center gap-0.5 bg-white text-blue-900 px-3 py-2 sm:px-3 sm:py-2 rounded-md border text-[13px] sm:text-base font-semibold whitespace-nowrap w-auto min-w-0 hover:bg-gray-50 transition-colors">
+        <a href={`https://wa.me/917304862949?text=${encodeURIComponent("Hi! I would like to know more about your brand.")}`} className="flex items-center justify-center gap-0.5 bg-white text-[#021137] px-3 py-2 sm:px-3 sm:py-2 rounded-md border text-[13px] sm:text-base font-semibold whitespace-nowrap w-auto min-w-0 hover:bg-gray-50 transition-colors">
           <FaWhatsapp className="w-5 h-5 sm:w-4 sm:h-4" />
           WhatsApp
         </a>
         {/* For Sales Button - matches WhatsApp theme, uses scan icon */}
         <a 
           href="/scan" 
-          className="flex items-center justify-center gap-0.5 bg-white text-blue-900 px-3 py-2 sm:px-3 sm:py-2 rounded-md border text-[13px] sm:text-base font-semibold whitespace-nowrap w-auto min-w-0 hover:bg-gray-50 transition-colors"
+          className="flex items-center justify-center gap-0.5 bg-white text-[#021137] px-3 py-2 sm:px-3 sm:py-2 rounded-md border text-[13px] sm:text-base font-semibold whitespace-nowrap w-auto min-w-0 hover:bg-gray-50 transition-colors"
         >
           <AiOutlineScan className="w-5 h-5 sm:w-4 sm:h-4" />
           For Sales

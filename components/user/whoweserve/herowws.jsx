@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Search, User, ShoppingCart, Menu, X } from "lucide-react";
 import { Montserrat } from "next/font/google";
+import Link from "next/link";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -69,10 +70,13 @@ const Herowws = () => {
               if (formElement) {
                 const elementRect = formElement.getBoundingClientRect();
                 const absoluteElementTop = elementRect.top + window.pageYOffset;
-                const middle = absoluteElementTop - (window.innerHeight / 2) + (elementRect.height / 2);
+                const middle =
+                  absoluteElementTop -
+                  window.innerHeight / 2 +
+                  elementRect.height / 2;
                 window.scrollTo({
                   top: middle,
-                  behavior: "smooth"
+                  behavior: "smooth",
                 });
               }
             }}
@@ -80,11 +84,11 @@ const Herowws = () => {
             Contact us
           </div>
           <div className="flex items-center space-x-2 md:space-x-4">
-            <a href="/cart">
+            <Link href="/cart">
               <button className="p-2 hover:bg-black/10 rounded-full transition-colors hidden md:block">
                 <ShoppingCart className="w-5 h-5 text-white" />
               </button>
-            </a>
+            </Link>
           </div>
         </div>
 
@@ -94,20 +98,22 @@ const Herowws = () => {
           <div className="flex justify-between items-center md:hidden relative">
             {/* Centered Logo for mobile */}
             <div className="absolute left-1/2 transform -translate-x-1/2">
-              <img
-                src="/aeromen-card-img.png"
-                alt="Aeromen Logo"
-                className="h-6 object-contain"
-              />
+              <Link href="/">
+                <img
+                  src="/aeromen-card-img.png"
+                  alt="Aeromen Logo"
+                  className="h-6 object-contain"
+                />
+              </Link>
             </div>
 
             {/* Right-side icons: Cart and Menu */}
             <div className="flex items-center space-x-1 ml-auto">
-              <a href="/cart">
+              <Link href="/cart">
                 <button className="p-2 hover:bg-black/10 rounded-full transition-colors ml-3">
                   <ShoppingCart className="w-5 h-5 text-white" />
                 </button>
-              </a>
+              </Link>
               <button
                 className="p-2 hover:bg-black/10 rounded-full transition-colors"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -123,11 +129,13 @@ const Herowws = () => {
 
           {/* Desktop Header: Centered Logo */}
           <div className="hidden md:flex justify-center py-2">
-            <img
-              src="/aeromen-card-img.png"
-              alt="Aeromen Logo"
-              className="h-12 object-contain"
-            />
+            <Link href="/">
+              <img
+                src="/aeromen-card-img.png"
+                alt="Aeromen Logo"
+                className="h-12 object-contain"
+              />
+            </Link>
           </div>
         </div>
 
@@ -166,7 +174,7 @@ const Herowws = () => {
               </li>
               <li>
                 <a
-                  href="#"
+                  href="/WhoWeServe"
                   className="text-white hover:text-gray-200 transition-colors duration-200"
                   style={{
                     fontSize: "clamp(16px, 1.5vw, 22px)",
@@ -228,7 +236,7 @@ const Herowws = () => {
               </li>
               <li>
                 <a
-                  href="#"
+                  href="/WhoWeServe"
                   className="text-white hover:text-gray-200 transition-colors duration-200 block text-center"
                   style={{
                     fontSize: "18px",
@@ -268,11 +276,15 @@ const Herowws = () => {
                     const formElement = document.getElementById("enquiry-form");
                     if (formElement) {
                       const elementRect = formElement.getBoundingClientRect();
-                      const absoluteElementTop = elementRect.top + window.pageYOffset;
-                      const middle = absoluteElementTop - (window.innerHeight / 2) + (elementRect.height / 2);
+                      const absoluteElementTop =
+                        elementRect.top + window.pageYOffset;
+                      const middle =
+                        absoluteElementTop -
+                        window.innerHeight / 2 +
+                        elementRect.height / 2;
                       window.scrollTo({
                         top: middle,
-                        behavior: "smooth"
+                        behavior: "smooth",
                       });
                     }
                   }}
@@ -303,13 +315,14 @@ const Herowws = () => {
             }}
           >
             Crafting Quality Shirts for India Since 1991
-          </span>   
+          </span>
         </h1>
         <p
           className={`mt-3 sm:mt-5 text-white text-base xs:text-lg sm:text-xl md:text-2xl font-medium text-center ${montserrat.variable}`}
           style={{ fontWeight: 400, fontFamily: "var(--font-montserrat)" }}
         >
-          With over three decades of excellence, we've been crafting premium quality shirts that define style and comfort for millions of Indians.
+          With over three decades of excellence, we've been crafting premium
+          quality shirts that define style and comfort for millions of Indians.
         </p>
         {/* Buttons Row - Always in a row, font size increased, Montserrat font applied */}
         <div
@@ -325,14 +338,17 @@ const Herowws = () => {
               gap: "10px",
               borderRadius: "6px",
               background: "#EAEEF3",
-              color: "#223C7C",
+              color: "#021137",
               fontWeight: 600,
               letterSpacing: "-0.64px",
               fontFamily: "var(--font-montserrat)",
             }}
             onClick={() => {
-              console.log("Explore Our Journey clicked");
-              // Add your action here
+              const journeyElement =
+                document.getElementById("journey-timeline");
+              if (journeyElement) {
+                journeyElement.scrollIntoView({ behavior: "smooth" });
+              }
             }}
           >
             Explore Our Journey

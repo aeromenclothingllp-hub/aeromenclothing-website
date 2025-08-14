@@ -11,7 +11,7 @@ import {
 } from "react-icons/fa";
 import { Montserrat } from "next/font/google";
 import { Listbox } from "@headlessui/react";
-import { supabase } from "../../lib/supabase"; 
+import { supabase } from "../../lib/supabase";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -23,10 +23,10 @@ const productCategories = [
   { value: "", label: "Select Product Category" },
   { value: "checked", label: "Checked Shirts" },
   { value: "printed", label: "Printed Shirts" },
-  { value: "solid", label: "Solid Shirts" },
+  { value: "plain", label: "Plain Shirts" },
   { value: "striped", label: "Striped Shirts" },
   { value: "luxury", label: "Luxury Shirts" },
-  { value: "core", label: "Core Range" },
+  { value: "casual", label: "Casual Shirts" },
 ];
 
 const Footer = () => {
@@ -67,15 +67,17 @@ const Footer = () => {
         throw new Error("Please fill in all required fields");
       }
 
-      // Submit to Supabase
       const { data, error } = await supabase.from("form_responses").insert([
         {
           form_type: "Quote Request",
-          business_name: formData.businessName,
-          email: formData.email,
+          business_name: formData.businessName.trim(),
+          shop_name: formData.businessName.trim(),
+          email: formData.email.trim(),
           product_category: category,
           estimated_quantity: parseInt(formData.estimatedQuantity),
-          additional_requirements: formData.additionalRequirements,
+          additional_requirements:
+            formData.additionalRequirements.trim() ||
+            "No additional requirements",
           status: "New",
         },
       ]);
@@ -92,7 +94,7 @@ const Footer = () => {
       setCategory("");
 
       setMessage(
-        "Quote request submitted successfully! We will get back to you within 60 minutes."
+        "Quote request submitted successfully! We will get back to you soon."
       );
 
       // Clear success message after 5 seconds
@@ -112,9 +114,9 @@ const Footer = () => {
     <>
       {/* Main Footer with bottom margin to prevent overlap */}
       <div
-        className={`relative bg-[var(--Foundation-Blue-Dark,#1A2D5D)] w-full flex-shrink-0 flex flex-col justify-between pb-14 ${montserrat.variable}`}
+        className={`relative bg-[var(--Foundation-Blue-Dark,#021137)] w-full flex-shrink-0 flex flex-col justify-between pb-14 ${montserrat.variable}`}
         style={{
-          background: "var(--Foundation-Blue-Dark, #1A2D5D)",
+          background: "#021137",
         }}
       >
         {/* Top Section */}
@@ -123,22 +125,22 @@ const Footer = () => {
           <div className="flex flex-col gap-7 max-w-xl w-full">
             <div className="flex flex-col gap-1">
               <div className="text-lg sm:text-2xl lg:text-2xl font-bold text-blue-50 leading-7 sm:leading-8 lg:leading-8">
-                Need 500+ Shirts?
+                Planning to Order 500+ Shirts?
                 <br />
-                We've Got You Covered
+                Let's Make It Effortless for You.
               </div>
               <div className="text-xs sm:text-base lg:text-base text-blue-50 font-normal font-open_sans">
-                Get wholesale pricing and dedicated support for your bulk
-                orders. Fast delivery and premium quality guaranteed.
+                Get dedicated B2B support, competitive wholesale pricing, and
+                guaranteed premium quality — with reliable, on-time delivery.
               </div>
             </div>
             <div className="flex flex-col gap-3 lg:gap-5">
               {[
-                "Get personalized pricing based on your quantity",
-                "Discuss customization options",
-                "Learn about bulk discounts",
-                "Fast response within 60 minits",
-                "No commitment required",
+                "Tailored pricing based on your order size",
+                "Private label & customization options available",
+                "Exclusive bulk discounts available",
+                "Response within 60 minutes",
+                "No minimum contract or commitment",
               ].map((text, idx) => (
                 <div key={idx} className="flex items-center gap-2 lg:gap-3.5">
                   <FaShieldAlt className="text-white w-3 h-3 sm:w-5 sm:h-5 lg:w-6 lg:h-6" />
@@ -158,7 +160,7 @@ const Footer = () => {
               className="bg-transparent flex flex-col gap-3 lg:gap-5 w-full max-w-[545px] lg:max-w-2xl mx-auto"
             >
               <div className="text-lg sm:text-2xl lg:text-2xl font-bold text-blue-100 leading-7 sm:leading-8 lg:leading-8 mb-2 text-center lg:text-left">
-                Get Your Bulk Order Quote
+                Request Your Bulk Quote Today
               </div>
 
               {/* Success/Error Message */}
@@ -190,7 +192,7 @@ const Footer = () => {
                 name="email"
                 value={formData.email}
                 onChange={handleInputChange}
-                placeholder="Email Address"
+                placeholder="Work Email Address"
                 className="w-full p-2 bg-white/20 rounded-md outline outline-1 outline-white/25 text-blue-50 text-xs sm:text-base lg:text-base font-medium placeholder:text-blue-50 mb-1"
                 required
                 disabled={isSubmitting}
@@ -206,7 +208,7 @@ const Footer = () => {
                   <Listbox.Button className="w-full p-2 bg-white/20 rounded-md outline outline-1 outline-white/25 text-xs sm:text-base lg:text-base font-medium text-left text-white flex items-center justify-between disabled:opacity-50">
                     <span>
                       {productCategories.find((c) => c.value === category)
-                        ?.label || "Select Product Category"}
+                        ?.label || "Product Category (e.g., Formal, Casual, Uniform)"}
                     </span>
                     <svg
                       className="w-4 h-4 ml-2 text-white"
@@ -250,7 +252,7 @@ const Footer = () => {
                 name="estimatedQuantity"
                 value={formData.estimatedQuantity}
                 onChange={handleInputChange}
-                placeholder="Estimated Quantity"
+                placeholder="Estimated Monthly Quantity"
                 className="w-full p-2 bg-white/20 rounded-md outline outline-1 outline-white/25 text-blue-50 text-xs sm:text-base lg:text-base font-medium placeholder:text-blue-50 mb-1"
                 required
                 min="1"
@@ -261,7 +263,7 @@ const Footer = () => {
                 name="additionalRequirements"
                 value={formData.additionalRequirements}
                 onChange={handleInputChange}
-                placeholder="Additional Requirements"
+                placeholder="Custom Requirements / Notes"
                 className="w-full h-16 sm:h-20 lg:h-28 p-2 bg-white/20 rounded-md outline outline-1 outline-white/25 text-blue-50 text-xs sm:text-base lg:text-base font-medium placeholder:text-blue-50 mb-1 resize-none"
                 disabled={isSubmitting}
               />
@@ -271,8 +273,28 @@ const Footer = () => {
                 disabled={isSubmitting}
                 className="w-full h-8 sm:h-10 lg:h-10 p-2 bg-blue-100 rounded-md text-grey-700 text-xs sm:text-base lg:text-base font-medium hover:bg-blue-200 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isSubmitting ? "Submitting..." : "Get Quote in 60 minute"}
+                {isSubmitting ? "Submitting..." : "Get Quote in 60 Minutes"}
               </button>
+
+              {/* Quick assistance note */}
+              <div className="text-center text-xs sm:text-sm text-blue-200 mt-2">
+                📞 Need immediate assistance?{" "}
+                <a
+                  href="https://wa.me/917304862949"
+                  className="text-blue-100 hover:text-white underline"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Click to WhatsApp
+                </a>{" "}
+                or{" "}
+                <a
+                  href="tel:917304862949"
+                  className="text-blue-100 hover:text-white underline"
+                >
+                  call us at +91 73048 62949
+                </a>
+              </div>
             </form>
           </div>
         </div>
@@ -288,10 +310,10 @@ const Footer = () => {
               AEROMEN
             </div>
             <div className="text-xs sm:text-sm font-medium text-blue-200 text-center lg:text-left">
-              Crafted for Men. Trusted by Businesses.
+              Premium Shirts for Men. Trusted by 500+ Retailers.
               <br />
               <span className="font-extrabold">
-                Made in India • Delivered Nationwide
+                Proudly Made in India • Delivered Across India
               </span>
             </div>
             <div className="flex gap-4 mt-2">
@@ -394,16 +416,15 @@ const Footer = () => {
             {/* Customer Service Address & Phone */}
             <div className="flex flex-col gap-1 sm:gap-2 w-full items-center">
               <div className="text-sm sm:text-base font-bold text-white leading-7 sm:leading-9 mb-1 text-center">
-                Customer Service
+                Sales Office
               </div>
               <a
-                href="https://maps.google.com/?q=C-19,2nd+Floor,Beliram+Industrial+Estate,S.V.Road,Dahisar+East,Mumbai-400+068"
+                href="https://maps.app.goo.gl/UjP9uk9J2L8eDT2aA?g_st=iwb"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs sm:text-sm font-medium text-blue-200 text-center hover:text-white transition-colors cursor-pointer"
               >
-                C-19, 2nd Floor, Beliram Industrial Estate, S.V.Road, Dahisar
-                (East), Mumbai-400 068
+                Link to Location
               </a>
             </div>
           </div>
@@ -478,16 +499,15 @@ const Footer = () => {
           {/* Desktop: Customer Service Address & Phone */}
           <div className="hidden lg:flex flex-col gap-2 w-full items-center lg:items-start">
             <div className="text-base font-bold text-white leading-9 mb-1 text-center lg:text-left">
-              Customer Service
+              Sales Office
             </div>
             <a
-              href="https://maps.google.com/?q=C-19,2nd+Floor,Beliram+Industrial+Estate,S.V.Road,Dahisar+East,Mumbai-400+068"
+              href="https://maps.app.goo.gl/UjP9uk9J2L8eDT2aA?g_st=iwb"
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm font-medium text-blue-200 text-center lg:text-left hover:text-white transition-colors cursor-pointer"
             >
-              C-19, 2nd Floor, Beliram Industrial Estate, S.V.Road, Dahisar
-              (East), Mumbai-400 068
+              Link to Location
             </a>
             <div
               className="flex flex-col sm:flex-row items-center gap-2 font-medium text-sm leading-normal text-[var(--Blue-blue-200,#9EAFC6)] text-center lg:text-left"
@@ -517,7 +537,7 @@ const Footer = () => {
         {/* Bottom Bar */}
         <div className="w-full flex flex-col items-center justify-center pb-7">
           <div className="text-xs sm:text-sm text-blue-50 font-bold leading-6 sm:leading-7 text-center px-4 sm:px-8 lg:px-20 w-full break-words">
-            © 2025 Aeromen. All rights reserved. Formal /semi casual wear
+            © 2025 Aeromen. All rights reserved. Formal/Semi casual wear
             designed for scale.
           </div>
         </div>

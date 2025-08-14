@@ -66,14 +66,14 @@ export default function PartnerLogo() {
       </div>
       {/* Centered Text */}
       <div className="text-center mb-6 md:mb-8 px-2 md:px-2">
-        <span className="text-sm sm:text-lg md:text-2xl font-normal text-black">
-          Join 100+ retailers who count on Aeromen to keep their shelves stocked with better shirts.
+        <span className="text-sm sm:text-lg md:text-2xl font-normal text-black" style={{ color: '#021137' }}>
+          Join 1000+ retailers who count on Aeromen to keep their shelves stocked with better shirts.
         </span>
       </div>
       {/* Button */}
       <button
-        className="bg-[#1A2D5D] text-white px-4 sm:px-8 md:px-10 py-2 sm:py-4 rounded-md text-xs sm:text-base font-semibold shadow-md hover:bg-[#16305a] transition-colors"
-        style={{ fontWeight: 600 }}
+        className="text-white px-4 sm:px-8 md:px-10 py-2 sm:py-4 rounded-md text-xs sm:text-base font-semibold shadow-md hover:bg-[#16305a] transition-colors"
+        style={{ fontWeight: 600, backgroundColor: '#021137' }}
       >
         Become a Partner
       </button>

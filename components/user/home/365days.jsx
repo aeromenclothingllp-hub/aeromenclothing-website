@@ -2,73 +2,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 
-const cards = [
-  {
-    id: 1,
-    image: "/home-image1.jpg",
-    title: "Men's Beige All Over Printed T-shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 2,
-    image: "/home-image2.jpg",
-    title: "Men's Blue Casual Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 3,
-    image: "/home-image3.jpg",
-    title: "Men's White Striped Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 4,
-    image: "/home-image1.jpg",
-    title: "Men's Pink Striped Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 5,
-    image: "/home-image2.jpg",
-    title: "Men's Green Casual Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 6,
-    image: "/home-image3.jpg",
-    title: "Men's Black All Over Printed T-shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 7,
-    image: "/home-image1.jpg",
-    title: "Men's Maroon Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 8,
-    image: "/home-image2.jpg",
-    title: "Men's Grey Casual Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-];
-
 const CARDS_PER_VIEW = 4;
 
 // Responsive cards per view
@@ -81,9 +14,11 @@ function getCardsPerView() {
 }
 
 export default function Days365() {
+  const [cards, setCards] = useState([]);
   const [startIdx, setStartIdx] = useState(0);
   const [cardsPerView, setCardsPerView] = useState(CARDS_PER_VIEW);
   const scrollContainerRef = useRef(null);
+  const [imageErrors, setImageErrors] = useState({});
 
   // Custom scrollbar state
   const [scrollbarWidth, setScrollbarWidth] = useState(0);
@@ -97,6 +32,32 @@ export default function Days365() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  useEffect(() => {
+    async function fetchProducts() {
+      try {
+        const res = await fetch("/api/products");
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        setCards(shuffleAndPick(data.products, 8));
+      } catch {
+        setCards(shuffleAndPick(mockProducts, 8));
+      }
+    }
+    fetchProducts();
+  }, []);
+
+  function shuffleAndPick(arr, n) {
+    const shuffled = [...arr].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, n).map((p, i) => ({
+      id: p.id || p.itemCode || i,
+      image: p.image || p.mainImage || (p.images && p.images[0]) || "/home-image1.jpg",
+      title: p.title || p.website || "",
+      price: p.price || (p.sizes && p.sizes[0]?.price) || 599,
+      originalPrice: p.originalPrice || (p.sizes && p.sizes[0]?.price ? Math.round((p.sizes[0].price || 599) * 1.2) : 799),
+      discount: p.discount || "12%off",
+    }));
+  }
 
   const totalCards = cards.length + 1;
 
@@ -114,18 +75,24 @@ export default function Days365() {
     setStartIdx(idx);
   };
 
+  const handleImageError = (cardId) => {
+    setImageErrors(prev => ({ ...prev, [cardId]: true }));
+  };
+
   useEffect(() => {
     if (scrollContainerRef.current) {
       const container = scrollContainerRef.current;
-      const card = container.children[startIdx];
-      if (card) {
-        const cardWidth = card.offsetWidth;
-        const gap = 16; // Corresponds to gap-4
-        const scrollAmount = startIdx * (cardWidth + gap);
-        container.scrollTo({ left: scrollAmount, behavior: "smooth" });
-      }
+      requestAnimationFrame(() => {
+        const card = container.children[startIdx];
+        if (card) {
+          const cardWidth = card.offsetWidth;
+          const gap = 16; // Corresponds to gap-4
+          const scrollAmount = startIdx * (cardWidth + gap);
+          container.scrollTo({ left: scrollAmount, behavior: "smooth" });
+        }
+      });
     }
-  }, [startIdx, cardsPerView]);
+  }, [startIdx, cardsPerView, cards.length]);
 
   // To keep dots in sync with manual scroll on mobile
   useEffect(() => {
@@ -215,13 +182,18 @@ export default function Days365() {
     };
   }, [scrollbarWidth]);
 
+  // Ensure first card is visible on mount and when cards change
+  useEffect(() => {
+    setStartIdx(0);
+  }, [cards.length]);
+
   return (
     <div className="flex flex-col items-center mx-auto relative font-montserrat w-full max-w-[1447px] px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       {/* Heading */}
       <h2
         className="font-bold mb-1 sm:mb-2 font-montserrat text-center"
         style={{
-          color: "#000",
+          color: "#021137",
           fontFamily: "Montserrat, sans-serif",
           fontSize: "clamp(24px, 4vw, 36px)",
           fontStyle: "normal",
@@ -236,7 +208,7 @@ export default function Days365() {
         className="text-center mb-4 sm:mb-6 font-medium px-4"
         style={{
           marginTop: -4,
-          color: "#696969",
+          color: "#021137",
           fontFamily: '"Open Sans", sans-serif',
           fontSize: "clamp(14px, 2.5vw, 16px)",
         }}
@@ -272,9 +244,10 @@ export default function Days365() {
           style={{ paddingLeft: "1.5rem", paddingRight: "1.5rem" }}
         >
           {cards.map((card) => (
-            <div
+            <Link 
               key={card.id}
-              className="flex flex-col shadow-md border border-gray-200 rounded-[12px] bg-white snap-center"
+              href={`/ProductPage/${card.id}`}
+              className="flex flex-col shadow-md border border-gray-200 rounded-[12px] bg-white snap-center cursor-pointer hover:shadow-lg transition-shadow"
               style={{
                 width: "clamp(180px, 45vw, 307px)",
                 minWidth: "clamp(180px, 45vw, 307px)",
@@ -283,14 +256,30 @@ export default function Days365() {
             >
               {/* Card Image */}
               <div
-                className="w-full"
+                className="w-full overflow-hidden"
                 style={{
                   height: "clamp(200px, 50vw, 338px)",
                   alignSelf: "stretch",
                   borderRadius: "12px 12px 0px 0px",
-                  background: `url(${card.image}) lightgray 50% / cover no-repeat`,
                 }}
-              />
+              >
+                {imageErrors[card.id] ? (
+                  <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                    <span className="text-gray-500 text-sm">Image Unavailable</span>
+                  </div>
+                ) : (
+                  <img
+                    src={card.image}
+                    alt={card.title}
+                    className="w-full h-full object-contain bg-gray-50"
+                    style={{
+                      objectFit: "contain",
+                      objectPosition: "center",
+                    }}
+                    onError={() => handleImageError(card.id)}
+                  />
+                )}
+              </div>
               {/* Caption */}
               <div
                 className="flex justify-between items-center px-2 sm:px-3"
@@ -300,6 +289,7 @@ export default function Days365() {
                   border: "0.5px solid #223C7C",
                   background: "#FFF",
                   alignSelf: "stretch",
+                  color: "#021137", // Set all text in this section to #021137
                 }}
               >
                 <div className="flex-1 min-w-0">
@@ -309,50 +299,30 @@ export default function Days365() {
                     className="h-3 sm:h-4 mb-1"
                   />
                   <div 
-                    className="text-xs sm:text-sm font-open-sans truncate" 
-                    style={{ color: "#696969" }}
+                    className="text-xs sm:text-sm font-open-sans truncate"
+                    // Remove individual color style so parent style applies
                   >
                     {card.title}
                   </div>
                   <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm mt-1">
-                    <span className="font-bold text-black">₹{card.price}</span>
-                    <span className="line-through text-gray-400 text-xs">
-                      ₹{card.originalPrice}
-                    </span>
-                    <span className="text-green-600 text-xs font-semibold">
-                      {card.discount}
-                    </span>
+                    <span className="font-bold" style={{ color: '#021137' }}>₹{card.price}</span>
                   </div>
                 </div>
-                {/* Heart Icon */}
-                <button className="bg-white rounded-full p-1 hover:bg-gray-100 transition flex-shrink-0 ml-2">
-                  <svg
-                    width="16"
-                    height="16"
-                    className="sm:w-5 sm:h-5"
-                    fill="none"
-                    stroke="#223C7C"
-                    strokeWidth="1.5"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                  </svg>
-                </button>
               </div>
-            </div>
+            </Link>
           ))}
           
           {/* Show More Link */}
-          <div
-            className="flex flex-col items-center justify-center shadow-md border border-gray-200 rounded-[12px] bg-white snap-center hover:shadow-lg transition-shadow cursor-pointer"
-            style={{
-              width: "clamp(180px, 45vw, 307px)",
-              minWidth: "clamp(180px, 45vw, 307px)",
-              height: "clamp(270px, 68vw, 420px)",
-              flexShrink: 0,
-            }}
-          >
-            <Link href="/ProductPage" className="flex flex-col items-center justify-center h-full w-full p-4 text-center">
+          <Link href="/collections">
+            <div
+              className="flex flex-col items-center justify-center shadow-md border border-gray-200 rounded-[12px] bg-white snap-center hover:shadow-lg transition-shadow cursor-pointer"
+              style={{
+                width: "clamp(180px, 45vw, 307px)",
+                minWidth: "clamp(180px, 45vw, 307px)",
+                height: "clamp(270px, 68vw, 420px)",
+                flexShrink: 0,
+              }}
+            >
               <div className="mb-4">
                 <svg
                   width="48"
@@ -386,8 +356,8 @@ export default function Days365() {
               >
                 Explore our complete collection
               </p>
-            </Link>
-          </div>
+            </div>
+          </Link>
         </div>
 
         {/* Right Arrow */}

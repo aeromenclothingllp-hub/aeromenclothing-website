@@ -1,121 +1,417 @@
-"use client";  
-import Footer from "@/components/shared/Footer";
+"use client";
+
+import React, { useState, useEffect, Suspense, lazy, useRef } from "react";
 import SolidHeader from "@/components/shared/SolidHeader";
 import HeroSection from "@/components/user/collections/hero-section";
-import QuickEnquiry from "@/components/shared/QuickEnquiry";
-import React, { useState } from "react";
-import { FiGrid, FiList, FiFilter, FiX } from "react-icons/fi";
-
-const products = [
-  {
-    id: 1,
-    image: "/home-image1.jpg",
-    title: "Men's Rust Orange Checked Oversized Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-    isNew: true,
-  },
-  {
-    id: 2,
-    image: "/home-image2.jpg",
-    title: "Men's Rust Orange Checked Oversized Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-    isNew: true,
-  },
-  {
-    id: 3,
-    image: "/home-image3.jpg",
-    title: "Men's Rust Orange Checked Oversized Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-    isNew: true,
-  },
-  {
-    id: 4,
-    image: "/aeromen-card-img.png",
-    title: "Men's Rust Orange Checked Oversized Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-    isNew: false,
-  },
-  {
-    id: 5,
-    image: "/home-image1.jpg",
-    title: "Men's Rust Orange Checked Oversized Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-    isNew: false,
-  },
-  {
-    id: 6,
-    image: "/home-image2.jpg",
-    title: "Men's Rust Orange Checked Oversized Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-    isNew: false,
-  },
-];
+import { FiFilter, FiX } from "react-icons/fi";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import Link from "next/link";
+const Footer = React.lazy(() => import("@/components/shared/Footer"));
+const QuickEnquiry = React.lazy(() => import("@/components/shared/QuickEnquiry"));
+const FloatingCameraButton = React.lazy(() => import("@/components/shared/FloatingCameraButton")); // Add this line
 
 export default function CollectionsPage() {
+  // State for products
+  const [products, setProducts] = useState([]);
+  const [filteredProducts, setFilteredProducts] = useState([]);
+  const [filterMetadata, setFilterMetadata] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
   // State for category checkboxes
   const [selectedCategories, setSelectedCategories] = useState([]);
   // State for sleeves radio
-  const [selectedSleeve, setSelectedSleeve] = useState("");
+  const [selectedSleeves, setSelectedSleeves] = useState([]);
   // State for size selection
   const [selectedSizes, setSelectedSizes] = useState([]);
-  // State for color selection
-  const [selectedColors, setSelectedColors] = useState([]);
   // State for sort
-  const [sort, setSort] = useState("Newest First");
-  // State for view type
-  const [viewType, setViewType] = useState("grid");
+  const [sort, setSort] = useState("Price: Low to High");
   // Mobile filter modal state
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const [mobileSortOpen, setMobileSortOpen] = useState(false);
+
+  // Floating Camera Button & QuickEnquiry logic
+  const [isQuickEnquiryVisible, setIsQuickEnquiryVisible] = useState(false);
+  const [isPageLoaded, setIsPageLoaded] = useState(false);
+  const quickEnquiryRef = useRef(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsPageLoaded(true), 100);
+    const handleScroll = () => {
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      const documentHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const scrollPercentage = (scrollTop / documentHeight) * 100;
+      setIsQuickEnquiryVisible(scrollPercentage > 5);
+    };
+    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      clearTimeout(timer);
+    };
+  }, []);
+
   const categories = [
     "Checked Shirts",
     "Printed Shirts",
-    "Solid Shirts",
+    "Plain Shirts",
     "Striped Shirts",
     "Luxury Shirts",
-    "Core Range",
+    "Casual Shirts", 
   ];
-  const sizes = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"];
-  const colors = [
-    { value: "#F6F6E9", label: "Ivory" },
-    { value: "#000000", label: "Black" },
-    { value: "#FFFFFF", label: "White" },
-    { value: "#3B3B3B", label: "Dark Grey" },
-    { value: "#1B4D89", label: "Blue" },
-    { value: "#A0522D", label: "Brown" },
-    { value: "#008000", label: "Green" },
-    {
-      value: "linear-gradient(135deg, #00F0FF 0%, #FF00C7 100%)",
-      label: "Rainbow",
-    },
+
+  const sleeves = [
+    "Full Sleeves",
+    "Half Sleeves",
+    "Chinese Collar",
+    "Button Down",
+    "Double Cuff",
   ];
+
+  const sizes = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
+
+  // Fetch products from API
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      const response = await fetch("/api/products");
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch products");
+      }
+
+      const data = await response.json();
+      setProducts(data.products || []);
+      setFilteredProducts(data.products || []);
+      setFilterMetadata(data.filters || {});
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      setError(error.message);
+      // Fallback to empty array if API fails
+      setProducts([]);
+      setFilteredProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Filter products based on selected filters
+  useEffect(() => {
+    let filtered = [...products];
+
+    // Filter by categories
+    if (selectedCategories.length > 0) {
+      filtered = filtered.filter((product) =>
+        selectedCategories.includes(product.category)
+      );
+    }
+
+    // Filter by sleeves
+    if (selectedSleeves.length > 0) {
+      filtered = filtered.filter((product) =>
+        selectedSleeves.includes(product.sleeve)
+      );
+    }
+
+    // Filter by sizes - only show products that have the selected sizes in stock
+    if (selectedSizes.length > 0) {
+      filtered = filtered.filter((product) => {
+        // Check if product has sizes array and if any selected size is available
+        if (!product.sizes || !Array.isArray(product.sizes)) {
+          return false;
+        }
+        
+        // Check if any of the selected sizes are available in the product
+        return selectedSizes.some((selectedSize) => {
+          // If sizes is an array of strings, check direct inclusion
+          if (typeof product.sizes[0] === 'string') {
+            return product.sizes.includes(selectedSize);
+          }
+          
+          // If sizes is an array of objects (which is the case based on API)
+          if (typeof product.sizes[0] === 'object') {
+            return product.sizes.some((sizeObj) => {
+              // Check if size matches and has stock > 0
+              return sizeObj.label === selectedSize && 
+                     sizeObj.stock !== undefined && 
+                     sizeObj.stock > 0;
+            });
+          }
+          
+          return false;
+        });
+      });
+    }
+
+    // Sort products
+    switch (sort) {
+      case "Price: Low to High":
+        filtered.sort((a, b) => a.price - b.price);
+        break;
+      case "Price: High to Low":
+        filtered.sort((a, b) => b.price - a.price);
+        break;
+      default:
+        // No sorting for default case
+        break;
+    }
+
+    setFilteredProducts(filtered);
+  }, [
+    products,
+    selectedCategories,
+    selectedSleeves,
+    selectedSizes,
+    sort,
+  ]);
+
+  // Get category count
+  const getCategoryCount = (category) => {
+    return products.filter((product) => product.category === category).length;
+  };
+
+  // Get sleeve count
+  const getSleeveCount = (sleeve) => {
+    return products.filter((product) => product.sleeve === sleeve).length;
+  };
+
+  // Get size count - count products that have this size available in stock
+  const getSizeCount = (size) => {
+    return products.filter((product) => {
+      if (!product.sizes || !Array.isArray(product.sizes)) {
+        return false;
+      }
+      
+      // If sizes is an array of strings, check direct inclusion
+      if (typeof product.sizes[0] === 'string') {
+        return product.sizes.includes(size);
+      }
+      
+      // If sizes is an array of objects (which is the case based on API)
+      if (typeof product.sizes[0] === 'object') {
+        return product.sizes.some((sizeObj) => {
+          return sizeObj.label === size && 
+                 sizeObj.stock !== undefined && 
+                 sizeObj.stock > 0;
+        });
+      }
+      
+      return false;
+    }).length;
+  };
+
+  // Clear all filters
+  const clearAllFilters = () => {
+    setSelectedCategories([]);
+    setSelectedSleeves([]);
+    setSelectedSizes([]);
+  };
+
+  // Inject styles for animations
+  useEffect(() => {
+    if (
+      typeof document !== "undefined" &&
+      !document.querySelector("#collections-styles")
+    ) {
+      const styleSheet = document.createElement("style");
+      styleSheet.id = "collections-styles";
+      styleSheet.innerHTML = `
+        @keyframes slideUp {
+          from {
+            transform: translateY(100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateY(0);
+            opacity: 1;
+          }
+        }
+        
+        .animate-slideUp {
+          animation: slideUp 0.3s ease-out;
+        }
+        
+        /* Product card hover effects */
+        .product-card {
+          transition: all 0.3s ease-in-out;
+        }
+        
+        .product-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 8px 25px rgba(34, 60, 124, 0.15);
+        }
+        
+        /* Filter tag animations */
+        .filter-tag {
+          transition: all 0.2s ease-in-out;
+        }
+        
+        .filter-tag:hover {
+          transform: scale(1.05);
+          background-color: #d1d5db;
+        }
+        
+        /* Size button hover effects */
+        .size-button {
+          transition: all 0.15s ease-in-out;
+        }
+        
+        .size-button:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 2px 4px rgba(34, 60, 124, 0.2);
+        }
+        
+        /* Color swatch hover effects */
+        .color-swatch {
+          transition: all 0.2s ease-in-out;
+        }
+        
+        .color-swatch:hover {
+          transform: scale(1.1);
+          box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* Custom scrollbar for mobile drawer */
+        .mobile-drawer::-webkit-scrollbar {
+          width: 6px;
+        }
+        
+        .mobile-drawer::-webkit-scrollbar-track {
+          background: #f1f5f9;
+        }
+        
+        .mobile-drawer::-webkit-scrollbar-thumb {
+          background: #021137;
+          border-radius: 3px;
+        }
+        
+        /* Loading spinner */
+        .loading-spinner {
+          animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        
+        /* Responsive improvements */
+        @media (max-width: 640px) {
+          .mobile-product-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem;
+          }
+        }
+      `;
+      document.head.appendChild(styleSheet);
+    }
+  }, []);
+
+  // 1. Modern spinner and fade-in for product grid
+  if (loading) {
+    return (
+      <div>
+        <SolidHeader />
+        <HeroSection />
+        <div className="min-h-screen w-full flex justify-center items-center bg-[#F8F8F8]">
+          <div className="text-center animate-fadeIn">
+            <div className="loader mx-auto mb-4"></div>
+            <p className="mt-4 text-[#021137] font-medium">Loading products...</p>
+          </div>
+        </div>
+        <Suspense fallback={<div style={{height: 80}}></div>}>
+          <Footer />
+        </Suspense>
+        <Suspense fallback={<div style={{height: 80}}></div>}>
+          <QuickEnquiry />
+        </Suspense>
+        {/* Floating Camera Button */}
+        <Suspense fallback={null}>
+          <FloatingCameraButton
+            isQuickEnquiryVisible={isQuickEnquiryVisible}
+            sectionRef={quickEnquiryRef}
+          />
+        </Suspense>
+        <style>{`
+          .loader {
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid #021137;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+          }
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+          .animate-fadeIn {
+            animation: fadeIn 0.7s ease-in;
+          }
+          @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+          }
+        `}</style>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div>
+        <SolidHeader />
+        <HeroSection />
+        <div className="min-h-screen w-full flex justify-center items-center bg-[#F8F8F8]">
+          <div className="text-center">
+            <p className="text-red-600 font-medium">
+              Error loading products: {error}
+            </p>
+            <button
+              onClick={fetchProducts}
+              className="mt-4 px-4 py-2 bg-[#021137] text-white rounded hover:bg-blue-800 transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+        <Suspense fallback={<div style={{height: 80}}></div>}>
+          <Footer />
+        </Suspense>
+        <Suspense fallback={<div style={{height: 80}}></div>}>
+          <QuickEnquiry />
+        </Suspense>
+        {/* Floating Camera Button */}
+        <Suspense fallback={null}>
+          <FloatingCameraButton
+            isQuickEnquiryVisible={isQuickEnquiryVisible}
+            sectionRef={quickEnquiryRef}
+          />
+        </Suspense>
+      </div>
+    );
+  }
 
   return (
     <div>
-      <SolidHeader/>
+      <SolidHeader />
       <HeroSection />
+
       {/* Mobile Filters Button above grid */}
       <div className="md:hidden w-full flex justify-end px-4 pt-4 mb-2">
         <button
-          className="flex items-center gap-1 px-2.5 py-1.5 bg-[#223C7C] text-white rounded-md font-medium text-sm shadow mb-2"
+          className="flex items-center gap-1 px-2.5 py-1.5 bg-[#021137] text-white rounded-md font-medium text-sm shadow mb-2 hover:bg-blue-800 transition-colors"
           style={{ minHeight: 32 }}
           onClick={() => setMobileFilterOpen(true)}
         >
           <FiFilter size={15} /> Filters
         </button>
       </div>
+
       {/* Mobile Filter Modal/Drawer */}
       {mobileFilterOpen && (
         <div className="fixed inset-0 z-50 flex items-end md:hidden">
@@ -125,290 +421,104 @@ export default function CollectionsPage() {
             onClick={() => setMobileFilterOpen(false)}
           />
           {/* Drawer */}
-          <div className="relative w-full bg-white rounded-t-2xl p-6 max-h-[90vh] overflow-y-auto animate-slideUp pb-24">
+          <div className="relative w-full bg-white rounded-t-2xl p-6 max-h-[90vh] overflow-y-auto animate-slideUp pb-24 mobile-drawer">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-[#223C7C]">Filters</h2>
-              <button onClick={() => setMobileFilterOpen(false)}>
+              <h2 className="text-lg font-semibold text-[#021137]">Filters</h2>
+              <button
+                onClick={() => setMobileFilterOpen(false)}
+                className="p-1 hover:bg-gray-100 rounded transition-colors"
+              >
                 <FiX size={24} />
               </button>
             </div>
-            {/* Filters */}
-            <div className="mb-6">
-              <div className="mb-3 text-base font-semibold text-[#223C7C]">Category</div>
-              <div className="flex flex-wrap gap-2">
-                {categories.map((cat) => (
-                  <label key={cat} className="flex items-center gap-2 text-[#223C7C] text-sm font-semibold">
-                    <input
-                      type="checkbox"
-                      className="accent-[#223C7C]"
-                      checked={selectedCategories.includes(cat)}
-                      onChange={() => {
-                        setSelectedCategories((prev) =>
-                          prev.includes(cat)
-                            ? prev.filter((c) => c !== cat)
-                            : [...prev, cat]
-                        );
-                      }}
-                    />
-                    {cat}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div className="mb-6">
-              <div className="mb-3 text-base font-semibold text-[#223C7C]">Size</div>
-              <div className="flex flex-wrap gap-2">
-                {sizes.map((size) => {
-                  const selected = selectedSizes.includes(size);
-                  return (
-                    <button
-                      key={size}
-                      type="button"
-                      className={`w-10 h-8 border rounded text-sm font-medium transition-colors duration-150 ${
-                        selected
-                          ? "border-[#223C7C] bg-[#223C7C] text-white"
-                          : "border-[#B0B0B0] bg-white text-[#223C7C]"
-                      }`}
-                      onClick={() => {
-                        setSelectedSizes((prev) =>
-                          prev.includes(size)
-                            ? prev.filter((s) => s !== size)
-                            : [...prev, size]
-                        );
-                      }}
-                    >
-                      {size}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="mb-6">
-              <div className="mb-3 text-base font-semibold text-[#223C7C]">Color</div>
-              <div className="flex gap-3 flex-wrap">
-                {colors.map((colorObj) => {
-                  const selected = selectedColors.includes(colorObj.value);
-                  return (
-                    <span
-                      key={colorObj.value}
-                      className={`w-7 h-7 rounded-full border cursor-pointer flex items-center justify-center ${
-                        selected
-                          ? "border-2 border-[#223C7C]"
-                          : "border border-[#B0B0B0]"
-                      }`}
-                      style={{ background: colorObj.value }}
-                      onClick={() => {
-                        setSelectedColors((prev) =>
-                          prev.includes(colorObj.value)
-                            ? prev.filter((c) => c !== colorObj.value)
-                            : [...prev, colorObj.value]
-                        );
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-            <div className="mb-6">
-              <div className="mb-3 text-base font-semibold text-[#223C7C]">Sleeves</div>
-              <div className="flex flex-col gap-2">
-                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
-                  <input
-                    type="radio"
-                    name="sleeves-mobile"
-                    className="accent-[#223C7C]"
-                    checked={selectedSleeve === "Full Sleeves"}
-                    onChange={() => setSelectedSleeve("Full Sleeves")}
-                  />
-                  Full Sleeves
-                </label>
-                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
-                  <input
-                    type="radio"
-                    name="sleeves-mobile"
-                    className="accent-[#223C7C]"
-                    checked={selectedSleeve === "Half Sleeves"}
-                    onChange={() => setSelectedSleeve("Half Sleeves")}
-                  />
-                  Half Sleeves
-                </label>
-                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
-                  <input
-                    type="radio"
-                    name="sleeves-mobile"
-                    className="accent-[#223C7C]"
-                    checked={selectedSleeve === "Chinese Collar"}
-                    onChange={() => setSelectedSleeve("Chinese Collar")}
-                  />
-                  Chinese Collar
-                </label>
-                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
-                  <input
-                    type="radio"
-                    name="sleeves-mobile"
-                    className="accent-[#223C7C]"
-                    checked={selectedSleeve === "Button Down"}
-                    onChange={() => setSelectedSleeve("Button Down")}
-                  />
-                  Button Down
-                </label>
-                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
-                  <input
-                    type="radio"
-                    name="sleeves-mobile"
-                    className="accent-[#223C7C]"
-                    checked={selectedSleeve === "Double Cuff"}
-                    onChange={() => setSelectedSleeve("Double Cuff")}
-                  />
-                  Double Cuff
-                </label>
-              </div>
-            </div>
-            {/* Sort Section */}
-            <div className="mb-6">
-              <div className="mb-3 text-base font-semibold text-[#223C7C]">Sort</div>
-              <div className="flex flex-col gap-2">
-                {[
-                  "Newest First",
-                  "Price: Low to High",
-                  "Price: High to Low",
-                  "Best Sellers",
-                ].map((option) => (
-                  <label key={option} className="flex items-center gap-2 text-[#223C7C] text-sm">
-                    <input
-                      type="radio"
-                      name="sort-mobile"
-                      className="accent-[#223C7C]"
-                      checked={sort === option}
-                      onChange={() => setSort(option)}
-                    />
-                    {option}
-                  </label>
-                ))}
-              </div>
-            </div>
-            {/* Actions */}
-            <div className="flex justify-between gap-4 mt-6">
-              <button
-                className="flex-1 py-3 rounded-lg border border-[#223C7C] text-[#223C7C] font-semibold"
-                onClick={() => {
-                  setSelectedCategories([]);
-                  setSelectedSizes([]);
-                  setSelectedColors([]);
-                  setSelectedSleeve("");
-                  setSort("Newest First");
-                }}
-              >
-                Clear all
-              </button>
-              <button
-                className="flex-1 py-3 rounded-lg bg-[#223C7C] text-white font-semibold"
-                onClick={() => setMobileFilterOpen(false)}
-              >
-                Apply
-              </button>
-            </div>
+
+            {/* Mobile Filters */}
+            <MobileFilters
+              categories={categories}
+              sleeves={sleeves}
+              sizes={sizes}
+              selectedCategories={selectedCategories}
+              setSelectedCategories={setSelectedCategories}
+              selectedSleeves={selectedSleeves}
+              setSelectedSleeves={setSelectedSleeves}
+              selectedSizes={selectedSizes}
+              setSelectedSizes={setSelectedSizes}
+              sort={sort}
+              setSort={setSort}
+              clearAllFilters={clearAllFilters}
+              onClose={() => setMobileFilterOpen(false)}
+              getCategoryCount={getCategoryCount}
+              getSleeveCount={getSleeveCount}
+              getSizeCount={getSizeCount}
+            />
           </div>
         </div>
       )}
+
       <div className="min-h-screen w-full flex justify-center bg-[#F8F8F8] pt-3 pb-10 md:py-10">
         {/* Filters + Divider + Collection */}
         <div
           className="flex w-[1447px] bg-[#F8F8F8]"
           style={{ minHeight: 1000 }}
         >
-          {/* Filters */}
+          {/* Desktop Filters */}
           <aside
             className="hidden md:flex flex-col p-8 pr-0"
             style={{ width: 320, background: "#F8F8F8", minHeight: 1000 }}
           >
             <div className="flex items-center justify-between mb-8">
-              <h2 className="text-xl font-semibold text-[#223C7C]">Filters</h2>
+              <h2 className="text-xl font-semibold text-[#021137]">Filters</h2>
               <button
-                className="text-[#223C7C] text-sm font-medium"
-                onClick={() => {
-                  setSelectedCategories([]);
-                  setSelectedSizes([]);
-                  setSelectedColors([]);
-                  setSelectedSleeve("");
-                }}
+                className="text-[#021137] text-sm font-medium hover:text-blue-800 transition-colors"
+                onClick={clearAllFilters}
               >
                 Clear All
               </button>
             </div>
+
             {/* Selected Filters */}
             <div className="flex gap-2 mb-8 flex-wrap">
               {/* Category tags */}
               {selectedCategories.map((cat) => (
-                <span
+                <FilterTag
                   key={cat}
-                  className="px-3 py-1 bg-[#E6E6E6] rounded-full text-sm flex items-center gap-2"
-                >
-                  {cat}
-                  <span
-                    className="text-lg cursor-pointer"
-                    onClick={() =>
-                      setSelectedCategories((prev) =>
-                        prev.filter((c) => c !== cat)
-                      )
-                    }
-                  >
-                    &times;
-                  </span>
-                </span>
+                  label={cat}
+                  onRemove={() =>
+                    setSelectedCategories((prev) =>
+                      prev.filter((c) => c !== cat)
+                    )
+                  }
+                />
+              ))}
+              {/* Sleeve tags */}
+              {selectedSleeves.map((sleeve) => (
+                <FilterTag
+                  key={sleeve}
+                  label={sleeve}
+                  onRemove={() =>
+                    setSelectedSleeves((prev) =>
+                      prev.filter((s) => s !== sleeve)
+                    )
+                  }
+                />
               ))}
               {/* Size tags */}
               {selectedSizes.map((size) => (
-                <span
+                <FilterTag
                   key={size}
-                  className="px-3 py-1 bg-[#E6E6E6] rounded-full text-sm flex items-center gap-2"
-                >
-                  {size}
-                  <span
-                    className="text-lg cursor-pointer"
-                    onClick={() =>
-                      setSelectedSizes((prev) => prev.filter((s) => s !== size))
-                    }
-                  >
-                    &times;
-                  </span>
-                </span>
+                  label={size}
+                  onRemove={() =>
+                    setSelectedSizes((prev) => prev.filter((s) => s !== size))
+                  }
+                />
               ))}
-              {/* Color tags */}
-              {selectedColors.map((color) => (
-                <span
-                  key={color}
-                  className="px-3 py-1 bg-[#E6E6E6] rounded-full text-sm flex items-center gap-2"
-                >
-                  {colors.find((c) => c.value === color)?.label || color}
-                  <span
-                    className="text-lg cursor-pointer"
-                    onClick={() =>
-                      setSelectedColors((prev) =>
-                        prev.filter((c) => c !== color)
-                      )
-                    }
-                  >
-                    &times;
-                  </span>
-                </span>
-              ))}
-              {/* Sleeves tag */}
-              {selectedSleeve && (
-                <span className="px-3 py-1 bg-[#E6E6E6] rounded-full text-sm flex items-center gap-2">
-                  {selectedSleeve}
-                  <span
-                    className="text-lg cursor-pointer"
-                    onClick={() => setSelectedSleeve("")}
-                  >
-                    &times;
-                  </span>
-                </span>
-              )}
             </div>
+
             {/* Category */}
             <div className="mb-8">
-              <div className="mb-3 text-base font-semibold text-[#223C7C]">Category</div>
+              <div className="mb-3 text-base font-semibold text-[#021137]">
+                Category
+              </div>
               <div
                 style={{
                   display: "flex",
@@ -420,11 +530,11 @@ export default function CollectionsPage() {
                 {categories.map((cat) => (
                   <label
                     key={cat}
-                    className="flex items-center gap-2 text-[#223C7C] text-sm font-semibold"
+                    className="flex items-center gap-2 text-[#021137] text-sm font-semibold cursor-pointer hover:text-blue-800 transition-colors"
                   >
                     <input
                       type="checkbox"
-                      className="accent-[#223C7C]"
+                      className="accent-[#021137] filter-checkbox"
                       checked={selectedCategories.includes(cat)}
                       onChange={() => {
                         setSelectedCategories((prev) =>
@@ -434,128 +544,97 @@ export default function CollectionsPage() {
                         );
                       }}
                     />
-                    {cat} <span className="text-[#B0B0B0]">(450)</span>
+                    {cat}{" "}
+                    <span className="text-[#B0B0B0]">
+                      ({getCategoryCount(cat)})
+                    </span>
                   </label>
                 ))}
               </div>
             </div>
+
             {/* Size */}
             <div className="mb-8">
-              <div className="mb-3 text-base font-semibold text-[#223C7C]">Size</div>
+              <div className="mb-3 text-base font-semibold text-[#021137]">
+                Size
+              </div>
               <div
                 style={{ display: "flex", flexDirection: "column", gap: 12 }}
               >
                 <div className="flex flex-wrap gap-2">
                   {sizes.map((size) => {
                     const selected = selectedSizes.includes(size);
+                    const count = getSizeCount(size);
+                    const isDisabled = count === 0;
+                    
                     return (
-                      <button
-                        key={size}
-                        type="button"
-                        className={`w-10 h-8 border rounded text-sm font-medium transition-colors duration-150 ${
-                          selected
-                            ? "border-[#223C7C] bg-[#223C7C] text-white"
-                            : "border-[#B0B0B0] bg-white text-[#223C7C]"
-                        }`}
-                        onClick={() => {
-                          setSelectedSizes((prev) =>
-                            prev.includes(size)
-                              ? prev.filter((s) => s !== size)
-                              : [...prev, size]
-                          );
-                        }}
-                      >
-                        {size}
-                      </button>
+                      <div key={size} className="relative">
+                        <button
+                          type="button"
+                          className={`size-button w-10 h-8 border rounded text-sm font-medium transition-colors duration-150 ${
+                            selected
+                              ? "border-[#021137] bg-[#021137] text-white"
+                              : isDisabled
+                              ? "border-[#E0E0E0] bg-[#F5F5F5] text-[#B0B0B0] cursor-not-allowed"
+                              : "border-[#B0B0B0] bg-white text-[#021137] hover:border-[#021137]"
+                          }`}
+                          disabled={isDisabled}
+                          onClick={() => {
+                            if (!isDisabled) {
+                              setSelectedSizes((prev) =>
+                                prev.includes(size)
+                                  ? prev.filter((s) => s !== size)
+                                  : [...prev, size]
+                              );
+                            }
+                          }}
+                        >
+                          {size}
+                        </button>
+                        {/* Show count tooltip on hover */}
+                        <span className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 text-xs text-[#B0B0B0] opacity-0 hover:opacity-100 transition-opacity whitespace-nowrap">
+                          ({count})
+                        </span>
+                      </div>
                     );
                   })}
                 </div>
               </div>
             </div>
-            {/* Color */}
+
+            {/* Sleeves */}
             <div className="mb-8">
-              <div className="mb-3 text-base font-semibold text-[#223C7C]">Color</div>
-              <div className="flex gap-3 flex-wrap">
-                {colors.map((colorObj, idx) => {
-                  const selected = selectedColors.includes(colorObj.value);
-                  return (
-                    <span
-                      key={colorObj.value}
-                      className={`w-7 h-7 rounded-full border cursor-pointer flex items-center justify-center ${
-                        selected
-                          ? "border-2 border-[#223C7C]"
-                          : "border border-[#B0B0B0]"
-                      }`}
-                      style={{ background: colorObj.value }}
-                      onClick={() => {
-                        setSelectedColors((prev) =>
-                          prev.includes(colorObj.value)
-                            ? prev.filter((c) => c !== colorObj.value)
-                            : [...prev, colorObj.value]
+              <div className="mb-3 text-base font-semibold text-[#021137]">
+                Sleeves
+              </div>
+              <div className="flex flex-col gap-2">
+                {sleeves.map((sleeve) => (
+                  <label
+                    key={sleeve}
+                    className="flex items-center gap-2 text-[#021137] text-sm cursor-pointer hover:text-blue-800 transition-colors"
+                  >
+                    <input
+                      type="checkbox"
+                      className="accent-[#021137] filter-checkbox"
+                      checked={selectedSleeves.includes(sleeve)}
+                      onChange={() => {
+                        setSelectedSleeves((prev) =>
+                          prev.includes(sleeve)
+                            ? prev.filter((s) => s !== sleeve)
+                            : [...prev, sleeve]
                         );
                       }}
                     />
-                  );
-                })}
-              </div>
-            </div>
-            {/* Sleeves */}
-            <div className="mb-8">
-              <div className="mb-3 text-base font-semibold text-[#223C7C]">Sleeves</div>
-              <div className="flex flex-col gap-2">
-                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
-                  <input
-                    type="radio"
-                    name="sleeves"
-                    className="accent-[#223C7C]"
-                    checked={selectedSleeve === "Full Sleeves"}
-                    onChange={() => setSelectedSleeve("Full Sleeves")}
-                  />
-                  Full Sleeves <span className="text-[#B0B0B0]">(450)</span>
-                </label>
-                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
-                  <input
-                    type="radio"
-                    name="sleeves"
-                    className="accent-[#223C7C]"
-                    checked={selectedSleeve === "Half Sleeves"}
-                    onChange={() => setSelectedSleeve("Half Sleeves")}
-                  />
-                  Half Sleeves <span className="text-[#B0B0B0]">(450)</span>
-                </label>
-                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
-                  <input
-                    type="radio"
-                    name="sleeves"
-                    className="accent-[#223C7C]"
-                    checked={selectedSleeve === "Chinese Collar"}
-                    onChange={() => setSelectedSleeve("Chinese Collar")}
-                  />
-                  Chinese Collar
-                </label>
-                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
-                  <input
-                    type="radio"
-                    name="sleeves"
-                    className="accent-[#223C7C]"
-                    checked={selectedSleeve === "Button Down"}
-                    onChange={() => setSelectedSleeve("Button Down")}
-                  />
-                  Button Down
-                </label>
-                <label className="flex items-center gap-2 text-[#223C7C] text-sm">
-                  <input
-                    type="radio"
-                    name="sleeves"
-                    className="accent-[#223C7C]"
-                    checked={selectedSleeve === "Double Cuff"}
-                    onChange={() => setSelectedSleeve("Double Cuff")}
-                  />
-                  Double Cuff
-                </label>
+                    {sleeve}{" "}
+                    <span className="text-[#B0B0B0]">
+                      ({getSleeveCount(sleeve)})
+                    </span>
+                  </label>
+                ))}
               </div>
             </div>
           </aside>
+
           {/* Vertical Divider */}
           <div
             className="hidden md:block"
@@ -567,135 +646,346 @@ export default function CollectionsPage() {
               alignSelf: "stretch",
             }}
           />
+
           {/* Collection Grid */}
           <main className="flex-1 flex flex-col pt-2">
             {/* Heading and Sort */}
             <div className="flex items-center justify-between mb-6 px-3 md:px-0">
               {/* Heading: small on mobile, large on desktop */}
               <h1
-                className="text-lg md:text-[24px] font-semibold text-[#223C7C] font-montserrat leading-tight md:leading-normal md:tracking-tight"
+                className="text-lg md:text-[24px] font-semibold text-[#021137] font-montserrat leading-tight md:leading-normal md:tracking-tight"
                 style={{
-                  color: '#223C7C',
-                  fontFamily: 'Montserrat, sans-serif',
+                  color: "#021137",
+                  fontFamily: "Montserrat, sans-serif",
                   fontWeight: 600,
                   letterSpacing: -0.96,
                 }}
               >
-                Men's Shirts Collection
+                Men's Shirts Collection ({filteredProducts.length})
               </h1>
-              {/* Desktop: Sort and icons, Mobile: hidden */}
+
+              {/* Desktop: Sort, Mobile: hidden */}
               <div className="hidden md:flex items-center gap-4">
                 {/* Sort Dropdown */}
-                <div className="flex items-center bg-transparent">
-                  <span className="text-[#223C7C] text-sm mr-1">Sort by:</span>
-                  <select
-                    className="font-bold text-sm bg-transparent outline-none border-none appearance-none cursor-pointer mr-2"
-                    value={sort}
-                    onChange={(e) => setSort(e.target.value)}
-                    style={{ color: '#223C7C' }}
-                  >
-                    <option value="Newest First">Newest First</option>
-                    <option value="Price: Low to High">Price: Low to High</option>
-                    <option value="Price: High to Low">Price: High to Low</option>
-                    <option value="Best Sellers">Best Sellers</option>
-                  </select>
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="pointer-events-none -ml-6"
-                  >
-                    <path
-                      d="M4 6L8 10L12 6"
-                      stroke="#223C7C"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
-                {/* Icons */}
-                <div className="flex items-center gap-2 border-l border-[#E6E6E6] pl-4">
-                  <button
-                    className={`p-1 rounded ${viewType === 'grid' ? 'bg-[#223C7C]' : 'bg-transparent'}`}
-                    onClick={() => setViewType('grid')}
-                    aria-label="Grid View"
-                  >
-                    <FiGrid size={20} color={viewType === 'grid' ? '#fff' : '#223C7C'} />
-                  </button>
-                  <button
-                    className={`p-1 rounded ${viewType === 'list' ? 'bg-[#223C7C]' : 'bg-transparent'}`}
-                    onClick={() => setViewType('list')}
-                    aria-label="List View"
-                  >
-                    <FiList size={20} color={viewType === 'list' ? '#fff' : '#223C7C'} />
-                  </button>
+                <div className="flex items-center bg-transparent relative">
+                  <span className="text-[#021137] text-sm mr-2">Sort by:</span>
+                  <div className="relative">
+                    <select
+                      className="font-bold text-sm bg-transparent outline-none border-none appearance-none cursor-pointer pr-6 hover:text-blue-800 transition-colors"
+                      value={sort}
+                      onChange={(e) => setSort(e.target.value)}
+                      style={{ color: "#021137" }}
+                    >
+                      <option value="Price: Low to High">
+                        Price: Low to High
+                      </option>
+                      <option value="Price: High to Low">
+                        Price: High to Low
+                      </option>
+                    </select>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="pointer-events-none absolute right-0 top-1/2 transform -translate-y-1/2"
+                    >
+                      <path
+                        d="M4 6L8 10L12 6"
+                        stroke="#021137"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </div>
                 </div>
               </div>
             </div>
+
             {/* Product Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 px-3 md:gap-5 md:px-0 w-full max-w-full">
-              {products.map((product, idx) => (
-                <div
-                  key={product.id}
-                  className="flex flex-col rounded-[12px] border border-[#9EAFC6] bg-white overflow-hidden shadow-sm w-full max-w-[180px] mx-auto min-w-0 md:rounded-[16px] md:max-w-[250px] md:mx-auto"
+            {filteredProducts.length === 0 ? (
+              <div className="text-center py-20">
+                <p className="text-[#021137] text-lg mb-4">
+                  No products found matching your filters.
+                </p>
+                <button
+                  onClick={clearAllFilters}
+                  className="px-6 py-2 bg-[#021137] text-white rounded hover:bg-blue-800 transition-colors"
                 >
-                  {/* Product Image */}
-                  <div
-                    className="w-full relative rounded-t-[12px] h-[140px] md:rounded-t-[16px] md:h-[270px] border-b-0 md:border md:border-[#9EAFC6]"
-                    style={{
-                      background: `url(${product.image}) lightgray 50% / cover no-repeat`,
-                    }}
-                  ></div>
-                  {/* Caption */}
-                  <div
-                    className="flex flex-col px-2 pt-1 pb-2 gap-0.5 relative min-h-[60px] rounded-b-[12px] bg-white md:px-4 md:pt-2 md:pb-2 md:gap-1 md:min-h-[120px] md:rounded-b-[16px] md:border md:border-[#9EAFC6] md:border-t-0"
-                  >
-                    <img
-                      src="/aeromen-card-img.png"
-                      alt="Aeromen Logo"
-                      className="w-12 h-4 object-contain mb-0.5 md:w-20 md:h-7 md:mb-0"
-                    />
-                    <span
-                      className="text-xs font-medium text-[#223C7C] mb-0.5 break-words leading-snug md:text-base md:mb-1 md:min-h-[28px]"
-                      title={product.title}
-                      style={{wordBreak: 'break-word'}}>
-                      {product.title}
-                    </span>
-                    <div className="flex items-center gap-0.5 flex-wrap md:gap-2">
-                      <span className="text-sm font-bold text-[#223C7C] md:text-lg">
-                        ₹{product.price}
-                      </span>
-                      <span className="text-[10px] text-[#818181] line-through md:text-sm">
-                        ₹{product.originalPrice}
-                      </span>
-                      <span className="text-[10px] text-[#1BA672] font-semibold md:text-sm">
-                        {product.discount}
-                      </span>
-                    </div>
-                    {/* NEW Tag at bottom right of caption */}
-                    {product.isNew && idx < 3 && (
-                      <div
-                        className="flex justify-center items-center absolute bottom-0 right-0 z-20 bg-[#223C7C] text-white font-bold"
-                        style={{
-                          width: '38px', height: '16px', padding: '1px 4px', borderRadius: '0px 0px 8px 0px', fontSize: '10px',
-                        }}
-                      >
-                        <span className="md:hidden">NEW</span>
-                        <span className="hidden md:inline-block" style={{ width: '54px', height: '18px', padding: '1px 6px', borderRadius: '0px 0px 12px 0px', fontSize: '12px' }}>NEW</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+                  Clear Filters
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 px-3 md:gap-5 md:px-0 w-full max-w-full mobile-product-grid">
+                {filteredProducts.map((product, idx) => {
+                  let key = typeof product.id === "string" || typeof product.id === "number"
+                    ? product.id
+                    : typeof product.itemCode === "string" || typeof product.itemCode === "number"
+                    ? product.itemCode
+                    : `product-${idx}`;
+                  return <ProductCard key={key} product={product} index={idx} />;
+                })}
+              </div>
+            )}
           </main>
         </div>
       </div>
-      <Footer/>
-      <QuickEnquiry />
+
+      {/* QuickEnquiry Section - appears at 5% scroll */}
+      {isQuickEnquiryVisible && (
+        <Suspense fallback={null}>
+          <div ref={quickEnquiryRef}>
+            <QuickEnquiry />
+          </div>
+        </Suspense>
+      )}
+
+      {/* Floating Camera Button */}
+      <Suspense fallback={null}>
+        <FloatingCameraButton
+          isQuickEnquiryVisible={isQuickEnquiryVisible}
+          sectionRef={quickEnquiryRef}
+        />
+      </Suspense>
+
+      <Suspense fallback={<div style={{height: 80}}></div>}>
+        <Footer />
+      </Suspense>
+    </div>
+  );
+}
+
+// Product Card Component
+function ProductCard({ product, index }) {
+  const [imgError, setImgError] = React.useState(false);
+  const router = useRouter();
+  return (
+    <Link href={`/ProductPage/${product.itemCode || product.id}`} tabIndex={0}>
+      <div
+        className="product-card flex flex-col rounded-[12px] border border-[#9EAFC6] bg-white overflow-hidden w-full max-w-[180px] mx-auto min-w-0 md:rounded-[16px] md:max-w-[250px] md:mx-auto animate-fadeIn cursor-pointer"
+        onClick={() => router.push(`/ProductPage/${product.itemCode || product.id}`)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={e => { if (e.key === 'Enter') router.push(`/ProductPage/${product.itemCode || product.id}`); }}
+      >
+        {/* Product Image */}
+        <div className="w-full relative rounded-t-[12px] h-[160px] md:rounded-t-[16px] md:h-[270px] border-b-0 md:border md:border-[#9EAFC6] bg-gray-200 flex items-center justify-center" style={{ aspectRatio: '1/1' }}>
+          {!imgError ? (
+            <Image
+              src={`/api/images/${product.itemCode || product.id}`}
+              alt={product.title}
+              fill
+              className="w-full h-full object-cover rounded-t-[12px] md:rounded-t-[16px]"
+              style={{objectFit: 'contain', objectPosition: 'center'}}
+              onError={() => setImgError(true)}
+              sizes="(max-width: 768px) 100vw, 250px"
+              priority={index < 3}
+            />
+          ) : (
+            <span className="text-[#818181] text-xs md:text-base font-semibold">Image Unavailable</span>
+          )}
+        </div>
+        {/* Caption */}
+        <div className="flex flex-col px-2 pt-1 pb-2 gap-0.5 relative h-[80px] rounded-b-[12px] bg-white md:px-4 md:pt-2 md:pb-2 md:gap-1 md:h-[120px] md:rounded-b-[16px]">
+          <Image
+            src="/aeromen-card-img.png"
+            alt="Aeromen Logo"
+            width={80}
+            height={24}
+            className="w-12 h-4 object-contain mb-0.5 md:w-20 md:h-7 md:mb-0"
+          />
+          <span
+            className="text-xs font-medium text-[#021137] mb-0.5 break-words leading-snug md:text-base md:mb-1 md:min-h-[28px]"
+            title={product.title}
+            style={{ wordBreak: "break-word" }}
+          >
+            {product.title}
+          </span>
+          <div className="flex items-center gap-0.5 flex-wrap md:gap-2">
+            <span className="text-sm font-bold text-[#021137] md:text-lg">
+              ₹{product.price}
+            </span>
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+// Filter Tag Component
+function FilterTag({ label, onRemove }) {
+  return (
+    <span className="filter-tag px-3 py-1 bg-[#E6E6E6] rounded-full text-sm flex items-center gap-2 cursor-pointer">
+      {label}
+      <span
+        className="text-lg cursor-pointer hover:text-red-600 transition-colors"
+        onClick={onRemove}
+      >
+        &times;
+      </span>
+    </span>
+  );
+}
+
+// Mobile Filters Component
+function MobileFilters({
+  categories,
+  sleeves,
+  sizes,
+  selectedCategories,
+  setSelectedCategories,
+  selectedSleeves,
+  setSelectedSleeves,
+  selectedSizes,
+  setSelectedSizes,
+  sort,
+  setSort,
+  clearAllFilters,
+  onClose,
+  getCategoryCount,
+  getSleeveCount,
+  getSizeCount,
+}) {
+  return (
+    <div>
+      {/* Category Filter */}
+      <div className="mb-6">
+        <div className="mb-3 text-base font-semibold text-[#021137]">
+          Category
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {categories.map((cat) => (
+            <label
+              key={cat}
+              className="flex items-center gap-2 text-[#021137] text-sm font-semibold cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                className="accent-[#021137]"
+                checked={selectedCategories.includes(cat)}
+                onChange={() => {
+                  setSelectedCategories((prev) =>
+                    prev.includes(cat)
+                      ? prev.filter((c) => c !== cat)
+                      : [...prev, cat]
+                  );
+                }}
+              />
+              {cat}
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Size Filter */}
+      <div className="mb-6">
+        <div className="mb-3 text-base font-semibold text-[#021137]">Size</div>
+        <div className="flex flex-wrap gap-2">
+          {sizes.map((size) => {
+            const selected = selectedSizes.includes(size);
+            const count = getSizeCount(size);
+            const isDisabled = count === 0;
+            
+            return (
+              <button
+                key={size}
+                type="button"
+                className={`size-button w-10 h-8 border rounded text-sm font-medium transition-colors duration-150 ${
+                  selected
+                    ? "border-[#021137] bg-[#021137] text-white"
+                    : isDisabled
+                    ? "border-[#E0E0E0] bg-[#F5F5F5] text-[#B0B0B0] cursor-not-allowed"
+                    : "border-[#B0B0B0] bg-white text-[#021137]"
+                }`}
+                disabled={isDisabled}
+                onClick={() => {
+                  if (!isDisabled) {
+                    setSelectedSizes((prev) =>
+                      prev.includes(size)
+                        ? prev.filter((s) => s !== size)
+                        : [...prev, size]
+                    );
+                  }
+                }}
+              >
+                {size}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Sleeves Filter */}
+      <div className="mb-6">
+        <div className="mb-3 text-base font-semibold text-[#021137]">
+          Sleeves
+        </div>
+        <div className="flex flex-col gap-2">
+          {sleeves.map((sleeve) => (
+            <label
+              key={sleeve}
+              className="flex items-center gap-2 text-[#021137] text-sm cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                className="accent-[#021137]"
+                checked={selectedSleeves.includes(sleeve)}
+                onChange={() => {
+                  setSelectedSleeves((prev) =>
+                    prev.includes(sleeve)
+                      ? prev.filter((s) => s !== sleeve)
+                      : [...prev, sleeve]
+                  );
+                }}
+              />
+              {sleeve}
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Sort Section */}
+      <div className="mb-6">
+        <div className="mb-3 text-base font-semibold text-[#021137]">Sort</div>
+        <div className="flex flex-col gap-2">
+          {[
+            "Price: Low to High",
+            "Price: High to Low",
+          ].map((option) => (
+            <label
+              key={option}
+              className="flex items-center gap-2 text-[#021137] text-sm cursor-pointer"
+            >
+              <input
+                type="radio"
+                name="sort-mobile"
+                className="accent-[#021137]"
+                checked={sort === option}
+                onChange={() => setSort(option)}
+              />
+              {option}
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="flex justify-between gap-4 mt-6">
+        <button
+          className="flex-1 py-3 rounded-lg border border-[#021137] text-[#021137] font-semibold hover:bg-[#021137] hover:text-white transition-colors"
+          onClick={clearAllFilters}
+        >
+          Clear all
+        </button>
+        <button
+          className="flex-1 py-3 rounded-lg bg-[#021137] text-white font-semibold hover:bg-blue-800 transition-colors"
+          onClick={onClose}
+        >
+          Apply
+        </button>
+      </div>
     </div>
   );
 }

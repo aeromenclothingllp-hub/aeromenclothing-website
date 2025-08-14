@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Search, User, ShoppingCart, Menu, X } from "lucide-react";
 import { Montserrat } from "next/font/google";
+import Link from "next/link";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -13,7 +14,7 @@ const GradientHeader = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  const images = ["home-image1.jpg", "home-image2.jpg", "home-image3.jpg"];
+  const images = ["home-image11.jpg", "home-image2.jpg", "home-image3.jpg"];
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -25,7 +26,8 @@ const GradientHeader = () => {
 
   return (
     <section
-      className={`relative w-full h-[550px] md:h-[865px] flex flex-col items-center justify-center overflow-hidden ${montserrat.variable}`}
+      className={`relative w-full h-[550px] md:h-[865px] flex flex-col items-center justify-center overflow-hidden ${montserrat.variable} mt-0`}
+      style={{ marginTop: 0 }}
     >
       {/* Carousel Images */}
       <div className="absolute inset-0 w-full h-full z-0">
@@ -50,7 +52,10 @@ const GradientHeader = () => {
 
       {/* Header overlays the hero image - INCREASED Z-INDEX */}
       <header
-        className={`absolute top-0 left-0 w-full bg-gradient-to-b from-black/80 to-black/0 z-30 ${montserrat.variable}`}
+        className={`fixed top-0 left-0 w-full z-30 ${montserrat.variable}`}
+        style={{
+          background: 'var(--Foundation-Blue-Dark,rgb(2, 17, 55))'
+        }}
       >
         {/* Top bar with contact info and icons */}
         <div className="w-full px-4 md:px-6 py-3 flex justify-between items-center">
@@ -80,36 +85,36 @@ const GradientHeader = () => {
             Contact us
           </div>
           <div className="flex items-center space-x-2 md:space-x-4">
-            <a href="/cart">
+            <Link href="/cart">
               <button className="p-2 hover:bg-black/10 rounded-full transition-colors hidden md:block">
                 <ShoppingCart className="w-5 h-5 text-white" />
               </button>
-            </a>
+            </Link>
           </div>
         </div>
 
         {/* Main header with logo */}
-        <div className="w-full px-4 md:px-6 py-4 md:py-6">
+        <div className="w-full px-4 md:px-6 py-0 md:py-0" style={{marginTop: 0, marginBottom: 0}}>
           {/* Mobile Header */}
           <div className="flex justify-between items-center md:hidden relative">
             {/* Centered Logo for mobile */}
             <div className="absolute left-1/2 transform -translate-x-1/2">
-              <a href="/">
+              <Link href="/">
                 <img
-                  src="/aeromen-card-img.png"
+                  src="/aeromen-card-img1.png"
                   alt="Aeromen Logo"
-                  className="h-6 object-contain cursor-pointer"
+                  className="h-7 object-contain cursor-pointer m-0 p-0"
                 />
-              </a>
+              </Link>
             </div>
 
             {/* Right-side icons: Cart and Menu */}
             <div className="flex items-center space-x-1 ml-auto">
-              <a href="/cart">
+              <Link href="/cart">
                 <button className="p-2 hover:bg-black/10 rounded-full transition-colors ml-3">
                   <ShoppingCart className="w-5 h-5 text-white" />
                 </button>
-              </a>
+              </Link>
               <button
                 className="p-2 hover:bg-black/10 rounded-full transition-colors"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -124,14 +129,15 @@ const GradientHeader = () => {
           </div>
 
           {/* Desktop Header: Centered Logo */}
-          <div className="hidden md:flex justify-center py-2">
-            <a href="/">
+          <div className="hidden md:flex justify-center py-2 mb-6">
+            <Link href="/">
               <img
-                src="/aeromen-card-img.png"
+                src="/aeromen-card-img1.png"
                 alt="Aeromen Logo"
-                className="h-14 object-contain cursor-pointer"
+                className="h-12 object-contain cursor-pointer m-0 p-0"
+                style={{ marginTop: '-12px' }}
               />
-            </a>
+            </Link>
           </div>
         </div>
 
@@ -304,7 +310,7 @@ const GradientHeader = () => {
       </header>
 
       {/* Hero Content - REDUCED Z-INDEX */}
-      <div className="relative z-10 flex flex-col items-center justify-end h-full w-full px-4 pb-7 md:pb-24 lg:pb-32">
+      <div className="relative z-10 flex flex-col items-center justify-end h-full w-full px-4 pb-12 md:pb-24 lg:pb-30">
         <h1
           className={`text-white text-center font-extrabold ${montserrat.variable}`}
           style={{
@@ -351,15 +357,14 @@ const GradientHeader = () => {
               alignItems: "center",
               gap: "9px",
               borderRadius: "6px",
-              background: "#223C7C",
+              background: "#021137",
               color: "#FFF",
               fontWeight: 600,
               letterSpacing: "-0.64px",
               fontFamily: "var(--font-montserrat)",
             }}
             onClick={() => {
-              console.log("View Collection clicked");
-              // Add your action here
+              window.location.href = "/collections";
             }}
           >
             View Collection
@@ -374,7 +379,7 @@ const GradientHeader = () => {
               gap: "9px",
               borderRadius: "6px",
               background: "#EAEEF3",
-              color: "#223C7C",
+              color: "#021137",
               fontWeight: 600,
               letterSpacing: "-0.64px",
               fontFamily: "var(--font-montserrat)",

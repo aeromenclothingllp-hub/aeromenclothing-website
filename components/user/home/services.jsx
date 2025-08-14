@@ -5,22 +5,22 @@ import { MdOutlineSupportAgent } from "react-icons/md";
 
 const services = [
   {
-    icon: <FaTruck size={48} color="#1A3365" />,
+    icon: <FaTruck size={48} color="#021137" />,
     title: "Fast Shipping",
     desc: "Swift delivery tailored for bulk & wholesale buyers.",
   },
   {
-    icon: <FaBoxOpen size={48} color="#1A3365" />,
+    icon: <FaBoxOpen size={48} color="#021137" />,
     title: "Ready Stock",
     desc: "Massive inventory always available no waiting",
   },
   {
-    icon: <FaShieldAlt size={48} color="#1A3365" />,
+    icon: <FaShieldAlt size={48} color="#021137" />,
     title: "Quality Assured",
     desc: "Top-tier fabrics with durable, high-quality stitching.",
   },
   {
-    icon: <MdOutlineSupportAgent size={48} color="#1A3365" />,
+    icon: <MdOutlineSupportAgent size={48} color="#021137" />,
     title: "24/7 Support",
     desc: "Always-on support from our expert assistance team.",
   },
@@ -67,9 +67,10 @@ const responsiveStyles = `
     font-weight: 600;
     font-size: 24px;
     margin-top: 8px;
+    color: #021137;
   }
   .service-desc {
-    color: #555;
+    color: #021137;
     font-size: 16px;
     line-height: 1.3;
   }
@@ -85,9 +86,11 @@ const responsiveStyles = `
     }
     .service-title {
       font-size: 20px;
+      color: #021137;
     }
     .service-desc {
       font-size: 15px;
+      color: #021137;
     }
   }
   @media (max-width: 800px) {
@@ -110,9 +113,11 @@ const responsiveStyles = `
     }
     .service-title {
       font-size: 19px;
+      color: #021137;
     }
     .service-desc {
       font-size: 14px;
+      color: #021137;
     }
   }
   @media (max-width: 600px) {
@@ -139,9 +144,11 @@ const responsiveStyles = `
     }
     .service-title {
       font-size: 16px;
+      color: #021137;
     }
     .service-desc {
       font-size: 13px;
+      color: #021137;
     }
   }
 `;

@@ -83,20 +83,22 @@ const TermsPage = () => {
           }}
         >
           <h1
-            className="text-center font-bold"
+            className="text-center font-bold text-[#021137]"
             style={{
               fontSize: 'clamp(1.05rem, 3vw, 1.7rem)',
               marginBottom: '12px',
               letterSpacing: '-1px',
+              color: '#021137',
             }}
           >
             Terms & Conditions
           </h1>
           <p
-            className="text-center text-gray-600"
+            className="text-center text-[#021137]"
             style={{
               fontSize: 'clamp(0.92rem, 2vw, 1rem)',
               marginBottom: '24px',
+              color: '#021137',
             }}
           >
             Welcome to Aeromen Clothing. Please read these Terms and Conditions carefully before using this website.<br />
@@ -106,20 +108,21 @@ const TermsPage = () => {
             {terms.map((section, idx) => (
               <div key={idx}>
                 <h2
-                  className="font-semibold"
+                  className="font-semibold text-[#021137]"
                   style={{
                     fontSize: 'clamp(0.98rem, 1.5vw, 1.08rem)',
                     marginBottom: '8px',
-                    color: '#222',
+                    color: '#021137',
                   }}
                 >
                   {section.title}
                 </h2>
                 <ul
-                  className="pl-5 text-gray-700"
+                  className="pl-5 text-[#021137]"
                   style={{
                     fontSize: 'clamp(0.85rem, 1.2vw, 0.98rem)',
                     margin: 0,
+                    color: '#021137',
                   }}
                 >
                   {section.content.map((item, i) => (

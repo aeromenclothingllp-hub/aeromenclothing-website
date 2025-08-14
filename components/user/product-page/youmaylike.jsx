@@ -1,72 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
-
-const cards = [
-  {
-    id: 1,
-    image: "/home-image1.jpg",
-    title: "Men's Beige All Over Printed T-shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 2,
-    image: "/home-image2.jpg",
-    title: "Men's Blue Casual Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 3,
-    image: "/home-image3.jpg",
-    title: "Men's White Striped Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 4,
-    image: "/home-image1.jpg",
-    title: "Men's Pink Striped Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 5,
-    image: "/home-image2.jpg",
-    title: "Men's Green Casual Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 6,
-    image: "/home-image3.jpg",
-    title: "Men's Black All Over Printed T-shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 7,
-    image: "/home-image1.jpg",
-    title: "Men's Maroon Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-  {
-    id: 8,
-    image: "/home-image2.jpg",
-    title: "Men's Grey Casual Shirt",
-    price: 599,
-    originalPrice: 799,
-    discount: "12%off",
-  },
-];
+// import { products as mockProducts } from "@/lib/products";
+import Link from "next/link";
 
 const CARDS_PER_VIEW = 4;
 
@@ -79,10 +14,43 @@ function getCardsPerView() {
   return 4;
 }
 
-export default function YouMayLike() {
+export default function YouMayLike({ category, excludeId }) {
+  const [cards, setCards] = useState([]);
   const [startIdx, setStartIdx] = useState(0);
   const [cardsPerView, setCardsPerView] = useState(CARDS_PER_VIEW);
+  const [imageErrors, setImageErrors] = useState({});
   const scrollContainerRef = useRef(null);
+
+  useEffect(() => {
+    async function fetchProducts() {
+      try {
+        const res = await fetch("/api/products");
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        setCards(pickYouMayLike(data.products));
+      } catch {
+        setCards(pickYouMayLike(mockProducts));
+      }
+    }
+    fetchProducts();
+  }, [category, excludeId]);
+
+  function pickYouMayLike(arr) {
+    let filtered = arr.filter(p => (category ? (p.category === category || p.category === category?.toLowerCase()) : true) && (excludeId ? (p.id !== excludeId && p.itemCode !== excludeId) : true));
+    if (filtered.length < 8) {
+      // Fill with randoms if not enough
+      const others = arr.filter(p => !filtered.includes(p) && (excludeId ? (p.id !== excludeId && p.itemCode !== excludeId) : true));
+      filtered = filtered.concat([...others].sort(() => 0.5 - Math.random()).slice(0, 8 - filtered.length));
+    }
+    return filtered.slice(0, 8).map((p, i) => ({
+      id: p.id || p.itemCode || i,
+      image: p.image || p.mainImage || (p.images && p.images[0]) || "/home-image1.jpg",
+      title: p.title || p.website || "",
+      price: p.price || (p.sizes && p.sizes[0]?.price) || 599,
+      originalPrice: p.originalPrice || (p.sizes && p.sizes[0]?.price ? Math.round((p.sizes[0].price || 599) * 1.2) : 799),
+      discount: p.discount || "12%off",
+    }));
+  }
 
   useEffect(() => {
     function handleResize() {
@@ -105,6 +73,10 @@ export default function YouMayLike() {
 
   const handleDotClick = (idx) => {
     setStartIdx(idx);
+  };
+
+  const handleImageError = (cardId) => {
+    setImageErrors(prev => ({ ...prev, [cardId]: true }));
   };
 
   useEffect(() => {
@@ -199,39 +171,48 @@ export default function YouMayLike() {
           className="flex gap-4 w-full overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-hide"
         >
           {cards.map((card) => (
-            <div
+            <Link
               key={card.id}
-              className="flex flex-col shadow-md border border-gray-200 rounded-[12px] bg-white snap-center"
-              style={{
-                width: "clamp(180px, 45vw, 307px)",
-                minWidth: "clamp(180px, 45vw, 307px)",
-                flexShrink: 0,
-              }}
+              href={`/ProductPage/${card.id}`}
+              tabIndex={0}
             >
-              {/* Card Image */}
-              <div
-                className="w-full"
-                style={{
-                  height: "clamp(200px, 50vw, 338px)",
-                  alignSelf: "stretch",
-                  borderRadius: "12px 12px 0px 0px",
-                  background: `url(${card.image}) lightgray 50% / cover no-repeat`,
-                }}
-              />
-              {/* Caption */}
-              <div
-                className="flex justify-between items-center px-2 sm:px-3"
-                style={{
-                  height: "clamp(70px, 18vw, 82px)",
-                  borderRadius: "0px 0px 12px 12px",
-                  border: "0.5px solid #223C7C",
-                  background: "#FFF",
-                  alignSelf: "stretch",
-                }}
-              >
+              <div className="flex-shrink-0 snap-start" style={{ width: "clamp(200px, 20vw, 280px)" }}>
+                {/* Card Image */}
+                <div
+                  className="w-full relative overflow-hidden"
+                  style={{
+                    height: "clamp(200px, 50vw, 338px)",
+                    borderRadius: "12px 12px 0px 0px",
+                  }}
+                >
+                  {imageErrors[card.id] ? (
+                    <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+                      <span className="text-gray-500 text-sm">Image Unavailable</span>
+                    </div>
+                  ) : (
+                    <img
+                      src={card.image}
+                      alt={card.title}
+                      className="w-full h-full object-cover"
+                      style={{ objectPosition: "center" }}
+                      onError={() => handleImageError(card.id)}
+                    />
+                  )}
+                </div>
+                {/* Caption */}
+                <div
+                  className="flex justify-between items-center px-2 sm:px-3"
+                  style={{
+                    height: "clamp(70px, 18vw, 82px)",
+                    borderRadius: "0px 0px 12px 12px",
+                    border: "0.5px solid #223C7C",
+                    background: "#FFF",
+                    alignSelf: "stretch",
+                  }}
+                >
                 <div className="flex-1 min-w-0">
                   <img
-                    src="aeromen-card-img.png"
+                    src="/aeromen-card-img.png"
                     alt="Aeromen"
                     className="h-3 sm:h-4 mb-1"
                   />
@@ -243,30 +224,12 @@ export default function YouMayLike() {
                   </div>
                   <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm mt-1">
                     <span className="font-bold text-black">₹{card.price}</span>
-                    <span className="line-through text-gray-400 text-xs">
-                      ₹{card.originalPrice}
-                    </span>
-                    <span className="text-green-600 text-xs font-semibold">
-                      {card.discount}
-                    </span>
                   </div>
                 </div>
-                {/* Heart Icon */}
-                <button className="bg-white rounded-full p-1 hover:bg-gray-100 transition flex-shrink-0 ml-2">
-                  <svg
-                    width="16"
-                    height="16"
-                    className="sm:w-5 sm:h-5"
-                    fill="none"
-                    stroke="#223C7C"
-                    strokeWidth="1.5"
-                    viewBox="0 0 24 24"
-                  >
-                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                  </svg>
-                </button>
+
               </div>
-            </div>
+              </div>
+            </Link>
           ))}
         </div>
 

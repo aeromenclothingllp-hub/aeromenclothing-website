@@ -26,13 +26,14 @@ const HeroSection = () => {
               fontFamily: "var(--font-montserrat)",
             }}
           >
-            Introducing The Aeromen Luxury Collection
+            Introducing The Aeromen Collection
           </span>
         </h1>
         <div className="flex flex-row gap-2 md:gap-4 mt-3 md:mt-6 justify-center items-center w-full max-w-[500px] font-montserrat">
           <button
-            className="gradient-header-btn hover:bg-blue-800 transition-colors duration-200 w-32 xs:w-36 sm:w-40 md:w-[187px] h-9 md:h-[41px] text-sm xs:text-base md:text-lg lg:text-xl font-montserrat whitespace-nowrap flex justify-center items-center gap-2 rounded-md bg-[#223C7C] text-white font-semibold"
+            className="gradient-header-btn hover:bg-blue-800 transition-colors duration-200 w-32 xs:w-36 sm:w-40 md:w-[187px] h-9 md:h-[41px] text-sm xs:text-base md:text-lg lg:text-xl font-montserrat whitespace-nowrap flex justify-center items-center gap-2 rounded-md text-white font-semibold"
             style={{
+              backgroundColor: "#021137",
               padding: "8px 10px",
               fontWeight: 600,
               letterSpacing: "-0.64px",

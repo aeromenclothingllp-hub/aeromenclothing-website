@@ -241,8 +241,7 @@ const ContinuousMarqueeRow = ({ testimonials, reverse = false }) => {
 export default function Testimonials() {
   return (
     <section
-      className="flex flex-col items-center justify-center w-full py-8 md:py-16"
-      style={{ background: "#223C7C" }}
+      className="flex flex-col items-center justify-center w-full py-8 md:py-16 bg-[#021137]"
     >
       <div className="flex flex-col items-center gap-3 px-4 md:gap-4 md:px-0 max-w-2xl">
         <h2 className="text-white text-xl md:text-3xl font-bold text-center">
