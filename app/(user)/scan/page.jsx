@@ -740,8 +740,8 @@ export default function ScanPage() {
         <Toast message={toast.message} type={toast.type} onClose={closeToast} />
       )}
 
-      <main className="flex-1 flex flex-col items-center w-full px-2 sm:px-4 pt-6 pb-10">
-        <div className="w-full max-w-2xl bg-yellow-100 border-l-4 border-yellow-500 text-yellow-900 p-4 mb-6 rounded">
+      <main className="flex-1 flex flex-col items-center w-full px-1 sm:px-4 pt-4 sm:pt-6 pb-8 sm:pb-10">
+        <div className="w-full max-w-xs sm:max-w-2xl bg-yellow-100 border-l-4 border-yellow-500 text-yellow-900 p-2 sm:p-4 mb-4 sm:mb-6 rounded text-xs sm:text-base">
           <strong>Note:</strong> This scan page is for salespersons only. If you
           are a user, please use the{" "}
           <Link href="/scan/user" className="underline text-blue-700">
@@ -750,8 +750,8 @@ export default function ScanPage() {
           .
         </div>
 
-        <div className="w-full max-w-2xl bg-white rounded-xl shadow-lg p-4 sm:p-8 flex flex-col items-center fade-in-up">
-          <h1 className="text-2xl md:text-3xl font-bold mb-4 text-center text-[#021137] tracking-tight">
+        <div className="w-full max-w-xs sm:max-w-2xl bg-white rounded-xl shadow-lg p-2 sm:p-8 flex flex-col items-center fade-in-up">
+          <h1 className="text-base sm:text-2xl md:text-3xl font-bold mb-2 sm:mb-4 text-center text-[#021137] tracking-tight">
             Scan Products for Bulk Order
           </h1>
 
