@@ -57,125 +57,37 @@ export default function UserScanPage() {
   const [scanStatus, setScanStatus] = useState("");
   const [lastScannedCode, setLastScannedCode] = useState("");
   const [productsLoaded, setProductsLoaded] = useState(false);
+  const [scanLocked, setScanLocked] = useState(false);
 
   const router = useRouter();
 
-  // Enhanced product fetching (same as bulk scan page)
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        console.log("🔄 Fetching products for user scanning...");
-
-        const res = await fetch("/api/products", {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            "Cache-Control": "no-cache",
-          },
-        });
-
-        console.log("API Response status:", res.status);
-
-        if (!res.ok) {
-          throw new Error(`API responded with status: ${res.status}`);
-        }
-
-        const data = await res.json();
-        const products = data.products || [];
-
-        // Create fast lookup map (same as bulk scan)
-        const productMap = new Map();
-        let mappedCount = 0;
-
-        products.forEach((product, index) => {
-          const itemCode = product.itemCode || product.id || product._id;
-          if (itemCode) {
-            productMap.set(itemCode.toString(), product);
-            productMap.set(itemCode, product); // Also store as original type
-            mappedCount++;
-
-            // Log first few products for debugging
-            if (index < 3) {
-              console.log(`Product ${index}:`, {
-                itemCode: itemCode,
-                title: product.title,
-                website: product.website,
-              });
-            }
-          }
-        });
-
-        setProductsMap(productMap);
-        setProductsLoaded(true);
-        console.log(`✅ Successfully loaded ${products.length} products`);
-        console.log(`✅ Mapped ${mappedCount} products with valid item codes`);
-      } catch (error) {
-        console.error("❌ Error fetching products:", error);
-        setProductsMap(new Map());
-        setProductsLoaded(false);
-        setScanStatus("⚠️ Error loading product database");
-        setTimeout(() => {
-          setScanStatus("Please refresh the page and try again");
-        }, 2000);
+  // Validate product by API call after scan
+  const validateProductByAPI = async (itemCode) => {
+    try {
+      setScanStatus("Validating product...");
+      // Adjust endpoint as per your API (e.g., /api/products/{itemCode})
+      const res = await fetch(`/api/products/${itemCode}`);
+      if (!res.ok) {
+        return { found: false, product: null };
       }
-    };
-    fetchProducts();
-  }, []);
-
-  // Direct product validation (same as bulk scan page)
-  const validateProductInDB = (itemCode) => {
-    console.log("🔍 PRODUCT VALIDATION DEBUG:");
-    console.log("Searching for itemCode:", itemCode);
-    console.log("ItemCode type:", typeof itemCode);
-    console.log("Products loaded:", productsLoaded);
-    console.log("ProductsMap size:", productsMap.size);
-
-    // Try multiple variations of the itemCode
-    const variations = [
-      itemCode,
-      itemCode.toString(),
-      itemCode.trim(),
-      itemCode.trim().toString(),
-    ];
-
-    for (const variation of variations) {
-      if (productsMap.has(variation)) {
-        const product = productsMap.get(variation);
-        console.log(`✅ Product found with variation "${variation}":`, {
-          title: product.title,
-          website: product.website,
-          itemCode: product.itemCode,
-        });
-        return { found: true, product };
+      const data = await res.json();
+      if (data && data.product) {
+        return { found: true, product: data.product };
       }
+      return { found: false, product: null };
+    } catch (error) {
+      console.error("API validation error:", error);
+      return { found: false, product: null };
     }
-
-    console.log(`❌ Product not found for any variation of: ${itemCode}`);
-    return { found: false, product: null };
   };
 
-  // Simplified scanner initialization (same as bulk scan page)
+  // Scanner initialization (no productsLoaded check needed)
   const initializeScanner = () => {
-    if (!productsLoaded) {
-      console.log("⏳ Products not loaded yet, waiting...");
-      setScanStatus("Loading product database...");
-      setTimeout(() => {
-        if (productsLoaded) {
-          initializeScanner();
-        } else {
-          setScanStatus("❌ Failed to load products. Please refresh.");
-        }
-      }, 2000);
-      return;
-    }
+    // Remove previous handlers to avoid duplicates
+    Quagga.offDetected && Quagga.offDetected();
+    Quagga.offProcessed && Quagga.offProcessed();
 
     if (scannerRef.current) {
-      console.log(
-        "🎯 Initializing scanner with",
-        productsMap.size,
-        "products loaded"
-      );
-
       Quagga.init(
         {
           inputStream: {
@@ -186,25 +98,25 @@ export default function UserScanPage() {
               width: { min: 640, ideal: 1280, max: 1920 },
               height: { min: 480, ideal: 720, max: 1080 },
               facingMode: "environment",
-              aspectRatio: { ideal: 1.777778 }, // 16:9 aspect ratio
+              aspectRatio: { ideal: 1.777778 },
             },
-            singleChannel: false, // Use color processing for better accuracy
+            singleChannel: false,
           },
           locator: {
-            patchSize: "large", // Same as bulk scan
-            halfSample: true, // Enable for faster processing
+            patchSize: "large",
+            halfSample: true,
           },
-          numOfWorkers: navigator.hardwareConcurrency || 4, // Use available CPU cores
-          frequency: 20, // Same as bulk scan - increased for faster scanning
+          numOfWorkers: navigator.hardwareConcurrency || 4,
+          frequency: 20,
           decoder: {
             readers: [
-              "ean_reader", // EAN-13 (most common)
-              "ean_8_reader", // EAN-8
-              "code_128_reader", // Code 128
-              "code_39_reader", // Code 39
-              "upc_reader", // UPC-A/UPC-E
-              "upc_e_reader", // UPC-E specifically
-              "i2of5_reader", // Interleaved 2 of 5
+              "ean_reader",
+              "ean_8_reader",
+              "code_128_reader",
+              "code_39_reader",
+              "upc_reader",
+              "upc_e_reader",
+              "i2of5_reader",
             ],
             multiple: false,
           },
@@ -224,96 +136,63 @@ export default function UserScanPage() {
             );
             return;
           }
-          console.log("Quagga initialization finished. Ready to start");
           Quagga.start();
           setScanning(true);
           setScanStatus("Scanning for barcodes...");
         }
       );
 
-      // Simplified detection logic (same as bulk scan page)
-      Quagga.onDetected((result) => {
+      Quagga.onDetected(async (result) => {
+        if (scanLocked) return; // Prevent further scans
+
         const code = result.codeResult.code;
         const format = result.codeResult.format;
 
-        console.log("=== USER SCAN DEBUG ===");
-        console.log("Code detected:", code, "Format:", format);
-        console.log("Products map size:", productsMap.size);
-        console.log("Product exists:", productsMap.has(code));
-        console.log("=======================");
-
-        // Simple duplicate prevention (same as bulk scan page)
+        // Prevent duplicate scans
         const currentTime = Date.now();
         if (
           lastDetectedCode === code &&
           currentTime - lastDetectionTime < 2000
         ) {
-          console.log("Duplicate scan prevented:", code);
           return;
         }
 
-        // Check if products are loaded
-        if (!productsLoaded || productsMap.size === 0) {
-          console.log("❌ Products not loaded or empty");
-          setScanStatus("⚠️ Product database not ready");
-          setTimeout(() => {
-            setScanStatus("Scanning for barcodes...");
-          }, 2000);
-          return;
-        }
-
-        // Simplified validation (same as bulk scan)
         if (!isValidBarcode(code, format)) {
-          console.log("❌ Invalid barcode format detected:", code);
-          setScanStatus("Invalid barcode format");
-          setTimeout(() => {
-            setScanStatus("Scanning for barcodes...");
-          }, 2000);
+          setTimeout(() => setScanStatus("Scanning for barcodes..."), 2000);
           return;
         }
 
         setScannedCode(code);
         setLastDetectedCode(code);
         setLastDetectionTime(currentTime);
-        setScanStatus("Validating product...");
 
-        // Direct product validation (synchronous like bulk scan)
-        const productValidation = validateProductInDB(code);
+        // Validate product by API
+        const productValidation = await validateProductByAPI(code);
 
         if (!productValidation.found) {
-          console.log("❌ Product not found in database:", code);
           setScanStatus("❌ Product not found in database");
           setLastScannedCode(`${code} - Not found`);
           setTimeout(() => {
             setScanStatus("Scanning for barcodes...");
             setLastScannedCode("");
-          }, 3000);
+          }, 2000);
           return;
         }
 
-        // Product found - show success and redirect immediately
-        console.log(
-          `✅ Valid product found: ${
-            productValidation.product.title || productValidation.product.website
-          }`
-        );
+        // Lock further scans
+        setScanLocked(true);
+
         setScanStatus("✅ Product found! Redirecting...");
         setLastScannedCode(`${code} - Product found`);
-
-        // Stop scanning immediately
         try {
           Quagga.stop();
           setScanning(false);
         } catch (e) {
           console.warn("Quagga stop error:", e);
         }
-
-        // Immediate redirect (reduced from 1500ms to 500ms for faster response)
         setTimeout(() => {
-          setScanStatus("");
-          setLastScannedCode("");
           router.push(`/ProductPage/${code}`);
-        }, 500);
+        }, 800); // Slightly longer delay for visibility
       });
 
       // Visual feedback for processing (same as bulk scan page)
@@ -367,6 +246,7 @@ export default function UserScanPage() {
       setLastDetectedCode("");
       setLastDetectionTime(0);
       setScanStatus("");
+      setScanLocked(false); // Reset scan lock
 
       // Check for camera permissions
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -395,11 +275,15 @@ export default function UserScanPage() {
     setLastDetectedCode("");
     setLastDetectionTime(0);
     setScanStatus("");
+    setScanLocked(false); // Reset scan lock
 
     try {
       if (Quagga && typeof Quagga.stop === "function") {
         Quagga.stop();
       }
+      // Remove event handlers
+      Quagga.offDetected && Quagga.offDetected();
+      Quagga.offProcessed && Quagga.offProcessed();
     } catch (e) {
       console.warn("Quagga stop error:", e);
     }
@@ -493,15 +377,15 @@ export default function UserScanPage() {
                   </div>
                 )}
 
-                {scanStatus && scanStatus !== "Scanning for barcodes..." && (
+                {/* Only show status for product found/not found */}
+                {(scanStatus === "❌ Product not found in database" ||
+                  scanStatus === "✅ Product found! Redirecting...") && (
                   <div className="text-[#021137] font-semibold">
                     <p
                       className={
                         scanStatus.startsWith("✅")
                           ? "text-green-600 text-lg"
-                          : scanStatus.startsWith("❌")
-                          ? "text-red-600 text-lg"
-                          : "text-blue-600 text-lg"
+                          : "text-red-600 text-lg"
                       }
                     >
                       {scanStatus}
@@ -511,6 +395,14 @@ export default function UserScanPage() {
                         {lastScannedCode}
                       </p>
                     )}
+                  </div>
+                )}
+                {/* Remove: Invalid barcode and validating product messages */}
+                {/* Show a spinner if loading products */}
+                {scanStatus === "Loading product database..." && (
+                  <div className="flex items-center justify-center gap-2 text-[#021137] font-semibold">
+                    <div className="animate-spin w-5 h-5 border-2 border-[#021137] border-t-transparent rounded-full"></div>
+                    <span>Loading product database...</span>
                   </div>
                 )}
               </div>
