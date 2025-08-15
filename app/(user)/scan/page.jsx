@@ -45,47 +45,32 @@ const Toast = ({ message, type = "success", onClose }) => {
   );
 };
 
-// Enhanced barcode validation with 12-15 digit support
+// Simplified barcode validation (like user scan page)
 const isValidBarcode = (code, format) => {
-  // Remove any whitespace and special characters
   const cleanCode = code.trim().replace(/[^0-9]/g, "");
 
-  // Accept barcodes with 12, 13, 14, or 15 digits only
+  // Basic length check (12-15 digits)
   if (!cleanCode || cleanCode.length < 12 || cleanCode.length > 15) {
     console.log(`Invalid length: ${cleanCode.length} digits`);
     return false;
   }
 
-  // Check if it contains only digits
+  // Must be all digits
   if (!/^\d+$/.test(cleanCode)) {
     console.log(`Invalid format: contains non-numeric characters`);
     return false;
   }
 
-  // Reject obviously invalid patterns (all same digits)
-  if (/^(\d)\1+$/.test(cleanCode)) {
-    console.log(`Invalid pattern: all same digits`);
-    return false;
-  }
-
-  // Sequential patterns (123456... or 987654...)
-  if (isSequentialPattern(cleanCode)) {
-    console.log(`Invalid pattern: sequential digits`);
-    return false;
-  }
-
-  // Common test patterns for different lengths
+  // Reject only obvious test patterns
   const invalidPatterns = [
-    "000000000000", // 12 digits
-    "0000000000000", // 13 digits
-    "00000000000000", // 14 digits
-    "000000000000000", // 15 digits
-    "123456789012", // 12 digits
-    "1234567890123", // 13 digits
-    "12345678901234", // 14 digits
-    "123456789012345", // 15 digits
-    "12345678", // 8 digits
-    "00000000", // 8 digits
+    "000000000000",
+    "0000000000000",
+    "00000000000000",
+    "000000000000000",
+    "123456789012",
+    "1234567890123",
+    "12345678901234",
+    "123456789012345",
   ];
 
   if (invalidPatterns.includes(cleanCode)) {
@@ -93,90 +78,7 @@ const isValidBarcode = (code, format) => {
     return false;
   }
 
-  // Additional format-specific validation
-  if (format === "ean_13" || format === "ean_reader") {
-    return validateEAN13(cleanCode);
-  } else if (format === "upc_a" || format === "upc_reader") {
-    return validateUPCA(cleanCode);
-  } else if (format === "ean_8" || format === "ean_8_reader") {
-    return validateEAN8(cleanCode);
-  }
-
   return true;
-};
-
-// Helper function to detect sequential patterns
-const isSequentialPattern = (code) => {
-  for (let i = 0; i < code.length - 2; i++) {
-    const a = parseInt(code[i]);
-    const b = parseInt(code[i + 1]);
-    const c = parseInt(code[i + 2]);
-
-    if ((b === a + 1 && c === b + 1) || (b === a - 1 && c === b - 1)) {
-      let sequentialCount = 3;
-      for (let j = i + 3; j < code.length; j++) {
-        const next = parseInt(code[j]);
-        const prev = parseInt(code[j - 1]);
-        if (Math.abs(next - prev) === 1) {
-          sequentialCount++;
-        } else {
-          break;
-        }
-      }
-      if (sequentialCount >= code.length * 0.7) {
-        return true;
-      }
-    }
-  }
-  return false;
-};
-
-// EAN-13 checksum validation
-const validateEAN13 = (code) => {
-  if (code.length !== 13) return false;
-
-  const digits = code.split("").map(Number);
-  const checkDigit = digits[12];
-
-  let sum = 0;
-  for (let i = 0; i < 12; i++) {
-    sum += digits[i] * (i % 2 === 0 ? 1 : 3);
-  }
-
-  const calculatedCheck = (10 - (sum % 10)) % 10;
-  return calculatedCheck === checkDigit;
-};
-
-// UPC-A checksum validation
-const validateUPCA = (code) => {
-  if (code.length !== 12) return false;
-
-  const digits = code.split("").map(Number);
-  const checkDigit = digits[11];
-
-  let sum = 0;
-  for (let i = 0; i < 11; i++) {
-    sum += digits[i] * (i % 2 === 0 ? 3 : 1);
-  }
-
-  const calculatedCheck = (10 - (sum % 10)) % 10;
-  return calculatedCheck === checkDigit;
-};
-
-// EAN-8 checksum validation
-const validateEAN8 = (code) => {
-  if (code.length !== 8) return false;
-
-  const digits = code.split("").map(Number);
-  const checkDigit = digits[7];
-
-  let sum = 0;
-  for (let i = 0; i < 7; i++) {
-    sum += digits[i] * (i % 2 === 0 ? 3 : 1);
-  }
-
-  const calculatedCheck = (10 - (sum % 10)) % 10;
-  return calculatedCheck === checkDigit;
 };
 
 export default function ScanPage() {
@@ -190,13 +92,12 @@ export default function ScanPage() {
   const [selectedSizes, setSelectedSizes] = useState([]);
   const [sizeQuantities, setSizeQuantities] = useState({});
   const [lastScannedCode, setLastScannedCode] = useState("");
-  const [scanCooldown, setScanCooldown] = useState(false);
   const [lastDetectedCode, setLastDetectedCode] = useState("");
   const [lastDetectionTime, setLastDetectionTime] = useState(0);
-  const [allProducts, setAllProducts] = useState([]); // Store all products for reference
-  const [productsMap, setProductsMap] = useState(new Map()); // Fast lookup map
+  const [allProducts, setAllProducts] = useState([]);
+  const [productsMap, setProductsMap] = useState(new Map());
   const [toast, setToast] = useState(null);
-  const [scanStatus, setScanStatus] = useState(""); // New state for scan status
+  const [scanStatus, setScanStatus] = useState("");
   const router = useRouter();
 
   // Function to show toast
@@ -237,14 +138,11 @@ export default function ScanPage() {
     fetchProducts();
   }, []);
 
-  // Fast product validation function
-  const validateProductInDB = async (itemCode) => {
-    // First check in-memory map for instant response
+  // Simplified product validation (like user scan page)
+  const validateProductInDB = (itemCode) => {
     if (productsMap.has(itemCode)) {
       const product = productsMap.get(itemCode);
-      console.log(
-        `✅ Product found in memory: ${product.title || product.website}`
-      );
+      console.log(`✅ Product found: ${product.title || product.website}`);
       return { found: true, product };
     }
 
@@ -307,7 +205,7 @@ export default function ScanPage() {
     };
   };
 
-  // Optimized scanner initialization for faster and more accurate scanning
+  // Simplified scanner initialization (like user scan page)
   const initializeScanner = () => {
     if (scannerRef.current) {
       Quagga.init(
@@ -366,30 +264,31 @@ export default function ScanPage() {
         }
       );
 
-      // Enhanced detection with instant product validation
-      Quagga.onDetected(async (result) => {
+      // Simplified detection (like user scan page)
+      Quagga.onDetected((result) => {
         const code = result.codeResult.code;
         const format = result.codeResult.format;
 
-        console.log(`Detected code: ${code}, Format: ${format}`);
-
-        // Prevent scanning during cooldown period
-        if (scanCooldown) {
-          console.log("Scan blocked due to cooldown");
-          return;
+        console.log("=== BULK SCAN DEBUG ===");
+        console.log("Code detected:", code, "Format:", format);
+        console.log("Products map size:", productsMap.size);
+        console.log("Product exists:", productsMap.has(code));
+        if (productsMap.has(code)) {
+          console.log("Product details:", productsMap.get(code));
         }
+        console.log("========================");
 
-        // Prevent rapid duplicate scans
+        // Simple duplicate prevention (like user scan page)
         const currentTime = Date.now();
         if (
           lastDetectedCode === code &&
-          currentTime - lastDetectionTime < 1500
+          currentTime - lastDetectionTime < 2000
         ) {
           console.log("Duplicate scan prevented:", code);
           return;
         }
 
-        // Enhanced validation: Accept 12-15 digit barcodes
+        // Basic validation
         if (!isValidBarcode(code, format)) {
           console.log("❌ Invalid barcode format detected:", code);
           setScanStatus("Invalid barcode format");
@@ -404,8 +303,8 @@ export default function ScanPage() {
         setLastDetectionTime(currentTime);
         setScanStatus("Validating product...");
 
-        // Instant product validation
-        const productValidation = await validateProductInDB(code);
+        // Direct product validation (synchronous like user scan)
+        const productValidation = validateProductInDB(code);
 
         if (!productValidation.found) {
           console.log("❌ Product not found in database:", code);
@@ -418,9 +317,8 @@ export default function ScanPage() {
           return;
         }
 
-        // Use callback to get current state and prevent race conditions
+        // Add to scanned items
         setScannedItems((currentItems) => {
-          // Check if product already exists in current state
           const existingItem = currentItems.find(
             (item) => item.itemCode === code
           );
@@ -444,11 +342,6 @@ export default function ScanPage() {
           setLastScannedCode(code);
           setScanStatus("Product found! Adding to list...");
 
-          // Shorter cooldown for faster scanning
-          setScanCooldown(true);
-          setTimeout(() => setScanCooldown(false), 1000);
-
-          // Create new item with product details
           const newItem = {
             id: `${Date.now()}-${Math.random()}`,
             itemCode: code,
@@ -457,7 +350,6 @@ export default function ScanPage() {
 
           console.log("Successfully added new item:", code);
 
-          // Clear the status after success
           setTimeout(() => {
             setLastScannedCode("");
             setScanStatus("Scanning for barcodes...");
@@ -755,15 +647,6 @@ export default function ScanPage() {
             Scan Products for Bulk Order
           </h1>
 
-          {/* Products loaded indicator */}
-          {/* {allProducts.length > 0 && (
-            <div className="w-full max-w-xs sm:max-w-md mb-4 p-2 bg-green-50 border border-green-200 rounded text-center">
-              <p className="text-green-700 text-sm">
-                ✅ {allProducts.length} products loaded for instant scanning
-              </p>
-            </div>
-          )} */}
-
           {/* Camera Section */}
           {!cameraOpen ? (
             <div className="flex flex-col items-center mb-6">
@@ -807,16 +690,10 @@ export default function ScanPage() {
 
               {/* Enhanced scanner status */}
               <div className="mt-3 text-center">
-                {scanning && !scanCooldown && scanStatus && (
+                {scanning && scanStatus && (
                   <p className="text-blue-600 font-semibold text-sm flex items-center justify-center gap-2">
                     <span className="animate-spin w-3 h-3 border-2 border-blue-600 border-t-transparent rounded-full"></span>
                     {scanStatus}
-                  </p>
-                )}
-
-                {scanCooldown && (
-                  <p className="text-orange-600 font-semibold text-sm">
-                    ⏳ Processing scan...
                   </p>
                 )}
 
@@ -935,10 +812,6 @@ export default function ScanPage() {
                               item.productDetails.website}
                           </span>
                         )}
-                        {/* Show product found status */}
-                        {/* <span className="text-xs text-green-600 mt-1 flex items-center">
-                          ✅ Product verified in database
-                        </span> */}
                       </div>
                       <button
                         onClick={() => handleRemoveItem(item.id)}
