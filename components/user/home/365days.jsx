@@ -2,58 +2,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 
-// Mock products for fallback
-const mockProducts = [
-  {
-    id: 1,
-    image: "/home-image1.jpg",
-    title: "Sample Product 1",
-    price: 599,
-    originalPrice: 799,
-    discount: "12% off",
-  },
-  {
-    id: 2,
-    image: "/home-image1.jpg",
-    title: "Sample Product 2",
-    price: 699,
-    originalPrice: 899,
-    discount: "15% off",
-  },
-  {
-    id: 3,
-    image: "/home-image1.jpg",
-    title: "Sample Product 3",
-    price: 799,
-    originalPrice: 999,
-    discount: "20% off",
-  },
-  {
-    id: 4,
-    image: "/home-image1.jpg",
-    title: "Sample Product 4",
-    price: 599,
-    originalPrice: 799,
-    discount: "12% off",
-  },
-  {
-    id: 5,
-    image: "/home-image1.jpg",
-    title: "Sample Product 5",
-    price: 899,
-    originalPrice: 1199,
-    discount: "25% off",
-  },
-  {
-    id: 6,
-    image: "/home-image1.jpg",
-    title: "Sample Product 6",
-    price: 749,
-    originalPrice: 999,
-    discount: "18% off",
-  },
-];
-
 export default function Days365() {
   const [cards, setCards] = useState([]);
   const [startIdx, setStartIdx] = useState(0);
@@ -86,8 +34,7 @@ export default function Days365() {
         const data = await res.json();
         setCards(shuffleAndPick(data.products, 8));
       } catch (error) {
-        console.warn("Using mock products as fallback");
-        setCards(shuffleAndPick(mockProducts, 8));
+        console.warn("products not found");
       }
     }
     fetchProducts();
@@ -103,14 +50,10 @@ export default function Days365() {
         p.mainImage ||
         (p.images && p.images[0]) ||
         "/home-image1.jpg",
-      title: p.title || p.website || `Product ${i + 1}`,
-      price: p.price || (p.sizes && p.sizes[0]?.price) || 599,
-      originalPrice:
-        p.originalPrice ||
-        (p.sizes && p.sizes[0]?.price
-          ? Math.round((p.sizes[0].price || 599) * 1.2)
-          : 799),
-      discount: p.discount || "12% off",
+      title: p.title || p.website,
+      price: p.price || (p.sizes && p.sizes[0]?.price),
+      originalPrice: p.originalPrice,
+      discount: p.discount ,
     }));
   }
 
