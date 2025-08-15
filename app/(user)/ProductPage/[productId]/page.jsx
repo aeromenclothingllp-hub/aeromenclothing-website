@@ -1,27 +1,21 @@
 "use client";
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import dynamic from "next/dynamic";
+import Footer from "@/components/shared/Footer";
+import SolidHeader from "@/components/shared/SolidHeader";
+import React, { useState, useEffect, useRef } from "react";
 import { GoPlus, GoDash } from "react-icons/go";
 import { IoIosCheckmarkCircle } from "react-icons/io";
 import { Montserrat } from "next/font/google";
+import YouMayLike from "@/components/user/product-page/youmaylike";
+import { Swiper, SwiperSlide } from "swiper/react";
+import "swiper/css";
+import "swiper/css/navigation";
+import { Navigation } from "swiper/modules";
+import QuickEnquiry from "@/components/shared/QuickEnquiry";
+import FloatingCameraButton from "@/components/shared/FloatingCameraButton";
 import { useParams, useRouter } from "next/navigation";
 import { useCart } from "@/components/shared/CartContext";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-
-// Dynamically import heavy components
-const Footer = dynamic(() => import("@/components/shared/Footer"), { ssr: false });
-const SolidHeader = dynamic(() => import("@/components/shared/SolidHeader"), { ssr: false });
-const YouMayLike = dynamic(() => import("@/components/user/product-page/youmaylike"), { ssr: false });
-const QuickEnquiry = dynamic(() => import("@/components/shared/QuickEnquiry"), { ssr: false });
-const FloatingCameraButton = dynamic(() => import("@/components/shared/FloatingCameraButton"), { ssr: false });
-
-// Swiper only on client
-const Swiper = dynamic(() => import("swiper/react").then(mod => mod.Swiper), { ssr: false });
-const SwiperSlide = dynamic(() => import("swiper/react").then(mod => mod.SwiperSlide), { ssr: false });
-import "swiper/css";
-import "swiper/css/navigation";
-import { Navigation } from "swiper/modules";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -41,26 +35,18 @@ export default function ProductPage() {
 
   // Floating Camera Button & QuickEnquiry logic
   const [isQuickEnquiryVisible, setIsQuickEnquiryVisible] = useState(false);
+  const [isPageLoaded, setIsPageLoaded] = useState(false);
   const quickEnquiryRef = useRef(null);
 
-  // Memoize static specs
-  const staticSpecs = useMemo(() => [
-    { title: "Composition", desc: "100% cotton fabric for natural comfort" },
-    { title: "Fabric Type", desc: "Single Jersey Ultrafine for a soft and smooth feel" },
-    { title: "Weight", desc: "180 GSM for a lightweight and breathable garment" },
-    { title: "Finish", desc: "Biowashed for enhanced softness" },
-  ], []);
-
-  // Optimize scroll effect
   useEffect(() => {
-    const timer = setTimeout(() => {}, 100);
+    const timer = setTimeout(() => setIsPageLoaded(true), 100);
     const handleScroll = () => {
       const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
       const documentHeight = document.documentElement.scrollHeight - window.innerHeight;
       const scrollPercentage = (scrollTop / documentHeight) * 100;
       setIsQuickEnquiryVisible(scrollPercentage > 5);
     };
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("scroll", handleScroll);
     handleScroll();
     return () => {
       window.removeEventListener("scroll", handleScroll);
@@ -68,29 +54,48 @@ export default function ProductPage() {
     };
   }, []);
 
-  // --- Pattern generation and related products logic (unchanged) ---
-  const generateRelatedPatterns = useCallback((itemName) => {
+  // Function to generate related product patterns
+  const generateRelatedPatterns = (itemName) => {
     if (!itemName) return [];
+
+    // Extract the base pattern - everything before the last part (which is usually the color)
+    // Example: "2024 06 F/S WINE" -> "2024 06 F/S" or "2024 P F/S NAVY" -> "2024 P F/S"
     const parts = itemName.trim().split(" ");
     if (parts.length < 2) return [];
+
+    // Remove the last part (color) to get base pattern
     const basePattern = parts.slice(0, -1).join(" ");
+
+    // Generate possible related patterns
     const patterns = [basePattern];
+
     const baseParts = basePattern.split(" ");
+
+    // Handle different pattern structures
     if (baseParts.length >= 3) {
+      // For patterns like "2024 P F/S" or "2024 06 F/S"
       const [year, variablePart, ...restParts] = baseParts;
       const style = restParts.join(" ");
+
+      // Check if the variable part is a letter or number
       const isLetter = /^[A-Z]$/i.test(variablePart);
       const isNumber = /^\d{1,2}$/.test(variablePart);
+
       if (isLetter || isNumber) {
+        // Generate letter variations A-Z
         const letterVariations = Array.from({ length: 26 }, (_, i) =>
           String.fromCharCode(65 + i)
         );
         letterVariations.forEach((letter) => {
           patterns.push(`${year} ${letter} ${style}`);
         });
+
+        // Generate number variations 1-99
         for (let num = 1; num <= 99; num++) {
+          // Always try both padded and unpadded versions
           const unpaddedNum = num.toString();
           const paddedNum = num < 10 ? `0${num}` : num.toString();
+
           patterns.push(`${year} ${unpaddedNum} ${style}`);
           if (paddedNum !== unpaddedNum) {
             patterns.push(`${year} ${paddedNum} ${style}`);
@@ -98,54 +103,74 @@ export default function ProductPage() {
         }
       }
     }
+
+    // Also handle 4+ part patterns where the variable part might be in different positions
     if (baseParts.length >= 4) {
+      // Try each position that could be the variable part
       for (let i = 1; i < baseParts.length; i++) {
         const part = baseParts[i];
         const isLetter = /^[A-Z]$/i.test(part);
         const isNumber = /^\d{1,2}$/.test(part);
+
         if (isLetter || isNumber) {
+          // Generate variations for this position
           const beforeParts = baseParts.slice(0, i);
           const afterParts = baseParts.slice(i + 1);
+
+          // Letter variations
           const letterVariations = Array.from({ length: 26 }, (_, idx) =>
             String.fromCharCode(65 + idx)
           );
           letterVariations.forEach((letter) => {
             patterns.push([...beforeParts, letter, ...afterParts].join(" "));
           });
+
+          // Number variations
           for (let num = 1; num <= 99; num++) {
             const unpaddedNum = num.toString();
             const paddedNum = num < 10 ? `0${num}` : num.toString();
-            patterns.push([...beforeParts, unpaddedNum, ...afterParts].join(" "));
+
+            patterns.push(
+              [...beforeParts, unpaddedNum, ...afterParts].join(" ")
+            );
             if (paddedNum !== unpaddedNum) {
-              patterns.push([...beforeParts, paddedNum, ...afterParts].join(" "));
+              patterns.push(
+                [...beforeParts, paddedNum, ...afterParts].join(" ")
+              );
             }
           }
         }
       }
     }
-    return [...new Set(patterns)];
-  }, []);
 
-  const findRelatedProducts = useCallback((allProducts, currentProduct) => {
+    return [...new Set(patterns)]; // Remove duplicates
+  };
+
+  // Function to find related products
+  const findRelatedProducts = (allProducts, currentProduct) => {
     if (!currentProduct?.item_name) return [];
+
     const patterns = generateRelatedPatterns(currentProduct.item_name);
     const related = [];
+
     allProducts.forEach((prod) => {
-      if (prod.id === currentProduct.id) return;
+      if (prod.id === currentProduct.id) return; // Skip current product
+
+      // Check if product matches any of our patterns
       const prodItemName = prod.item_name || "";
       const matchesPattern = patterns.some((pattern) =>
         prodItemName.includes(pattern)
       );
+
       if (matchesPattern) {
         related.push(prod);
       }
     });
-    return related;
-  }, [generateRelatedPatterns]);
 
-  // Fetch product and related products
+    return related;
+  };
+
   useEffect(() => {
-    let ignore = false;
     async function fetchProduct() {
       setLoading(true);
       try {
@@ -154,87 +179,26 @@ export default function ProductPage() {
         const found = data.products.find(
           (p) => (p.itemCode || p.id) === productId
         );
-        if (!ignore) {
-          if (found) {
-            setProduct(found);
-            setCounts(found.sizes ? Array(found.sizes.length).fill(0) : []);
-            const relatedProducts = findRelatedProducts(data.products, found);
-            setAvailableColors(relatedProducts);
-          } else {
-            setProduct(null);
-          }
+
+        if (found) {
+          setProduct(found);
+          setCounts(found.sizes ? Array(found.sizes.length).fill(0) : []);
+
+          // Find related products for available colors
+          const relatedProducts = findRelatedProducts(data.products, found);
+          setAvailableColors(relatedProducts);
+        } else {
+          setProduct(null);
         }
       } catch (e) {
-        if (!ignore) setProduct(null);
+        console.error("Error fetching product:", e);
+        setProduct(null);
       } finally {
-        if (!ignore) setLoading(false);
+        setLoading(false);
       }
     }
     if (productId) fetchProduct();
-    return () => { ignore = true; };
-  }, [productId, findRelatedProducts]);
-
-  // Memoized derived values
-  const filteredSizes = useMemo(
-    () => (product?.sizes || []).filter(
-      (size) => size.label !== "XS" && size.label !== "6XL"
-    ),
-    [product]
-  );
-  const mainImage = useMemo(() =>
-    product?.image ||
-    (product?.images && product.images[0]) ||
-    "/home-image1.jpg",
-    [product]
-  );
-  const thumbnailImages = useMemo(() =>
-    product?.images && product.images.length > 0
-      ? product.images
-      : [product?.image].filter(Boolean),
-    [product]
-  );
-  const totalUnits = useMemo(() => counts.reduce((a, b) => a + b, 0), [counts]);
-  const totalPrice = useMemo(() =>
-    counts.reduce(
-      (sum, count, idx) =>
-        sum +
-        count * (product?.sizes && product.sizes[idx] && product.sizes[idx].price),
-      0
-    ),
-    [counts, product]
-  );
-
-  // Handlers
-  const handleCount = useCallback((idx, delta) => {
-    setCounts((prev) => {
-      const updated = [...prev];
-      updated[idx] = Math.max(0, updated[idx] + delta);
-      return updated;
-    });
-  }, []);
-  const openLightbox = useCallback((img) => {
-    setSelectedImage(img);
-    setLightboxOpen(true);
-  }, []);
-  const closeLightbox = useCallback(() => {
-    setLightboxOpen(false);
-    setSelectedImage(null);
-  }, []);
-  const handleColorProductClick = useCallback((colorProduct) => {
-    router.push(`/ProductPage/${colorProduct.id || colorProduct.itemCode}`);
-  }, [router]);
-  const handleAddToCart = useCallback(() => {
-    const selectedSizes = {};
-    (product?.sizes || []).forEach((size, idx) => {
-      if (counts[idx] > 0) selectedSizes[size.label] = counts[idx];
-    });
-    if (Object.keys(selectedSizes).length > 0) {
-      addToCart(product, selectedSizes);
-      toast.success("Item added to cart successfully!");
-    } else {
-      toast.error("Please select a size before adding to cart.");
-    }
-  }, [counts, product, addToCart]);
+  }, [productId]);
 
   if (loading || !product) {
     return (
@@ -249,6 +213,67 @@ export default function ProductPage() {
       </div>
     );
   }
+
+  const handleCount = (idx, delta) => {
+    setCounts((prev) => {
+      const updated = [...prev];
+      updated[idx] = Math.max(0, updated[idx] + delta);
+      return updated;
+    });
+  };
+
+  const openLightbox = (img) => {
+    setSelectedImage(img);
+    setLightboxOpen(true);
+  };
+
+  const closeLightbox = () => {
+    setLightboxOpen(false);
+    setSelectedImage(null);
+  };
+
+  const handleColorProductClick = (colorProduct) => {
+    // Navigate to the related product page
+    router.push(`/ProductPage/${colorProduct.id || colorProduct.itemCode}`);
+  };
+
+  const totalUnits = counts.reduce((a, b) => a + b, 0);
+  const totalPrice = counts.reduce(
+    (sum, count, idx) =>
+      sum +
+      count * (product.sizes && product.sizes[idx] && product.sizes[idx].price),
+    0
+  );
+
+  // Use product.image as the main image (same as collections)
+  const mainImage =
+    product.image ||
+    (product.images && product.images[0]) ||
+    "/home-image1.jpg";
+  const thumbnailImages =
+    product.images && product.images.length > 0
+      ? product.images
+      : [product.image].filter(Boolean);
+
+  // Filter out XS and 6XL from sizes before rendering
+  const filteredSizes = (product.sizes || []).filter(
+    (size) => size.label !== "XS" && size.label !== "6XL"
+  );
+
+  const handleAddToCart = () => {
+    // Build selectedSizes: { S: 2, M: 1, ... } for all sizes with count > 0
+    const selectedSizes = {};
+    (product.sizes || []).forEach((size, idx) => {
+      if (counts[idx] > 0) selectedSizes[size.label] = counts[idx];
+    });
+    if (Object.keys(selectedSizes).length > 0) {
+      addToCart(product, selectedSizes);
+      toast.success("Item added to cart successfully!");
+      // Optionally: show a confirmation or redirect to cart
+    } else {
+      toast.error("Please select a size before adding to cart.");
+    }
+  };
 
   return (
     <div className={montserrat.className}>
@@ -572,7 +597,21 @@ export default function ProductPage() {
                 Product Specifications
               </h2>
               {/* STATIC SPECS - do not change */}
-              {staticSpecs.map((spec, i) => (
+              {[
+                {
+                  title: "Composition",
+                  desc: "100% cotton fabric for natural comfort",
+                },
+                {
+                  title: "Fabric Type",
+                  desc: "Single Jersey Ultrafine for a soft and smooth feel",
+                },
+                {
+                  title: "Weight",
+                  desc: "180 GSM for a lightweight and breathable garment",
+                },
+                { title: "Finish", desc: "Biowashed for enhanced softness" },
+              ].map((spec, i) => (
                 <div
                   key={i}
                   className="flex items-center gap-2 sm:gap-3 xl:gap-3"
@@ -617,11 +656,13 @@ export default function ProductPage() {
         category={product.category}
         excludeId={product.id || product.itemCode}
       />
+      {/* QuickEnquiry Section - appears at 5% scroll */}
       {isQuickEnquiryVisible && (
         <div ref={quickEnquiryRef}>
           <QuickEnquiry />
         </div>
       )}
+      {/* Floating Camera Button */}
       <FloatingCameraButton
         isQuickEnquiryVisible={isQuickEnquiryVisible}
         sectionRef={quickEnquiryRef}
