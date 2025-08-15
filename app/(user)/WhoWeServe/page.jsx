@@ -218,9 +218,10 @@ const Whoweserve = () => {
                 />
               </div>
               <div className="h-[22px] sm:h-[30px] w-full text-[#021137] font-['Montserrat'] text-[15px] sm:text-[22px] font-semibold leading-normal tracking-[-0.6px] sm:tracking-[-0.88px]">
-                White Label & Private Label Clients
+                White & Private Label Clients
               </div>
-              <div className="w-full text-[#818181] font-['Open_Sans'] text-[11px] sm:text-[13px] font-normal leading-normal tracking-[-0.44px] sm:tracking-[-0.52px]">
+              {/* Added margin-top for mobile to push text down */}
+              <div className="w-full text-[#818181] font-['Open_Sans'] text-[10px] sm:text-[12px] font-normal leading-normal tracking-[-0.44px] sm:tracking-[-0.52px] mt-4 sm:mt-0">
                 Premium blank shirts delivered without branding — ready for your
                 label, tag, and packaging customization. Ideal for private label
                 & D2C brands.
@@ -310,31 +311,31 @@ const Whoweserve = () => {
         </div>
         {/* Who We Serve - Impact Metrics Section */}
         <div className="w-full flex flex-col items-center py-12 bg-[#F8F9FB]">
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8 w-full max-w-[1300px] px-2 sm:px-4">
+          <div className="grid grid-cols-3 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8 w-full max-w-[1300px] px-2 sm:px-4">
             {/* Metric 1: Shirts Delivered */}
-            <div className="flex flex-col items-center justify-center gap-2 sm:gap-4 w-full max-w-[180px] sm:max-w-[413px] p-4 sm:p-6 rounded-[10px] sm:rounded-[12px] border border-[#9EAFC6] bg-white/60 mx-auto">
-              <span className="text-[32px] sm:text-[40px] lg:text-[48px] font-extrabold text-[#021137] leading-tight">
+            <div className="flex flex-col items-center justify-center gap-1 sm:gap-2 w-full max-w-[180px] sm:max-w-[413px] p-3 sm:p-4 rounded-[10px] sm:rounded-[12px] border border-[#9EAFC6] bg-white/60 mx-auto">
+              <span className="text-[26px] sm:text-[32px] lg:text-[36px] font-extrabold text-[#021137] leading-tight">
                 2.5M+
               </span>
-              <span className="text-[14px] sm:text-[18px] lg:text-[20px] font-medium text-[#021137]">
+              <span className="text-[12px] sm:text-[15px] lg:text-[16px] font-medium text-[#021137]">
                 Shirts Delivered
               </span>
             </div>
             {/* Metric 2: Active States */}
-            <div className="flex flex-col items-center justify-center gap-2 sm:gap-4 w-full max-w-[180px] sm:max-w-[413px] p-4 sm:p-6 rounded-[10px] sm:rounded-[12px] border border-[#9EAFC6] bg-white/60 mx-auto">
-              <span className="text-[32px] sm:text-[40px] lg:text-[48px] font-extrabold text-[#021137] leading-tight">
+            <div className="flex flex-col items-center justify-center gap-1 sm:gap-2 w-full max-w-[180px] sm:max-w-[413px] p-3 sm:p-4 rounded-[10px] sm:rounded-[12px] border border-[#9EAFC6] bg-white/60 mx-auto">
+              <span className="text-[26px] sm:text-[32px] lg:text-[36px] font-extrabold text-[#021137] leading-tight">
                 10+
               </span>
-              <span className="text-[14px] sm:text-[18px] lg:text-[20px] font-medium text-[#021137]">
+              <span className="text-[12px] sm:text-[15px] lg:text-[16px] font-medium text-[#021137]">
                 Active States
               </span>
             </div>
             {/* Metric 3: Trusted Retailers */}
-            <div className="flex flex-col items-center justify-center gap-2 sm:gap-4 w-full max-w-[180px] sm:max-w-[413px] p-4 sm:p-6 rounded-[10px] sm:rounded-[12px] border border-[#9EAFC6] bg-white/60 mx-auto">
-              <span className="text-[32px] sm:text-[40px] lg:text-[48px] font-extrabold text-[#021137] leading-tight">
+            <div className="flex flex-col items-center justify-center gap-1 sm:gap-2 w-full max-w-[180px] sm:max-w-[413px] p-3 sm:p-4 rounded-[10px] sm:rounded-[12px] border border-[#9EAFC6] bg-white/60 mx-auto">
+              <span className="text-[26px] sm:text-[32px] lg:text-[36px] font-extrabold text-[#021137] leading-tight">
                 1,000+
               </span>
-              <span className="text-[14px] sm:text-[18px] lg:text-[20px] font-medium text-[#021137]">
+              <span className="text-[12px] sm:text-[15px] lg:text-[16px] font-medium text-[#021137]">
                 Trusted Retailers
               </span>
             </div>
@@ -366,7 +367,7 @@ const Whoweserve = () => {
           >
             Industry Impact
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 w-full">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 w-full">
             {/* Card 1: Fashion Retail */}
             <div
               style={{
