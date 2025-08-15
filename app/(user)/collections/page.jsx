@@ -3,13 +3,17 @@
 import React, { useState, useEffect, Suspense, lazy, useRef } from "react";
 import SolidHeader from "@/components/shared/SolidHeader";
 import HeroSection from "@/components/user/collections/hero-section";
-import { FiFilter, FiX } from "react-icons/fi";
+import { FiFilter, FiX, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 const Footer = React.lazy(() => import("@/components/shared/Footer"));
-const QuickEnquiry = React.lazy(() => import("@/components/shared/QuickEnquiry"));
-const FloatingCameraButton = React.lazy(() => import("@/components/shared/FloatingCameraButton")); // Add this line
+const QuickEnquiry = React.lazy(() =>
+  import("@/components/shared/QuickEnquiry")
+);
+const FloatingCameraButton = React.lazy(() =>
+  import("@/components/shared/FloatingCameraButton")
+); // Add this line
 
 export default function CollectionsPage() {
   // State for products
@@ -18,6 +22,10 @@ export default function CollectionsPage() {
   const [filterMetadata, setFilterMetadata] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const PRODUCTS_PER_PAGE = 50;
 
   // State for category checkboxes
   const [selectedCategories, setSelectedCategories] = useState([]);
@@ -38,8 +46,10 @@ export default function CollectionsPage() {
   useEffect(() => {
     const timer = setTimeout(() => setIsPageLoaded(true), 100);
     const handleScroll = () => {
-      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-      const documentHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const scrollTop =
+        window.pageYOffset || document.documentElement.scrollTop;
+      const documentHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
       const scrollPercentage = (scrollTop / documentHeight) * 100;
       setIsQuickEnquiryVisible(scrollPercentage > 5);
     };
@@ -57,7 +67,7 @@ export default function CollectionsPage() {
     "Plain Shirts",
     "Striped Shirts",
     "Luxury Shirts",
-    "Casual Shirts", 
+    "Casual Shirts",
   ];
 
   const sleeves = [
@@ -124,24 +134,26 @@ export default function CollectionsPage() {
         if (!product.sizes || !Array.isArray(product.sizes)) {
           return false;
         }
-        
+
         // Check if any of the selected sizes are available in the product
         return selectedSizes.some((selectedSize) => {
           // If sizes is an array of strings, check direct inclusion
-          if (typeof product.sizes[0] === 'string') {
+          if (typeof product.sizes[0] === "string") {
             return product.sizes.includes(selectedSize);
           }
-          
+
           // If sizes is an array of objects (which is the case based on API)
-          if (typeof product.sizes[0] === 'object') {
+          if (typeof product.sizes[0] === "object") {
             return product.sizes.some((sizeObj) => {
               // Check if size matches and has stock > 0
-              return sizeObj.label === selectedSize && 
-                     sizeObj.stock !== undefined && 
-                     sizeObj.stock > 0;
+              return (
+                sizeObj.label === selectedSize &&
+                sizeObj.stock !== undefined &&
+                sizeObj.stock > 0
+              );
             });
           }
-          
+
           return false;
         });
       });
@@ -161,13 +173,40 @@ export default function CollectionsPage() {
     }
 
     setFilteredProducts(filtered);
-  }, [
-    products,
-    selectedCategories,
-    selectedSleeves,
-    selectedSizes,
-    sort,
-  ]);
+    // Reset to page 1 when filters change
+    setCurrentPage(1);
+  }, [products, selectedCategories, selectedSleeves, selectedSizes, sort]);
+
+  // Calculate pagination values
+  const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
+  const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
+  const endIndex = startIndex + PRODUCTS_PER_PAGE;
+  const currentProducts = filteredProducts.slice(startIndex, endIndex);
+
+  // Pagination handlers
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+      // Scroll to top of product grid
+      window.scrollTo({ top: 400, behavior: "smooth" });
+    }
+  };
+
+  const goToPrevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+      // Scroll to top of product grid
+      window.scrollTo({ top: 400, behavior: "smooth" });
+    }
+  };
+
+  const goToPage = (page) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+      // Scroll to top of product grid
+      window.scrollTo({ top: 400, behavior: "smooth" });
+    }
+  };
 
   // Get category count
   const getCategoryCount = (category) => {
@@ -185,21 +224,23 @@ export default function CollectionsPage() {
       if (!product.sizes || !Array.isArray(product.sizes)) {
         return false;
       }
-      
+
       // If sizes is an array of strings, check direct inclusion
-      if (typeof product.sizes[0] === 'string') {
+      if (typeof product.sizes[0] === "string") {
         return product.sizes.includes(size);
       }
-      
+
       // If sizes is an array of objects (which is the case based on API)
-      if (typeof product.sizes[0] === 'object') {
+      if (typeof product.sizes[0] === "object") {
         return product.sizes.some((sizeObj) => {
-          return sizeObj.label === size && 
-                 sizeObj.stock !== undefined && 
-                 sizeObj.stock > 0;
+          return (
+            sizeObj.label === size &&
+            sizeObj.stock !== undefined &&
+            sizeObj.stock > 0
+          );
         });
       }
-      
+
       return false;
     }).length;
   };
@@ -209,6 +250,7 @@ export default function CollectionsPage() {
     setSelectedCategories([]);
     setSelectedSleeves([]);
     setSelectedSizes([]);
+    setCurrentPage(1); // Reset to first page
   };
 
   // Inject styles for animations
@@ -299,6 +341,21 @@ export default function CollectionsPage() {
           to { transform: rotate(360deg); }
         }
         
+        /* Pagination styles */
+        .pagination-button {
+          transition: all 0.2s ease-in-out;
+        }
+        
+        .pagination-button:hover:not(:disabled) {
+          transform: translateY(-1px);
+          box-shadow: 0 4px 8px rgba(34, 60, 124, 0.2);
+        }
+        
+        .pagination-button:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+        
         /* Responsive improvements */
         @media (max-width: 640px) {
           .mobile-product-grid {
@@ -320,13 +377,15 @@ export default function CollectionsPage() {
         <div className="min-h-screen w-full flex justify-center items-center bg-[#F8F8F8]">
           <div className="text-center animate-fadeIn">
             <div className="loader mx-auto mb-4"></div>
-            <p className="mt-4 text-[#021137] font-medium">Loading products...</p>
+            <p className="mt-4 text-[#021137] font-medium">
+              Loading products...
+            </p>
           </div>
         </div>
-        <Suspense fallback={<div style={{height: 80}}></div>}>
+        <Suspense fallback={<div style={{ height: 80 }}></div>}>
           <Footer />
         </Suspense>
-        <Suspense fallback={<div style={{height: 80}}></div>}>
+        <Suspense fallback={<div style={{ height: 80 }}></div>}>
           <QuickEnquiry />
         </Suspense>
         {/* Floating Camera Button */}
@@ -379,10 +438,10 @@ export default function CollectionsPage() {
             </button>
           </div>
         </div>
-        <Suspense fallback={<div style={{height: 80}}></div>}>
+        <Suspense fallback={<div style={{ height: 80 }}></div>}>
           <Footer />
         </Suspense>
-        <Suspense fallback={<div style={{height: 80}}></div>}>
+        <Suspense fallback={<div style={{ height: 80 }}></div>}>
           <QuickEnquiry />
         </Suspense>
         {/* Floating Camera Button */}
@@ -566,7 +625,7 @@ export default function CollectionsPage() {
                     const selected = selectedSizes.includes(size);
                     const count = getSizeCount(size);
                     const isDisabled = count === 0;
-                    
+
                     return (
                       <div key={size} className="relative">
                         <button
@@ -704,6 +763,20 @@ export default function CollectionsPage() {
               </div>
             </div>
 
+            {/* Pagination Info - Top */}
+            {filteredProducts.length > 0 && (
+              <div className="flex items-center justify-between mb-4 px-3 md:px-0">
+                <div className="text-sm text-[#021137]">
+                  Showing {startIndex + 1}-
+                  {Math.min(endIndex, filteredProducts.length)} of{" "}
+                  {filteredProducts.length} products
+                </div>
+                <div className="text-sm text-[#021137]">
+                  Page {currentPage} of {totalPages}
+                </div>
+              </div>
+            )}
+
             {/* Product Grid */}
             {filteredProducts.length === 0 ? (
               <div className="text-center py-20">
@@ -719,14 +792,140 @@ export default function CollectionsPage() {
               </div>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 px-3 md:gap-5 md:px-0 w-full max-w-full mobile-product-grid">
-                {filteredProducts.map((product, idx) => {
-                  let key = typeof product.id === "string" || typeof product.id === "number"
-                    ? product.id
-                    : typeof product.itemCode === "string" || typeof product.itemCode === "number"
-                    ? product.itemCode
-                    : `product-${idx}`;
-                  return <ProductCard key={key} product={product} index={idx} />;
+                {currentProducts.map((product, idx) => {
+                  let key =
+                    typeof product.id === "string" ||
+                    typeof product.id === "number"
+                      ? product.id
+                      : typeof product.itemCode === "string" ||
+                        typeof product.itemCode === "number"
+                      ? product.itemCode
+                      : `product-${startIndex + idx}`;
+                  return (
+                    <ProductCard key={key} product={product} index={idx} />
+                  );
                 })}
+              </div>
+            )}
+
+            {/* Pagination Controls */}
+            {filteredProducts.length > 0 && totalPages > 1 && (
+              <div className="w-full flex justify-center">
+                <div className="flex flex-wrap items-center justify-center mt-12 mb-8 gap-2 md:gap-2">
+                  {/* Previous Button */}
+                  <button
+                    onClick={goToPrevPage}
+                    disabled={currentPage === 1}
+                    className="pagination-button flex items-center justify-center gap-2 px-4 py-2 border border-[#021137] text-[#021137] rounded-lg font-medium hover:bg-[#021137] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-[40px] min-h-[40px]"
+                    style={{ minWidth: 40, minHeight: 40 }}
+                  >
+                    <FiChevronLeft size={16} />
+                    <span className="hidden sm:inline">Previous</span>
+                  </button>
+
+                  {/* Page Numbers */}
+                  <div className="flex flex-wrap items-center gap-1">
+                    {/* First page */}
+                    {currentPage > 3 && (
+                      <>
+                        <button
+                          onClick={() => goToPage(1)}
+                          className="pagination-button w-10 h-10 border border-[#021137] text-[#021137] rounded-lg font-medium hover:bg-[#021137] hover:text-white transition-colors"
+                        >
+                          1
+                        </button>
+                        {currentPage > 4 && (
+                          <span className="px-2 text-[#021137] flex items-center justify-center h-10">...</span>
+                        )}
+                      </>
+                    )}
+
+                    {/* Current page and surrounding pages */}
+                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                      let page;
+                      if (totalPages <= 5) {
+                        page = i + 1;
+                      } else if (currentPage <= 3) {
+                        page = i + 1;
+                      } else if (currentPage >= totalPages - 2) {
+                        page = totalPages - 4 + i;
+                      } else {
+                        page = currentPage - 2 + i;
+                      }
+
+                      if (page < 1 || page > totalPages) return null;
+
+                      return (
+                        <button
+                          key={page}
+                          onClick={() => goToPage(page)}
+                          className={`pagination-button w-10 h-10 border rounded-lg font-medium transition-colors ${
+                            currentPage === page
+                              ? "bg-[#021137] text-white border-[#021137]"
+                              : "border-[#021137] text-[#021137] hover:bg-[#021137] hover:text-white"
+                          }`}
+                          style={{ minWidth: 40, minHeight: 40 }}
+                        >
+                          {page}
+                        </button>
+                      );
+                    })}
+
+                    {/* Last page */}
+                    {currentPage < totalPages - 2 && (
+                      <>
+                        {currentPage < totalPages - 3 && (
+                          <span className="px-2 text-[#021137] flex items-center justify-center h-10">...</span>
+                        )}
+                        <button
+                          onClick={() => goToPage(totalPages)}
+                          className="pagination-button w-10 h-10 border border-[#021137] text-[#021137] rounded-lg font-medium hover:bg-[#021137] hover:text-white transition-colors"
+                          style={{ minWidth: 40, minHeight: 40 }}
+                        >
+                          {totalPages}
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Next Button */}
+                  <button
+                    onClick={goToNextPage}
+                    disabled={currentPage === totalPages}
+                    className="pagination-button flex items-center justify-center gap-2 px-4 py-2 border border-[#021137] text-[#021137] rounded-lg font-medium hover:bg-[#021137] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-[40px] min-h-[40px]"
+                    style={{ minWidth: 40, minHeight: 40 }}
+                  >
+                    <span className="hidden sm:inline">Next</span>
+                    <FiChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Mobile Pagination - Simplified */}
+            {filteredProducts.length > 0 && totalPages > 1 && (
+              <div className="flex md:hidden items-center justify-center mt-8 mb-4 gap-4">
+                <button
+                  onClick={goToPrevPage}
+                  disabled={currentPage === 1}
+                  className="pagination-button flex items-center gap-1 px-3 py-2 bg-[#021137] text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <FiChevronLeft size={16} />
+                  Previous
+                </button>
+
+                <span className="text-[#021137] font-medium">
+                  {currentPage} / {totalPages}
+                </span>
+
+                <button
+                  onClick={goToNextPage}
+                  disabled={currentPage === totalPages}
+                  className="pagination-button flex items-center gap-1 px-3 py-2 bg-[#021137] text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Next
+                  <FiChevronRight size={16} />
+                </button>
               </div>
             )}
           </main>
@@ -750,7 +949,7 @@ export default function CollectionsPage() {
         />
       </Suspense>
 
-      <Suspense fallback={<div style={{height: 80}}></div>}>
+      <Suspense fallback={<div style={{ height: 80 }}></div>}>
         <Footer />
       </Suspense>
     </div>
@@ -765,26 +964,36 @@ function ProductCard({ product, index }) {
     <Link href={`/ProductPage/${product.itemCode || product.id}`} tabIndex={0}>
       <div
         className="product-card flex flex-col rounded-[12px] border border-[#9EAFC6] bg-white overflow-hidden w-full max-w-[180px] mx-auto min-w-0 md:rounded-[16px] md:max-w-[250px] md:mx-auto animate-fadeIn cursor-pointer"
-        onClick={() => router.push(`/ProductPage/${product.itemCode || product.id}`)}
+        onClick={() =>
+          router.push(`/ProductPage/${product.itemCode || product.id}`)
+        }
         role="button"
         tabIndex={0}
-        onKeyDown={e => { if (e.key === 'Enter') router.push(`/ProductPage/${product.itemCode || product.id}`); }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter")
+            router.push(`/ProductPage/${product.itemCode || product.id}`);
+        }}
       >
         {/* Product Image */}
-        <div className="w-full relative rounded-t-[12px] h-[160px] md:rounded-t-[16px] md:h-[270px] border-b-0 md:border md:border-[#9EAFC6] bg-gray-200 flex items-center justify-center" style={{ aspectRatio: '1/1' }}>
+        <div
+          className="w-full relative rounded-t-[12px] h-[160px] md:rounded-t-[16px] md:h-[270px] border-b-0 md:border md:border-[#9EAFC6] bg-gray-200 flex items-center justify-center"
+          style={{ aspectRatio: "1/1" }}
+        >
           {!imgError ? (
             <Image
               src={`/api/images/${product.itemCode || product.id}`}
               alt={product.title}
               fill
               className="w-full h-full object-cover rounded-t-[12px] md:rounded-t-[16px]"
-              style={{objectFit: 'contain', objectPosition: 'center'}}
+              style={{ objectFit: "contain", objectPosition: "center" }}
               onError={() => setImgError(true)}
               sizes="(max-width: 768px) 100vw, 250px"
-              priority={index < 3}
+              priority={index < 6} // Prioritize first 6 images instead of 3
             />
           ) : (
-            <span className="text-[#818181] text-xs md:text-base font-semibold">Image Unavailable</span>
+            <span className="text-[#818181] text-xs md:text-base font-semibold">
+              Image Unavailable
+            </span>
           )}
         </div>
         {/* Caption */}
@@ -887,7 +1096,7 @@ function MobileFilters({
             const selected = selectedSizes.includes(size);
             const count = getSizeCount(size);
             const isDisabled = count === 0;
-            
+
             return (
               <button
                 key={size}
@@ -950,10 +1159,7 @@ function MobileFilters({
       <div className="mb-6">
         <div className="mb-3 text-base font-semibold text-[#021137]">Sort</div>
         <div className="flex flex-col gap-2">
-          {[
-            "Price: Low to High",
-            "Price: High to Low",
-          ].map((option) => (
+          {["Price: Low to High", "Price: High to Low"].map((option) => (
             <label
               key={option}
               className="flex items-center gap-2 text-[#021137] text-sm cursor-pointer"
