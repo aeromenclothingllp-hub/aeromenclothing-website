@@ -690,7 +690,7 @@ export default function ScanPage() {
 
               {/* Enhanced scanner status */}
               <div className="mt-3 text-center">
-                {scanning && scanStatus && (
+                {scanning && scanStatus === "Scanning for barcodes..." && (
                   <p className="text-blue-600 font-semibold text-sm flex items-center justify-center gap-2">
                     <span className="animate-spin w-3 h-3 border-2 border-blue-600 border-t-transparent rounded-full"></span>
                     {scanStatus}
@@ -699,21 +699,16 @@ export default function ScanPage() {
 
                 {lastScannedCode && (
                   <p
-                    className={`font-semibold text-sm mt-1 ${
-                      lastScannedCode.includes("already") ||
-                      lastScannedCode.includes("not found")
-                        ? "text-red-600"
-                        : "text-green-600"
-                    }`}
+                    className={`font-semibold text-sm mt-1 text-green-600`}
                   >
-                    {lastScannedCode.includes("already") ||
-                    lastScannedCode.includes("not found")
-                      ? "❌ " + lastScannedCode
+                    {lastScannedCode.includes("already")
+                      ? "✅ " + lastScannedCode
+                      : lastScannedCode.includes("not found")
+                      ? null
                       : "✅ Added: " + lastScannedCode}
                   </p>
                 )}
               </div>
-
               {/* Close camera button */}
               <button
                 onClick={handleCloseCamera}

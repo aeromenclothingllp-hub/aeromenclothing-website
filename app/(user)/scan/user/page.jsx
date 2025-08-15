@@ -13,7 +13,7 @@ import Quagga from "quagga";
 const isValidBarcode = (code, format) => {
   const cleanCode = code.trim().replace(/[^0-9]/g, "");
 
-  // Basic length check (12-15 digits) - same as bulk scan
+  // Basic length check (12-15 digits)
   if (!cleanCode || cleanCode.length < 12 || cleanCode.length > 15) {
     console.log(`Invalid length: ${cleanCode.length} digits`);
     return false;
@@ -25,7 +25,7 @@ const isValidBarcode = (code, format) => {
     return false;
   }
 
-  // Reject only obvious test patterns (simplified list)
+  // Reject only obvious test patterns
   const invalidPatterns = [
     "000000000000",
     "0000000000000",
@@ -60,16 +60,11 @@ export default function UserScanPage() {
 
   const router = useRouter();
 
-  // Enhanced product fetching with better error handling and logging
+  // Enhanced product fetching (same as bulk scan page)
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         console.log("🔄 Fetching products for user scanning...");
-        console.log("Current URL:", window.location.href);
-        console.log(
-          "API URL will be:",
-          `${window.location.origin}/api/products`
-        );
 
         const res = await fetch("/api/products", {
           method: "GET",
@@ -80,22 +75,19 @@ export default function UserScanPage() {
         });
 
         console.log("API Response status:", res.status);
-        console.log("API Response ok:", res.ok);
 
         if (!res.ok) {
           throw new Error(`API responded with status: ${res.status}`);
         }
 
         const data = await res.json();
-        console.log("API Response data keys:", Object.keys(data));
-        console.log("Products array length:", data.products?.length || 0);
-
         const products = data.products || [];
-        const productMap = new Map();
 
+        // Create fast lookup map (same as bulk scan)
+        const productMap = new Map();
         let mappedCount = 0;
+
         products.forEach((product, index) => {
-          // More comprehensive product mapping
           const itemCode = product.itemCode || product.id || product._id;
           if (itemCode) {
             productMap.set(itemCode.toString(), product);
@@ -108,8 +100,6 @@ export default function UserScanPage() {
                 itemCode: itemCode,
                 title: product.title,
                 website: product.website,
-                id: product.id,
-                _id: product._id,
               });
             }
           }
@@ -119,17 +109,10 @@ export default function UserScanPage() {
         setProductsLoaded(true);
         console.log(`✅ Successfully loaded ${products.length} products`);
         console.log(`✅ Mapped ${mappedCount} products with valid item codes`);
-        console.log(
-          "Sample mapped keys:",
-          Array.from(productMap.keys()).slice(0, 5)
-        );
       } catch (error) {
         console.error("❌ Error fetching products:", error);
-        console.error("Error details:", error.message);
         setProductsMap(new Map());
         setProductsLoaded(false);
-
-        // Show user-friendly error
         setScanStatus("⚠️ Error loading product database");
         setTimeout(() => {
           setScanStatus("Please refresh the page and try again");
@@ -139,7 +122,7 @@ export default function UserScanPage() {
     fetchProducts();
   }, []);
 
-  // Enhanced product validation with better logging
+  // Direct product validation (same as bulk scan page)
   const validateProductInDB = (itemCode) => {
     console.log("🔍 PRODUCT VALIDATION DEBUG:");
     console.log("Searching for itemCode:", itemCode);
@@ -162,23 +145,17 @@ export default function UserScanPage() {
           title: product.title,
           website: product.website,
           itemCode: product.itemCode,
-          id: product.id,
         });
         return { found: true, product };
       }
     }
 
-    // Debug: Show some sample keys from the map
-    const sampleKeys = Array.from(productsMap.keys()).slice(0, 10);
-    console.log("Sample product keys in map:", sampleKeys);
     console.log(`❌ Product not found for any variation of: ${itemCode}`);
-
     return { found: false, product: null };
   };
 
-  // Simplified scanner initialization (same settings as bulk scan page)
+  // Simplified scanner initialization (same as bulk scan page)
   const initializeScanner = () => {
-    // Check if products are loaded before initializing
     if (!productsLoaded) {
       console.log("⏳ Products not loaded yet, waiting...");
       setScanStatus("Loading product database...");
@@ -208,14 +185,14 @@ export default function UserScanPage() {
             constraints: {
               width: { min: 640, ideal: 1280, max: 1920 },
               height: { min: 480, ideal: 720, max: 1080 },
-              facingMode: "environment", // Use back camera
+              facingMode: "environment",
               aspectRatio: { ideal: 1.777778 }, // 16:9 aspect ratio
             },
             singleChannel: false, // Use color processing for better accuracy
           },
           locator: {
             patchSize: "large", // Same as bulk scan
-            halfSample: true, // Enable half sampling for faster processing
+            halfSample: true, // Enable for faster processing
           },
           numOfWorkers: navigator.hardwareConcurrency || 4, // Use available CPU cores
           frequency: 20, // Same as bulk scan - increased for faster scanning
@@ -254,24 +231,18 @@ export default function UserScanPage() {
         }
       );
 
-      // Enhanced detection logic with better logging
+      // Simplified detection logic (same as bulk scan page)
       Quagga.onDetected((result) => {
         const code = result.codeResult.code;
         const format = result.codeResult.format;
 
         console.log("=== USER SCAN DEBUG ===");
         console.log("Code detected:", code, "Format:", format);
-        console.log("Code type:", typeof code);
-        console.log("Products loaded:", productsLoaded);
         console.log("Products map size:", productsMap.size);
-        console.log("Direct map check:", productsMap.has(code));
-
-        // Show first few keys for comparison
-        const sampleKeys = Array.from(productsMap.keys()).slice(0, 5);
-        console.log("Sample product keys:", sampleKeys);
+        console.log("Product exists:", productsMap.has(code));
         console.log("=======================");
 
-        // Prevent duplicate scans of the same code within 2 seconds
+        // Simple duplicate prevention (same as bulk scan page)
         const currentTime = Date.now();
         if (
           lastDetectedCode === code &&
@@ -304,9 +275,9 @@ export default function UserScanPage() {
         setScannedCode(code);
         setLastDetectedCode(code);
         setLastDetectionTime(currentTime);
+        setScanStatus("Validating product...");
 
-        // Enhanced product validation with more logging
-        console.log("🔍 Starting product validation for:", code);
+        // Direct product validation (synchronous like bulk scan)
         const productValidation = validateProductInDB(code);
 
         if (!productValidation.found) {
@@ -320,7 +291,7 @@ export default function UserScanPage() {
           return;
         }
 
-        // Product found - show success and redirect after delay
+        // Product found - show success and redirect immediately
         console.log(
           `✅ Valid product found: ${
             productValidation.product.title || productValidation.product.website
@@ -337,12 +308,12 @@ export default function UserScanPage() {
           console.warn("Quagga stop error:", e);
         }
 
-        // Redirect after showing success message
+        // Immediate redirect (reduced from 1500ms to 500ms for faster response)
         setTimeout(() => {
           setScanStatus("");
           setLastScannedCode("");
           router.push(`/ProductPage/${code}`);
-        }, 1500); // Reduced delay from 2000ms to 1500ms
+        }, 500);
       });
 
       // Visual feedback for processing (same as bulk scan page)
@@ -388,17 +359,9 @@ export default function UserScanPage() {
     }
   };
 
-  // Enhanced camera opening with product loading check
+  // Enhanced camera opening - always allow camera to open
   const handleOpenCamera = async () => {
     try {
-      // Check if products are loaded first
-      if (!productsLoaded || productsMap.size === 0) {
-        alert(
-          "Product database is still loading. Please wait a moment and try again."
-        );
-        return;
-      }
-
       setCameraOpen(true);
       setScannedCode("");
       setLastDetectedCode("");
@@ -442,6 +405,16 @@ export default function UserScanPage() {
     }
   };
 
+  // Reset duplicate detection timer (same as bulk scan)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setLastDetectedCode("");
+      setLastDetectionTime(0);
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [lastDetectedCode]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -464,42 +437,17 @@ export default function UserScanPage() {
             Scan Product Barcode
           </h1>
 
-          {/* Product loading status */}
-          {!productsLoaded && (
-            <div className="w-full p-4 mb-4 bg-blue-100 border border-blue-300 rounded-lg">
-              <div className="flex items-center gap-2 text-blue-800">
-                <div className="animate-spin w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>
-                <span>Loading product database...</span>
-              </div>
-            </div>
-          )}
-
-          {productsLoaded && (
-            <div className="w-full p-2 mb-4 bg-green-100 border border-green-300 rounded-lg text-center">
-              <span className="text-green-800 text-sm">
-                ✅ {productsMap.size} products loaded and ready
-              </span>
-            </div>
-          )}
-
           {!cameraOpen ? (
             <div className="flex flex-col items-center">
               <button
                 onClick={handleOpenCamera}
-                disabled={!productsLoaded}
-                className={`rounded-full p-6 mb-4 shadow-lg transition-colors transform hover:scale-105 ${
-                  productsLoaded
-                    ? "bg-[#021137] hover:bg-[#021137]/80 text-white"
-                    : "bg-gray-400 text-gray-600 cursor-not-allowed"
-                }`}
+                className="bg-[#021137] hover:bg-[#021137]/80 text-white rounded-full p-6 mb-4 shadow-lg transition-colors transform hover:scale-105"
                 aria-label="Open Camera"
               >
                 <FaCamera className="w-10 h-10" />
               </button>
               <p className="text-[#021137] text-center">
-                {productsLoaded
-                  ? "Tap to open camera and scan product barcode"
-                  : "Please wait for products to load..."}
+                Tap to open camera and scan product barcode
               </p>
               <div className="mt-4 text-xs text-gray-600 text-center">
                 <p>• Hold your device steady</p>
@@ -536,7 +484,7 @@ export default function UserScanPage() {
 
               {/* Enhanced status indicators */}
               <div className="mt-4 text-center">
-                {scanning && !scannedCode && scanStatus && (
+                {scanning && scanStatus === "Scanning for barcodes..." && (
                   <div className="text-[#021137] font-semibold">
                     <div className="flex items-center justify-center gap-2">
                       <div className="animate-spin w-5 h-5 border-2 border-[#021137] border-t-transparent rounded-full"></div>
@@ -545,13 +493,15 @@ export default function UserScanPage() {
                   </div>
                 )}
 
-                {scanStatus && (scannedCode || lastScannedCode) && (
+                {scanStatus && scanStatus !== "Scanning for barcodes..." && (
                   <div className="text-[#021137] font-semibold">
                     <p
                       className={
                         scanStatus.startsWith("✅")
                           ? "text-green-600 text-lg"
-                          : "text-red-600 text-lg"
+                          : scanStatus.startsWith("❌")
+                          ? "text-red-600 text-lg"
+                          : "text-blue-600 text-lg"
                       }
                     >
                       {scanStatus}
@@ -579,7 +529,8 @@ export default function UserScanPage() {
 
           <div className="mt-6 text-center">
             <p className="text-[#021137] text-sm mb-2">
-              Point your camera at the product barcode
+              Point your camera at the product barcode for instant product
+              details
             </p>
           </div>
         </div>
