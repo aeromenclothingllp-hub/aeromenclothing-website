@@ -1,6 +1,14 @@
 "use client";
 
-import React, { useState, useEffect, Suspense, lazy, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  Suspense,
+  lazy,
+  useRef,
+  useMemo,
+  useCallback,
+} from "react";
 import SolidHeader from "@/components/shared/SolidHeader";
 import HeroSection from "@/components/user/collections/hero-section";
 import { FiFilter, FiX, FiChevronLeft, FiChevronRight } from "react-icons/fi";
@@ -14,6 +22,16 @@ const QuickEnquiry = React.lazy(() =>
 const FloatingCameraButton = React.lazy(() =>
   import("@/components/shared/FloatingCameraButton")
 ); // Add this line
+
+// Debounce utility
+function useDebouncedValue(value, delay = 200) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const handler = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+  return debounced;
+}
 
 export default function CollectionsPage() {
   // State for products
@@ -109,26 +127,32 @@ export default function CollectionsPage() {
     }
   };
 
+  // Debounced filter state
+  const debouncedCategories = useDebouncedValue(selectedCategories, 150);
+  const debouncedSleeves = useDebouncedValue(selectedSleeves, 150);
+  const debouncedSizes = useDebouncedValue(selectedSizes, 150);
+  const debouncedSort = useDebouncedValue(sort, 100);
+
   // Filter products based on selected filters
   useEffect(() => {
     let filtered = [...products];
 
     // Filter by categories
-    if (selectedCategories.length > 0) {
+    if (debouncedCategories.length > 0) {
       filtered = filtered.filter((product) =>
-        selectedCategories.includes(product.category)
+        debouncedCategories.includes(product.category)
       );
     }
 
     // Filter by sleeves
-    if (selectedSleeves.length > 0) {
+    if (debouncedSleeves.length > 0) {
       filtered = filtered.filter((product) =>
-        selectedSleeves.includes(product.sleeve)
+        debouncedSleeves.includes(product.sleeve)
       );
     }
 
     // Filter by sizes - only show products that have the selected sizes in stock
-    if (selectedSizes.length > 0) {
+    if (debouncedSizes.length > 0) {
       filtered = filtered.filter((product) => {
         // Check if product has sizes array and if any selected size is available
         if (!product.sizes || !Array.isArray(product.sizes)) {
@@ -136,7 +160,7 @@ export default function CollectionsPage() {
         }
 
         // Check if any of the selected sizes are available in the product
-        return selectedSizes.some((selectedSize) => {
+        return debouncedSizes.some((selectedSize) => {
           // If sizes is an array of strings, check direct inclusion
           if (typeof product.sizes[0] === "string") {
             return product.sizes.includes(selectedSize);
@@ -144,14 +168,12 @@ export default function CollectionsPage() {
 
           // If sizes is an array of objects (which is the case based on API)
           if (typeof product.sizes[0] === "object") {
-            return product.sizes.some((sizeObj) => {
-              // Check if size matches and has stock > 0
-              return (
+            return product.sizes.some(
+              (sizeObj) =>
                 sizeObj.label === selectedSize &&
                 sizeObj.stock !== undefined &&
                 sizeObj.stock > 0
-              );
-            });
+            );
           }
 
           return false;
@@ -160,7 +182,7 @@ export default function CollectionsPage() {
     }
 
     // Sort products
-    switch (sort) {
+    switch (debouncedSort) {
       case "Price: Low to High":
         filtered.sort((a, b) => a.price - b.price);
         break;
@@ -175,13 +197,16 @@ export default function CollectionsPage() {
     setFilteredProducts(filtered);
     // Reset to page 1 when filters change
     setCurrentPage(1);
-  }, [products, selectedCategories, selectedSleeves, selectedSizes, sort]);
+  }, [products, debouncedCategories, debouncedSleeves, debouncedSizes, debouncedSort]);
 
   // Calculate pagination values
   const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
   const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
   const endIndex = startIndex + PRODUCTS_PER_PAGE;
-  const currentProducts = filteredProducts.slice(startIndex, endIndex);
+  const currentProducts = useMemo(
+    () => filteredProducts.slice(startIndex, endIndex),
+    [filteredProducts, startIndex, endIndex]
+  );
 
   // Pagination handlers
   const goToNextPage = () => {
@@ -208,42 +233,49 @@ export default function CollectionsPage() {
     }
   };
 
-  // Get category count
-  const getCategoryCount = (category) => {
-    return products.filter((product) => product.category === category).length;
-  };
+  // Memoize counts for categories, sleeves, and sizes
+  const categoryCounts = useMemo(() => {
+    const counts = {};
+    for (const cat of categories) {
+      counts[cat] = products.filter((product) => product.category === cat).length;
+    }
+    return counts;
+  }, [products, categories]);
 
-  // Get sleeve count
-  const getSleeveCount = (sleeve) => {
-    return products.filter((product) => product.sleeve === sleeve).length;
-  };
+  const sleeveCounts = useMemo(() => {
+    const counts = {};
+    for (const sleeve of sleeves) {
+      counts[sleeve] = products.filter((product) => product.sleeve === sleeve).length;
+    }
+    return counts;
+  }, [products, sleeves]);
 
-  // Get size count - count products that have this size available in stock
-  const getSizeCount = (size) => {
-    return products.filter((product) => {
-      if (!product.sizes || !Array.isArray(product.sizes)) {
-        return false;
-      }
-
-      // If sizes is an array of strings, check direct inclusion
-      if (typeof product.sizes[0] === "string") {
-        return product.sizes.includes(size);
-      }
-
-      // If sizes is an array of objects (which is the case based on API)
-      if (typeof product.sizes[0] === "object") {
-        return product.sizes.some((sizeObj) => {
-          return (
-            sizeObj.label === size &&
-            sizeObj.stock !== undefined &&
-            sizeObj.stock > 0
+  const sizeCounts = useMemo(() => {
+    const counts = {};
+    for (const size of sizes) {
+      counts[size] = products.filter((product) => {
+        if (!product.sizes || !Array.isArray(product.sizes)) return false;
+        if (typeof product.sizes[0] === "string") {
+          return product.sizes.includes(size);
+        }
+        if (typeof product.sizes[0] === "object") {
+          return product.sizes.some(
+            (sizeObj) =>
+              sizeObj.label === size &&
+              sizeObj.stock !== undefined &&
+              sizeObj.stock > 0
           );
-        });
-      }
+        }
+        return false;
+      }).length;
+    }
+    return counts;
+  }, [products, sizes]);
 
-      return false;
-    }).length;
-  };
+  // Simple getter functions
+  const getCategoryCount = (cat) => categoryCounts[cat] || 0;
+  const getSleeveCount = (sleeve) => sleeveCounts[sleeve] || 0;
+  const getSizeCount = (size) => sizeCounts[size] || 0;
 
   // Clear all filters
   const clearAllFilters = () => {
@@ -956,8 +988,8 @@ export default function CollectionsPage() {
   );
 }
 
-// Product Card Component
-function ProductCard({ product, index }) {
+// Memoize ProductCard and FilterTag
+const ProductCard = React.memo(function ProductCard({ product, index }) {
   const [imgError, setImgError] = React.useState(false);
   const router = useRouter();
   return (
@@ -988,7 +1020,8 @@ function ProductCard({ product, index }) {
               style={{ objectFit: "contain", objectPosition: "center" }}
               onError={() => setImgError(true)}
               sizes="(max-width: 768px) 100vw, 250px"
-              priority={index < 6} // Prioritize first 6 images instead of 3
+              priority={index < 6}
+              loading={index < 6 ? "eager" : "lazy"} // lazy load non-priority images
             />
           ) : (
             <span className="text-[#818181] text-xs md:text-base font-semibold">
@@ -1021,10 +1054,9 @@ function ProductCard({ product, index }) {
       </div>
     </Link>
   );
-}
+});
 
-// Filter Tag Component
-function FilterTag({ label, onRemove }) {
+const FilterTag = React.memo(function FilterTag({ label, onRemove }) {
   return (
     <span className="filter-tag px-3 py-1 bg-[#E6E6E6] rounded-full text-sm flex items-center gap-2 cursor-pointer">
       {label}
@@ -1036,7 +1068,7 @@ function FilterTag({ label, onRemove }) {
       </span>
     </span>
   );
-}
+});
 
 // Mobile Filters Component
 function MobileFilters({
