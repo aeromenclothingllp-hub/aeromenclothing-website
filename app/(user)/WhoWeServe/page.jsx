@@ -11,6 +11,7 @@ import { FaGlobe, FaGraduationCap, FaPlane } from "react-icons/fa";
 import { IoIosHammer } from "react-icons/io";
 import Image from "next/image";
 import FAQSection from "@/components/user/whoweserve/FAQSection";
+import Head from "next/head";
 
 const Whoweserve = () => {
   // --- FAQ Auto-scroll logic ---
@@ -103,6 +104,16 @@ const Whoweserve = () => {
 
   return (
     <div>
+      {/* --- SEO Meta Tags --- */}
+      <Head>
+        <title>
+          Who We Serve | Aeromen – B2B Shirt Manufacturer for Retail, Corporate & Export
+        </title>
+        <meta
+          name="description"
+          content="Discover how Aeromen supports retailers, exporters, corporates, and uniform buyers with premium shirts, private label manufacturing, and fast nationwide delivery."
+        />
+      </Head>
       <SolidHeader />
       <div className="min-h-screen bg-[#F2F4F8] flex flex-col justify-between">
         <div className="flex flex-col lg:flex-row justify-between max-w-[1447px] mx-auto pt-8 lg:pt-16 pb-8 w-full px-4 lg:px-0">
@@ -115,11 +126,7 @@ const Whoweserve = () => {
               className="font-extrabold text-[24px] sm:text-[40px] lg:text-[48px] leading-[28px] sm:leading-[48px] lg:leading-[56px] tracking-[-0.96px] sm:tracking-[-1.6px] lg:tracking-[-1.92px] font-['Montserrat'] text-[#021137] mb-3 sm:mb-4 text-center lg:text-left"
               style={{ minHeight: "auto", height: "auto" }}
             >
-              From High Streets to
-              <br />
-              Hypermarkets — We
-              <br />
-              Deliver with Consistency
+              Who We Serve – Aeromen’s B2B Shirt Solutions
             </h1>
             <p
               className="font-['Open_Sans'] text-[14px] sm:text-[18px] lg:text-[20px] font-medium text-[#021137] mb-4 sm:mb-6 tracking-[-0.56px] sm:tracking-[-0.72px] lg:tracking-[-0.8px] text-center lg:text-left"
@@ -138,14 +145,14 @@ const Whoweserve = () => {
             <div className="grid grid-cols-2 sm:flex sm:flex-row gap-3 lg:gap-4 lg:ml-26.5">
               <Image
                 src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80"
-                alt="Fashion Store Unsplash"
+                alt="Premium checked shirts for retail chains"
                 width={303}
                 height={261}
                 className="rounded-[12px] object-cover w-full sm:w-[150px] lg:w-[303px] h-[150px] sm:h-[220px] lg:h-[261px]"
               />
               <Image
                 src="https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=800&q=80"
-                alt="Business Meeting Unsplash"
+                alt="Private label shirt manufacturing in India"
                 width={383}
                 height={261}
                 className="rounded-[12px] object-cover w-full sm:w-[200px] lg:w-[383px] h-[150px] sm:h-[220px] lg:h-[261px]"
@@ -155,14 +162,14 @@ const Whoweserve = () => {
             <div className="grid grid-cols-2 sm:flex sm:flex-row gap-3 lg:gap-4">
               <Image
                 src="https://images.unsplash.com/photo-1465101046530-73398c7f28ca?auto=format&fit=crop&w=800&q=80"
-                alt="Textile Factory Unsplash"
+                alt="Export quality shirts ready for shipment"
                 width={303}
                 height={261}
                 className="rounded-[12px] object-cover w-full sm:w-[150px] lg:w-[303px] h-[150px] sm:h-[220px] lg:h-[261px]"
               />
               <Image
                 src="https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=800&q=80"
-                alt="Shirts Unsplash"
+                alt="Corporate uniform shirts for hotels and offices"
                 width={491}
                 height={261}
                 className="rounded-[12px] object-cover w-full sm:w-[250px] lg:w-[491px] h-[150px] sm:h-[220px] lg:h-[261px]"
@@ -188,7 +195,7 @@ const Whoweserve = () => {
                 />
               </div>
               <div className="h-[22px] sm:h-[30px] w-full text-[#021137] font-['Montserrat'] text-[15px] sm:text-[22px] font-semibold leading-normal tracking-[-0.6px] sm:tracking-[-0.88px]">
-                Retail Chains
+                Retail Chains & Stores
               </div>
               <div className="w-full text-[#818181] font-['Open_Sans'] text-[11px] sm:text-[13px] font-normal leading-normal tracking-[-0.44px] sm:tracking-[-0.52px]">
                 Reliable shirt supply for fashion retail chains and MBOs across
@@ -211,7 +218,7 @@ const Whoweserve = () => {
                 />
               </div>
               <div className="h-[22px] sm:h-[30px] w-full text-[#021137] font-['Montserrat'] text-[15px] sm:text-[22px] font-semibold leading-normal tracking-[-0.6px] sm:tracking-[-0.88px]">
-                White Label Options
+                White Label & Private Label Clients
               </div>
               <div className="w-full text-[#818181] font-['Open_Sans'] text-[11px] sm:text-[13px] font-normal leading-normal tracking-[-0.44px] sm:tracking-[-0.52px]">
                 Premium blank shirts delivered without branding — ready for your
@@ -301,365 +308,39 @@ const Whoweserve = () => {
             </div>
           </div>
         </div>
+        {/* Who We Serve - Impact Metrics Section */}
+        <div className="w-full flex flex-col items-center py-12 bg-[#F8F9FB]">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8 w-full max-w-[1300px] px-2 sm:px-4">
+            {/* Metric 1: Shirts Delivered */}
+            <div className="flex flex-col items-center justify-center gap-2 sm:gap-4 w-full max-w-[180px] sm:max-w-[413px] p-4 sm:p-6 rounded-[10px] sm:rounded-[12px] border border-[#9EAFC6] bg-white/60 mx-auto">
+              <span className="text-[32px] sm:text-[40px] lg:text-[48px] font-extrabold text-[#021137] leading-tight">
+                2.5M+
+              </span>
+              <span className="text-[14px] sm:text-[18px] lg:text-[20px] font-medium text-[#021137]">
+                Shirts Delivered
+              </span>
+            </div>
+            {/* Metric 2: Active States */}
+            <div className="flex flex-col items-center justify-center gap-2 sm:gap-4 w-full max-w-[180px] sm:max-w-[413px] p-4 sm:p-6 rounded-[10px] sm:rounded-[12px] border border-[#9EAFC6] bg-white/60 mx-auto">
+              <span className="text-[32px] sm:text-[40px] lg:text-[48px] font-extrabold text-[#021137] leading-tight">
+                10+
+              </span>
+              <span className="text-[14px] sm:text-[18px] lg:text-[20px] font-medium text-[#021137]">
+                Active States
+              </span>
+            </div>
+            {/* Metric 3: Trusted Retailers */}
+            <div className="flex flex-col items-center justify-center gap-2 sm:gap-4 w-full max-w-[180px] sm:max-w-[413px] p-4 sm:p-6 rounded-[10px] sm:rounded-[12px] border border-[#9EAFC6] bg-white/60 mx-auto">
+              <span className="text-[32px] sm:text-[40px] lg:text-[48px] font-extrabold text-[#021137] leading-tight">
+                1,000+
+              </span>
+              <span className="text-[14px] sm:text-[18px] lg:text-[20px] font-medium text-[#021137]">
+                Trusted Retailers
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
-      <section
-        style={{
-          width: "100%",
-          height: "auto",
-          background: "#EAEEF3",
-        }}
-        className="rounded-none"
-      >
-        <div className="flex flex-row items-center justify-between w-full max-w-[1447px] h-full px-2 sm:px-8 py-3 sm:py-4 lg:py-8 gap-1 sm:gap-6 lg:gap-0 lg:flex-row lg:w-[1447px] lg:px-8 lg:pt-6">
-          <div className="flex flex-col items-center flex-1 max-w-xs w-full min-w-[100px]">
-            <span className="text-[15px] sm:text-xl md:text-3xl font-bold text-[#021137]">
-              2.5M+
-            </span>
-            <span className="mt-0.5 text-[11px] sm:text-sm md:text-base font-medium text-[#021137] whitespace-nowrap">
-              <span className="block sm:hidden">shirts</span>
-              <span className="hidden sm:block">Shirts Delivered</span>
-            </span>
-          </div>
-          <div className="flex flex-col items-center flex-1 max-w-xs w-full min-w-[100px]">
-            <span className="text-[15px] sm:text-2xl md:text-3xl font-bold text-[#021137]">
-              10+
-            </span>
-            <span className="mt-0.5 text-[11px] sm:text-sm md:text-base font-medium text-[#021137] whitespace-nowrap">
-              <span className="block sm:hidden">states</span>
-              <span className="hidden sm:block">Active States</span>
-            </span>
-          </div>
-          <div className="flex flex-col items-center flex-1 max-w-xs w-full min-w-[100px]">
-            <span className="text-[15px] sm:text-2xl md:text-3xl font-bold text-[#021137]">
-              1,000+
-            </span>
-            <span className="mt-0.5 text-[11px] sm:text-sm md:text-base font-medium text-[#021137] whitespace-nowrap">
-              <span className="block sm:hidden">retailers</span>
-              <span className="hidden sm:block">Trusted Retailers</span>
-            </span>
-          </div>
-        </div>
-      </section>
-      <section
-        style={{
-          width: "100%",
-          background: "#F8F8F8",
-          padding: "24px 0 30px 0",
-        }}
-      >
-        <div className="w-full max-w-[1235px] mx-auto px-4">
-          <h2
-            style={{
-              height: 59,
-              alignSelf: "stretch",
-              color: "#021137",
-              textAlign: "center",
-              fontFamily: "Montserrat",
-              fontSize: 38,
-              fontStyle: "normal",
-              fontWeight: 700,
-              lineHeight: "44px",
-              letterSpacing: "-1.52px",
-              marginBottom: 40,
-            }}
-          >
-            Success Stories
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-            {/* Card 1 */}
-            <div className="flex flex-col items-center justify-center gap-2 sm:gap-[13px] rounded-[16px] sm:rounded-[24px] border border-[#DEE2EB] bg-white max-w-[160px] sm:max-w-[352px] w-full mx-auto min-h-[140px] sm:h-[301px] p-2 sm:p-[34px_19px]">
-              <div className="flex flex-col items-center justify-center">
-                <span className="w-[32px] h-[32px] sm:w-[48px] sm:h-[48px] flex items-center justify-center rounded-full bg-[#021137] mb-1">
-                  <FaMapMarkerAlt
-                    size={18}
-                    className="sm:hidden"
-                    color="#fff"
-                  />
-                  <FaMapMarkerAlt
-                    size={28}
-                    className="hidden sm:inline"
-                    color="#fff"
-                  />
-                </span>
-                <div className="text-center">
-                  <span className="font-bold text-[13px] sm:text-[17px] font-['Montserrat'] text-[#021137] leading-tight">
-                    Retail Chain in Maharashtra
-                  </span>
-                </div>
-              </div>
-              <div className="text-[13px] sm:text-[28px] font-bold text-[#021137] font-['Montserrat'] leading-5 sm:leading-8 text-center w-full">
-                8,500 pcs/month
-              </div>
-              <div className="text-[9px] sm:text-[14px] text-[#818181] font-['Open_Sans'] text-center w-full">
-                Started with 600 pcs/year — scaled to 8,500/year in 2 years
-              </div>
-              <button className="flex justify-center items-center text-white text-[10px] sm:text-[14px] font-semibold mt-2 w-[80px] sm:w-[141px] h-[24px] sm:h-[38px] rounded-[10px] sm:rounded-[19px] bg-[#021137]">
-                13x Growth
-              </button>
-            </div>
-            {/* Card 2 */}
-            <div className="flex flex-col items-center justify-center gap-2 sm:gap-[7px] rounded-[16px] sm:rounded-[24px] border border-[#DEE2EB] bg-white max-w-[160px] sm:max-w-[352px] w-full mx-auto min-h-[140px] sm:h-[301px] p-2 sm:p-[34px_19px]">
-              <div className="flex flex-col items-center justify-center">
-                <span className="w-[32px] h-[32px] sm:w-[48px] sm:h-[48px] flex items-center justify-center rounded-full bg-[#021137] mb-1">
-                  <FaMapMarkerAlt
-                    size={18}
-                    className="sm:hidden"
-                    color="#fff"
-                  />
-                  <FaMapMarkerAlt
-                    size={28}
-                    className="hidden sm:inline"
-                    color="#fff"
-                  />
-                </span>
-                <div className="text-center">
-                  <span className="font-bold text-[13px] sm:text-[17px] font-['Montserrat'] text-[#021137] leading-tight">
-                    Punjab Based Online Retailer
-                  </span>
-                </div>
-              </div>
-              <div className="text-[13px] sm:text-[28px] font-bold text-[#021137] font-['Montserrat'] leading-5 sm:leading-8 text-center w-full">
-                3x Sales
-              </div>
-              <div className="text-[9px] sm:text-[14px] text-[#818181] font-['Open_Sans'] text-center w-full">
-                Tripled their sales with Aeromen's fast delivery and wholesale
-                pricing.
-              </div>
-              <button className="flex justify-center items-center text-white text-[10px] sm:text-[14px] font-semibold mt-2 w-[80px] sm:w-[141px] h-[24px] sm:h-[38px] rounded-[10px] sm:rounded-[19px] bg-[#021137]">
-                300% Growth
-              </button>
-            </div>
-            {/* Card 3 */}
-            <div className="flex flex-col items-center justify-center gap-2 sm:gap-[7px] rounded-[16px] sm:rounded-[24px] border border-[#DEE2EB] bg-white max-w-[160px] sm:max-w-[352px] w-full mx-auto min-h-[140px] sm:h-[301px] p-2 sm:p-[34px_19px]">
-              <div className="flex flex-col items-center justify-center">
-                <span className="w-[32px] h-[32px] sm:w-[48px] sm:h-[48px] flex items-center justify-center rounded-full bg-[#021137] mb-1">
-                  <FaMapMarkerAlt
-                    size={18}
-                    className="sm:hidden"
-                    color="#fff"
-                  />
-                  <FaMapMarkerAlt
-                    size={28}
-                    className="hidden sm:inline"
-                    color="#fff"
-                  />
-                </span>
-                <div className="text-center">
-                  <span className="font-bold text-[13px] sm:text-[17px] font-['Montserrat'] text-[#021137] leading-tight">
-                    Export House in Mumbai
-                  </span>
-                </div>
-              </div>
-              <div className="text-[13px] sm:text-[28px] font-bold text-[#021137] font-['Montserrat'] leading-5 sm:leading-8 text-center w-full">
-                5 Markets
-              </div>
-              <div className="text-[9px] sm:text-[14px] text-[#818181] font-['Open_Sans'] text-center w-full">
-                Started shipping to 5 countries using Aeromen's export
-                packaging.
-              </div>
-              <button className="flex justify-center items-center text-white text-[10px] sm:text-[14px] font-semibold mt-2 w-[80px] sm:w-[141px] h-[24px] sm:h-[38px] rounded-[10px] sm:rounded-[19px] bg-[#021137]">
-                500% Growth
-              </button>
-            </div>
-            {/* Card 4 */}
-            <div className="flex flex-col items-center justify-center gap-2 sm:gap-[7px] rounded-[16px] sm:rounded-[24px] border border-[#DEE2EB] bg-white max-w-[160px] sm:max-w-[352px] w-full mx-auto min-h-[140px] sm:h-[301px] p-2 sm:p-[34px_19px]">
-              <div className="flex flex-col items-center justify-center">
-                <span className="w-[32px] h-[32px] sm:w-[48px] sm:h-[48px] flex items-center justify-center rounded-full bg-[#021137] mb-1">
-                  <FaMapMarkerAlt
-                    size={18}
-                    className="sm:hidden"
-                    color="#fff"
-                  />
-                  <FaMapMarkerAlt
-                    size={28}
-                    className="hidden sm:inline"
-                    color="#fff"
-                  />
-                </span>
-                <div className="text-center">
-                  <span className="font-bold text-[13px] sm:text-[17px] font-['Montserrat'] text-[#021137] leading-tight">
-                    Boutique in Bangalore
-                  </span>
-                </div>
-              </div>
-              <div className="text-[12px] sm:text-[24px] font-bold text-[#021137] font-['Montserrat'] leading-5 sm:leading-8 text-center w-full">
-                Saved 40% on Inventory
-              </div>
-              <div className="text-[9px] sm:text-[14px] text-[#818181] font-['Open_Sans'] text-center w-full">
-                Reduced stock costs by 40% without lowering product quality.
-              </div>
-              <button className="flex justify-center items-center text-white text-[10px] sm:text-[14px] font-semibold mt-2 w-[80px] sm:w-[141px] h-[24px] sm:h-[38px] rounded-[10px] sm:rounded-[19px] bg-[#021137]">
-                40% Savings
-              </button>
-            </div>
-            {/* Card 5 */}
-            <div className="flex flex-col items-center justify-center gap-2 sm:gap-[7px] rounded-[16px] sm:rounded-[24px] border border-[#DEE2EB] bg-white max-w-[160px] sm:max-w-[352px] w-full mx-auto min-h-[140px] sm:h-[301px] p-2 sm:p-[34px_19px]">
-              <div className="flex flex-col items-center justify-center">
-                <span className="w-[32px] h-[32px] sm:w-[48px] sm:h-[48px] flex items-center justify-center rounded-full bg-[#021137] mb-1">
-                  <FaMapMarkerAlt
-                    size={18}
-                    className="sm:hidden"
-                    color="#fff"
-                  />
-                  <FaMapMarkerAlt
-                    size={28}
-                    className="hidden sm:inline"
-                    color="#fff"
-                  />
-                </span>
-                <div className="text-center">
-                  <span className="font-bold text-[13px] sm:text-[17px] font-['Montserrat'] text-[#021137] leading-tight">
-                    Vista Hotels
-                  </span>
-                </div>
-              </div>
-              <div className="text-[12px] sm:text-[24px] font-bold text-[#021137] font-['Montserrat'] leading-5 sm:leading-8 text-center w-full">
-                99.4% Accuracy
-              </div>
-              <div className="text-[9px] sm:text-[14px] text-[#818181] font-['Open_Sans'] text-center w-full">
-                Delivered 99.4% size-accurate uniforms across 65 properties
-              </div>
-              <button className="flex justify-center items-center text-white text-[10px] sm:text-[14px] font-semibold mt-2 w-[80px] sm:w-[141px] h-[24px] sm:h-[38px] rounded-[10px] sm:rounded-[19px] bg-[#021137]">
-                99.4% Accuracy
-              </button>
-            </div>
-            {/* Card 6 */}
-            <div className="flex flex-col items-center justify-center gap-2 sm:gap-[7px] rounded-[16px] sm:rounded-[24px] border border-[#DEE2EB] bg-white max-w-[160px] sm:max-w-[352px] w-full mx-auto min-h-[140px] sm:h-[301px] p-2 sm:p-[34px_19px]">
-              <div className="flex flex-col items-center justify-center">
-                <span className="w-[32px] h-[32px] sm:w-[48px] sm:h-[48px] flex items-center justify-center rounded-full bg-[#021137] mb-1">
-                  <FaMapMarkerAlt
-                    size={18}
-                    className="sm:hidden"
-                    color="#fff"
-                  />
-                  <FaMapMarkerAlt
-                    size={28}
-                    className="hidden sm:inline"
-                    color="#fff"
-                  />
-                </span>
-                <div className="text-center">
-                  <span className="font-bold text-[13px] sm:text-[17px] font-['Montserrat'] text-[#021137] leading-tight">
-                    ShirtLab (D2C)
-                  </span>
-                </div>
-              </div>
-              <div className="text-[12px] sm:text-[24px] font-bold text-[#021137] font-['Montserrat'] leading-5 sm:leading-8 text-center w-full">
-                ₹1 Cr in Sales
-              </div>
-              <div className="text-[9px] sm:text-[14px] text-[#818181] font-['Open_Sans'] text-center w-full">
-                Generated ₹1 Cr in sales within days of launch, thanks to fast
-                turnaround and quality.
-              </div>
-              <button className="flex justify-center items-center text-white text-[10px] sm:text-[14px] font-semibold mt-2 w-[80px] sm:w-[141px] h-[24px] sm:h-[38px] rounded-[10px] sm:rounded-[19px] bg-[#021137]">
-                100% Success
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-      {/* Geographic Reach Section */}
-      <section className="w-full flex justify-center items-center bg-[#F7F9FB] pt-4 pb-16 md:py-16">
-        <div className="flex flex-col w-full max-w-[1447px] px-4">
-          <h2 className="text-center font-extrabold text-[32px] md:text-[40px] lg:text-[43px] leading-[40px] md:leading-[56px] tracking-[-1.2px] md:tracking-[-1.92px] font-['Montserrat'] text-[#021137] mb-10">
-            Our Geographic Reach
-          </h2>
-          <div className="flex flex-col md:flex-row justify-between items-center md:items-start gap-8 w-full">
-            {/* Map */}
-            <div className="w-full flex md:justify-center">
-              <div
-                className="rounded-[16px] overflow-hidden shadow-md w-full md:w-[60%] mb-6 md:mb-0"
-                style={{ maxWidth: 800, height: 400, minHeight: 220 }}
-              >
-                <iframe
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3769.3250169534062!2d72.85347469999999!3d19.1372452!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3be7b7466de8b127%3A0x2542d1ca7a825090!2sAEDON%20%2C%20AEROMEN!5e0!3m2!1sen!2sin!4v1755180472912!5m2!1sen!2sin"
-                  width="100%"
-                  height="400"
-                  style={{ border: 0 }}
-                  allowFullScreen=""
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  title="Aeromen Location Map"
-                ></iframe>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      {/* Call-to-Action Section */}
-      <section
-        style={{
-          width: "100%",
-          background: "#021137",
-          padding: 0,
-        }}
-      >
-        <div className="w-full max-w-[1100px] mx-auto flex flex-col items-center px-4 py-6 md:py-12">
-          <h2
-            className="text-white text-center font-['Montserrat'] text-base sm:text-2xl md:text-[26px] font-bold leading-[22px] sm:leading-[32px] tracking-[-0.5px] sm:tracking-[-1px] mb-4 sm:mb-6 w-full"
-            style={{ width: "100%" }}
-          >
-            Want shirts that meet your market's demand and your margin goals?
-          </h2>
-          <div className="flex flex-row gap-2 sm:gap-4 w-full justify-center items-center">
-            <button
-              onClick={() => {
-                const formElement = document.getElementById("enquiry-form");
-                if (formElement) {
-                  formElement.scrollIntoView({ behavior: "smooth" });
-                }
-              }}
-              style={{
-                borderRadius: 12,
-                background: "#E6ECF7",
-                color: "#021137",
-                fontFamily: "Montserrat",
-                fontWeight: 600,
-                fontSize: 13,
-                padding: "6px 10px",
-                border: "none",
-                boxShadow: "0 2px 8px 0 rgba(34, 60, 124, 0.08)",
-                transition: "background 0.2s",
-                cursor: "pointer",
-                width: "100%",
-                maxWidth: "155px",
-              }}
-              className="hover:bg-[#d1dbe9] focus:outline-none w-full sm:w-auto text-xs sm:text-base py-2 sm:py-2 px-2 sm:px-4 whitespace-nowrap"
-            >
-              Get a Custom Quote
-            </button>
-            <button
-              onClick={() => {
-                window.open(
-                  "https://wa.me/917304862949",
-                  "_blank",
-                  "noopener,noreferrer"
-                );
-              }}
-              style={{
-                borderRadius: 12,
-                background: "#B1D5CB",
-                color: "#047857",
-                fontFamily: "Montserrat",
-                fontWeight: 600,
-                fontSize: 13,
-                padding: "6px 10px",
-                border: "none",
-                boxShadow: "0 2px 8px 0 rgba(34, 60, 124, 0.08)",
-                transition: "background 0.2s",
-                cursor: "pointer",
-                width: "100%",
-                maxWidth: "155px",
-              }}
-              className="hover:bg-[#9fc8bb] focus:outline-none w-full sm:w-auto text-xs sm:text-base py-2 sm:py-2 px-2 sm:px-4 whitespace-nowrap"
-            >
-              Book WhatsApp Call
-            </button>
-          </div>
-        </div>
-      </section>
-      <PartnerLogo />
-      {/* Industry Impact Section */}
       <section
         style={{
           width: "100%",
@@ -712,7 +393,7 @@ const Whoweserve = () => {
                 </span>
                 <div className="text-center">
                   <div className="font-bold text-[13px] sm:text-[20px] font-['Montserrat'] text-[#021137] leading-tight">
-                    Fashion Retail Shops
+                    Retail Chains & Stores
                   </div>
                   <div className="text-[9px] sm:text-[15px] text-[#818181] font-['Open_Sans'] mt-1">
                     Supplying high-quality, durable shirt basics for fast-paced
@@ -747,7 +428,7 @@ const Whoweserve = () => {
                 </span>
                 <div className="text-center">
                   <div className="font-bold text-[13px] sm:text-[20px] font-['Montserrat'] text-[#021137] leading-tight">
-                    Exports
+                    Export Houses
                   </div>
                   <div className="text-[9px] sm:text-[15px] text-[#818181] font-['Open_Sans'] mt-1">
                     Exporting premium 'Made in India' shirts with barcoded
@@ -782,7 +463,7 @@ const Whoweserve = () => {
                 </span>
                 <div className="text-center">
                   <div className="font-bold text-[13px] sm:text-[20px] font-['Montserrat'] text-[#021137] leading-tight">
-                    Corporates
+                    Corporate Orders
                   </div>
                   <div className="text-[9px] sm:text-[15px] text-[#818181] font-['Open_Sans'] mt-1">
                     Tailored uniforms for enterprises — consistent, comfortable,
@@ -1236,7 +917,7 @@ const Whoweserve = () => {
         {/* Background image and overlay */}
         <Image
           src="https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=1447&q=80"
-          alt="Warehouse"
+          alt="Low MOQ boutique shirt collections"
           fill
           className="absolute top-0 left-0 w-full h-[300px] sm:h-[400px] md:h-[500px] lg:h-[541px] object-cover z-0"
           style={{ objectFit: "cover" }}
