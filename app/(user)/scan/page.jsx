@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useCallback } from "react";
 import SolidHeader from "@/components/shared/SolidHeader";
 import Footer from "@/components/shared/Footer";
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
@@ -12,6 +12,61 @@ import { useCart } from "@/components/shared/CartContext";
 import Quagga from "quagga";
 
 const SIZES = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
+
+// Precompiled patterns for faster validation (same as user scan page)
+const INVALID_PATTERNS = new Set([
+  "000000000000",
+  "0000000000000",
+  "00000000000000",
+  "000000000000000",
+  "123456789012",
+  "1234567890123",
+  "12345678901234",
+  "123456789012345",
+]);
+
+const isValidBarcode = (code) => {
+  const cleanCode = code.trim().replace(/[^0-9]/g, "");
+  return (
+    cleanCode.length >= 12 &&
+    cleanCode.length <= 15 &&
+    /^\d+$/.test(cleanCode) &&
+    !INVALID_PATTERNS.has(cleanCode)
+  );
+};
+
+// Optimized scanner configuration (same as user scan page)
+const SCANNER_CONFIG = {
+  inputStream: {
+    name: "Live",
+    type: "LiveStream",
+    constraints: {
+      width: { min: 480, ideal: 1280, max: 1920 },
+      height: { min: 320, ideal: 720, max: 1080 },
+      facingMode: "environment",
+      aspectRatio: { ideal: 1.777778 },
+    },
+    singleChannel: false,
+  },
+  locator: {
+    patchSize: "large",
+    halfSample: true,
+  },
+  frequency: 30, // Increased for faster detection
+  decoder: {
+    readers: [
+      "ean_reader", // Primary - most common
+      "code_128_reader",
+      "upc_reader",
+      "ean_8_reader",
+      "code_39_reader",
+      "upc_e_reader",
+    ],
+    multiple: false,
+  },
+  locate: true,
+  debug: false, // Disable debug for better performance
+};
 
 // Toast notification component
 const Toast = ({ message, type = "success", onClose }) => {
@@ -45,46 +100,14 @@ const Toast = ({ message, type = "success", onClose }) => {
   );
 };
 
-// Simplified barcode validation (like user scan page)
-const isValidBarcode = (code, format) => {
-  const cleanCode = code.trim().replace(/[^0-9]/g, "");
-
-  // Basic length check (12-15 digits)
-  if (!cleanCode || cleanCode.length < 12 || cleanCode.length > 15) {
-    console.log(`Invalid length: ${cleanCode.length} digits`);
-    return false;
-  }
-
-  // Must be all digits
-  if (!/^\d+$/.test(cleanCode)) {
-    console.log(`Invalid format: contains non-numeric characters`);
-    return false;
-  }
-
-  // Reject only obvious test patterns
-  const invalidPatterns = [
-    "000000000000",
-    "0000000000000",
-    "00000000000000",
-    "000000000000000",
-    "123456789012",
-    "1234567890123",
-    "12345678901234",
-    "123456789012345",
-  ];
-
-  if (invalidPatterns.includes(cleanCode)) {
-    console.log(`Invalid pattern: test barcode`);
-    return false;
-  }
-
-  return true;
-};
-
 export default function ScanPage() {
-  const videoRef = useRef(null);
   const scannerRef = useRef(null);
+  const detectionTimeoutRef = useRef(null);
+  const lastDetection = useRef({ code: "", time: 0 });
+  const isProcessingRef = useRef(false);
   const { addToCart } = useCart();
+  const router = useRouter();
+
   const [cameraOpen, setCameraOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [stream, setStream] = useState(null);
@@ -92,13 +115,13 @@ export default function ScanPage() {
   const [selectedSizes, setSelectedSizes] = useState([]);
   const [sizeQuantities, setSizeQuantities] = useState({});
   const [lastScannedCode, setLastScannedCode] = useState("");
-  const [lastDetectedCode, setLastDetectedCode] = useState("");
-  const [lastDetectionTime, setLastDetectionTime] = useState(0);
-  const [allProducts, setAllProducts] = useState([]);
-  const [productsMap, setProductsMap] = useState(new Map());
   const [toast, setToast] = useState(null);
   const [scanStatus, setScanStatus] = useState("");
-  const router = useRouter();
+  const [scanLocked, setScanLocked] = useState(false);
+
+  // Product cache for instant lookups (same as user scan page)
+  const productCache = useRef(new Map());
+  const [productsLoaded, setProductsLoaded] = useState(false);
 
   // Function to show toast
   const showToast = (message, type = "success") => {
@@ -110,49 +133,46 @@ export default function ScanPage() {
     setToast(null);
   };
 
-  // Fetch all products on component mount and create fast lookup map
+  // Load all products on mount for instant validation (optimized like user scan page)
   useEffect(() => {
-    const fetchProducts = async () => {
+    const loadProducts = async () => {
       try {
-        console.log("Fetching products for fast lookup...");
+        console.log("Loading products for instant scanning...");
         const res = await fetch("/api/products");
         const data = await res.json();
-        const products = data.products || [];
-        setAllProducts(products);
 
-        // Create fast lookup map for instant product detection
-        const productMap = new Map();
-        products.forEach((product) => {
-          if (product.itemCode || product.id) {
-            productMap.set(product.itemCode || product.id, product);
-          }
-        });
-        setProductsMap(productMap);
-        console.log(`Loaded ${products.length} products for scanning`);
+        if (data.success && data.products) {
+          data.products.forEach((product) => {
+            const itemCode = product.itemCode || product.id;
+            if (itemCode) {
+              productCache.current.set(itemCode, product);
+            }
+          });
+          setProductsLoaded(true);
+          console.log(
+            `✅ Loaded ${data.products.length} products for instant scanning`
+          );
+        }
       } catch (error) {
-        console.error("Error fetching products:", error);
-        setAllProducts([]);
-        setProductsMap(new Map());
+        console.error("Failed to load products:", error);
+        setProductsLoaded(false);
       }
     };
-    fetchProducts();
+
+    loadProducts();
   }, []);
 
-  // Simplified product validation (like user scan page)
-  const validateProductInDB = (itemCode) => {
-    if (productsMap.has(itemCode)) {
-      const product = productsMap.get(itemCode);
-      console.log(`✅ Product found: ${product.title || product.website}`);
-      return { found: true, product };
+  // Instant product validation using cache (same as user scan page)
+  const validateProduct = useCallback((itemCode) => {
+    if (productCache.current.has(itemCode)) {
+      return { found: true, product: productCache.current.get(itemCode) };
     }
-
-    console.log(`❌ Product not found: ${itemCode}`);
     return { found: false, product: null };
-  };
+  }, []);
 
   // Function to get real size availability and stock info for a product
   const getSizeAvailabilityInfo = (itemCode, size, requestedQuantity) => {
-    const product = productsMap.get(itemCode);
+    const product = productCache.current.get(itemCode);
 
     if (!product || !product.sizes) {
       return {
@@ -190,7 +210,7 @@ export default function ScanPage() {
 
     if (requestedQuantity > currentStock) {
       return {
-        available: false, // Changed to false since we can't fulfill the full request
+        available: false,
         stock: currentStock,
         message: `Only ${currentStock} available in size ${size}, you requested ${requestedQuantity}`,
         hasIssue: true,
@@ -200,207 +220,205 @@ export default function ScanPage() {
     return {
       available: true,
       stock: currentStock,
-      message: null, // No issues
+      message: null,
       hasIssue: false,
     };
   };
 
-  // Simplified scanner initialization (like user scan page)
-  const initializeScanner = () => {
-    if (scannerRef.current) {
-      Quagga.init(
-        {
-          inputStream: {
-            name: "Live",
-            type: "LiveStream",
-            target: scannerRef.current,
-            constraints: {
-              width: { min: 640, ideal: 1280, max: 1920 },
-              height: { min: 480, ideal: 720, max: 1080 },
-              facingMode: "environment",
-              aspectRatio: { ideal: 1.777778 }, // 16:9 aspect ratio
-            },
-            singleChannel: false, // Use color processing for better accuracy
-          },
-          locator: {
-            patchSize: "large", // Increased for better detection
-            halfSample: true, // Enable for faster processing
-          },
-          numOfWorkers: navigator.hardwareConcurrency || 4, // Use available CPU cores
-          frequency: 20, // Increased from 10 to 20 for faster scanning
-          decoder: {
-            readers: [
-              "ean_reader", // EAN-13 (most common)
-              "ean_8_reader", // EAN-8
-              "code_128_reader", // Code 128
-              "code_39_reader", // Code 39
-              "upc_reader", // UPC-A/UPC-E
-              "upc_e_reader", // UPC-E specifically
-              "i2of5_reader", // Interleaved 2 of 5
-            ],
-            multiple: false,
-          },
-          locate: true,
-          debug: {
-            drawBoundingBox: false,
-            showFrequency: false,
-            drawScanline: false,
-            showPattern: false,
-          },
-        },
-        (err) => {
-          if (err) {
-            console.error("Error initializing Quagga:", err);
-            showToast(
-              "Failed to initialize barcode scanner. Please check camera permissions.",
-              "error"
-            );
-            return;
-          }
-          console.log("Quagga initialization finished. Ready to start");
-          Quagga.start();
-          setScanning(true);
+  // Optimized detection handler (similar to user scan page but for bulk scanning)
+  const handleDetection = useCallback(
+    async (result) => {
+      if (isProcessingRef.current) return;
+
+      const code = result.codeResult.code;
+      const currentTime = Date.now();
+
+      // Prevent duplicate scans within 1 second (shorter for bulk scanning)
+      if (
+        lastDetection.current.code === code &&
+        currentTime - lastDetection.current.time < 1000
+      ) {
+        return;
+      }
+
+      // Quick validation check
+      if (!isValidBarcode(code)) {
+        // Do not show any UI message for invalid barcode
+        return;
+      }
+
+      // Lock processing to prevent multiple concurrent validations
+      isProcessingRef.current = true;
+      lastDetection.current = { code, time: currentTime };
+
+      // Instant validation using cache
+      const validation = validateProduct(code);
+
+      if (!validation.found) {
+        setScanStatus("❌ Product not found");
+        setLastScannedCode(code);
+        isProcessingRef.current = false;
+
+        setTimeout(() => {
           setScanStatus("Scanning for barcodes...");
-        }
+          setLastScannedCode("");
+        }, 1500);
+        return;
+      }
+
+      // Check if already in scanned items
+      const existingItem = scannedItems.find((item) => item.itemCode === code);
+      if (existingItem) {
+        // Show green message for already added items
+        setScanStatus("✅ Already in list");
+        setLastScannedCode(
+          `${code} - ${validation.product.title || validation.product.website}`
+        );
+        isProcessingRef.current = false;
+
+        setTimeout(() => {
+          setScanStatus("Scanning for barcodes...");
+          setLastScannedCode("");
+        }, 2000); // Show for 2 seconds
+        return;
+      }
+
+      // Product found and not duplicate - add to list
+      setScanStatus("✅ Added to list!");
+      setLastScannedCode(
+        `${code} - ${validation.product.title || validation.product.website}`
       );
 
-      // Simplified detection (like user scan page)
-      Quagga.onDetected((result) => {
-        const code = result.codeResult.code;
-        const format = result.codeResult.format;
-
-        console.log("=== BULK SCAN DEBUG ===");
-        console.log("Code detected:", code, "Format:", format);
-        console.log("Products map size:", productsMap.size);
-        console.log("Product exists:", productsMap.has(code));
-        if (productsMap.has(code)) {
-          console.log("Product details:", productsMap.get(code));
+      setScannedItems((prev) => {
+        // Prevent duplicates even if rapid scans happen
+        if (prev.some((item) => item.itemCode === code)) {
+          return prev;
         }
-        console.log("========================");
-
-        // Simple duplicate prevention (like user scan page)
-        const currentTime = Date.now();
-        if (
-          lastDetectedCode === code &&
-          currentTime - lastDetectionTime < 2000
-        ) {
-          console.log("Duplicate scan prevented:", code);
-          return;
-        }
-
-        // Basic validation
-        if (!isValidBarcode(code, format)) {
-          console.log("❌ Invalid barcode format detected:", code);
-          setScanStatus("Invalid barcode format");
-          setTimeout(() => {
-            setScanStatus("Scanning for barcodes...");
-          }, 2000);
-          return;
-        }
-
-        // Set detection time and code
-        setLastDetectedCode(code);
-        setLastDetectionTime(currentTime);
-        setScanStatus("Validating product...");
-
-        // Direct product validation (synchronous like user scan)
-        const productValidation = validateProductInDB(code);
-
-        if (!productValidation.found) {
-          console.log("❌ Product not found in database:", code);
-          setLastScannedCode(`${code} - Product not found`);
-          setScanStatus("Product not found in database");
-          setTimeout(() => {
-            setLastScannedCode("");
-            setScanStatus("Scanning for barcodes...");
-          }, 2000);
-          return;
-        }
-
-        // Add to scanned items
-        setScannedItems((currentItems) => {
-          const existingItem = currentItems.find(
-            (item) => item.itemCode === code
-          );
-          if (existingItem) {
-            console.log("Product already scanned:", code);
-            setLastScannedCode(`${code} (already in list)`);
-            setScanStatus("Product already in list");
-            setTimeout(() => {
-              setLastScannedCode("");
-              setScanStatus("Scanning for barcodes...");
-            }, 2000);
-            return currentItems;
-          }
-
-          console.log(
-            `✅ Valid product found: ${
-              productValidation.product.title ||
-              productValidation.product.website
-            }`
-          );
-          setLastScannedCode(code);
-          setScanStatus("Product found! Adding to list...");
-
-          const newItem = {
-            id: `${Date.now()}-${Math.random()}`,
-            itemCode: code,
-            productDetails: productValidation.product,
-          };
-
-          console.log("Successfully added new item:", code);
-
-          setTimeout(() => {
-            setLastScannedCode("");
-            setScanStatus("Scanning for barcodes...");
-          }, 2000);
-
-          return [...currentItems, newItem];
-        });
+        const newItem = {
+          id: `${Date.now()}-${Math.random()}`,
+          itemCode: code,
+          productDetails: validation.product,
+        };
+        return [...prev, newItem];
       });
+      isProcessingRef.current = false;
 
-      // Add visual feedback for processing
-      Quagga.onProcessed((result) => {
-        if (result) {
-          const drawingCtx = Quagga.canvas.ctx.overlay;
-          const drawingCanvas = Quagga.canvas.dom.overlay;
+      // Show success message for longer duration (3 seconds)
+      setTimeout(() => {
+        setScanStatus("Scanning for barcodes...");
+        setLastScannedCode("");
+      }, 3000);
 
-          if (result.boxes) {
-            drawingCtx.clearRect(
-              0,
-              0,
-              parseInt(drawingCanvas.getAttribute("width")),
-              parseInt(drawingCanvas.getAttribute("height"))
-            );
-            result.boxes
-              .filter((box) => box !== result.box)
-              .forEach((box) => {
-                Quagga.ImageDebug.drawPath(box, { x: 0, y: 1 }, drawingCtx, {
-                  color: "green",
-                  lineWidth: 2,
-                });
-              });
-          }
+      console.log(`✅ Added to bulk list: ${code}`);
+    },
+    [validateProduct, scannedItems]
+  );
 
-          if (result.box) {
-            Quagga.ImageDebug.drawPath(result.box, { x: 0, y: 1 }, drawingCtx, {
-              color: "blue",
-              lineWidth: 2,
-            });
-          }
+  // Initialize scanner with optimized settings (same as user scan page)
+  const initializeScanner = useCallback(() => {
+    if (!scannerRef.current || !productsLoaded) return;
 
-          if (result.codeResult && result.codeResult.code) {
-            Quagga.ImageDebug.drawPath(
-              result.line,
-              { x: "x", y: "y" },
-              drawingCtx,
-              { color: "red", lineWidth: 3 }
-            );
-          }
-        }
-      });
+    // Clean up existing handlers
+    try {
+      Quagga.offDetected();
+      Quagga.offProcessed();
+    } catch (e) {
+      // Ignore cleanup errors
     }
-  };
+
+    const config = {
+      ...SCANNER_CONFIG,
+      inputStream: {
+        ...SCANNER_CONFIG.inputStream,
+        target: scannerRef.current,
+      },
+      numOfWorkers: Math.min(navigator.hardwareConcurrency || 2, 4),
+    };
+
+    Quagga.init(config, (err) => {
+      if (err) {
+        console.error("Scanner init error:", err);
+        setScanStatus("❌ Camera initialization failed");
+        return;
+      }
+
+      try {
+        Quagga.start();
+        setScanning(true);
+        setScanStatus("Scanning for barcodes...");
+        isProcessingRef.current = false;
+
+        // Set up detection handler
+        Quagga.onDetected(handleDetection);
+
+        console.log("✅ Bulk scanner initialized successfully");
+      } catch (startError) {
+        console.error("Scanner start error:", startError);
+        setScanStatus("❌ Failed to start scanner");
+      }
+    });
+  }, [productsLoaded, handleDetection]);
+
+  // Open camera with permission check (optimized like user scan page)
+  const handleOpenCamera = useCallback(async () => {
+    if (!productsLoaded) {
+      setScanStatus("Loading product database...");
+      return;
+    }
+
+    try {
+      setCameraOpen(true);
+      setScanStatus("Initializing camera...");
+      setLastScannedCode("");
+      setScanLocked(false);
+      isProcessingRef.current = false;
+
+      // Quick permission test
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
+      stream.getTracks().forEach((track) => track.stop());
+
+      // Initialize scanner immediately
+      setTimeout(initializeScanner, 50);
+    } catch (error) {
+      console.error("Camera access error:", error);
+      setCameraOpen(false);
+      setScanStatus("❌ Camera access required");
+      showToast(
+        "Camera access is required for barcode scanning. Please enable camera permissions.",
+        "error"
+      );
+    }
+  }, [productsLoaded, initializeScanner]);
+
+  // Clean shutdown (same as user scan page)
+  const handleCloseCamera = useCallback(() => {
+    setCameraOpen(false);
+    setScanning(false);
+    setScanStatus("");
+    setLastScannedCode("");
+    setScanLocked(false);
+    isProcessingRef.current = false;
+
+    // Clear any pending timeouts
+    if (detectionTimeoutRef.current) {
+      clearTimeout(detectionTimeoutRef.current);
+    }
+
+    try {
+      Quagga.stop();
+      Quagga.offDetected();
+      Quagga.offProcessed();
+    } catch (e) {
+      // Ignore cleanup errors
+    }
+
+    if (stream) {
+      stream.getTracks().forEach((track) => track.stop());
+      setStream(null);
+    }
+  }, [stream]);
 
   // Remove item from scanned list
   const handleRemoveItem = (itemId) => {
@@ -436,54 +454,6 @@ export default function ScanPage() {
       if (!prev[size] || prev[size] <= 1) return prev;
       return { ...prev, [size]: prev[size] - 1 };
     });
-  };
-
-  // Open camera with enhanced error handling
-  const handleOpenCamera = async () => {
-    try {
-      setCameraOpen(true);
-      setLastScannedCode("");
-      setScanStatus("");
-
-      // Check for camera permissions
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-      });
-      stream.getTracks().forEach((track) => track.stop()); // Stop the test stream
-
-      // Initialize scanner after successful permission check
-      setTimeout(() => {
-        initializeScanner();
-      }, 100);
-    } catch (error) {
-      console.error("Camera access denied:", error);
-      showToast(
-        "Camera access is required for barcode scanning. Please enable camera permissions.",
-        "error"
-      );
-      setCameraOpen(false);
-    }
-  };
-
-  // Stop camera and scanner with cleanup
-  const handleCloseCamera = () => {
-    setCameraOpen(false);
-    setScanning(false);
-    setLastScannedCode("");
-    setScanStatus("");
-
-    try {
-      if (Quagga && typeof Quagga.stop === "function") {
-        Quagga.stop();
-      }
-    } catch (error) {
-      console.error("Error stopping Quagga:", error);
-    }
-
-    if (stream) {
-      stream.getTracks().forEach((track) => track.stop());
-      setStream(null);
-    }
   };
 
   const handleAddToCart = async () => {
@@ -596,25 +566,18 @@ export default function ScanPage() {
     }
   };
 
-  // Reset duplicate detection timer
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setLastDetectedCode("");
-      setLastDetectionTime(0);
-    }, 5000);
-
-    return () => clearTimeout(timer);
-  }, [lastDetectedCode]);
-
-  // Cleanup on unmount
+  // Cleanup on unmount (same as user scan page)
   useEffect(() => {
     return () => {
       try {
-        if (Quagga && typeof Quagga.stop === "function") {
-          Quagga.stop();
+        if (detectionTimeoutRef.current) {
+          clearTimeout(detectionTimeoutRef.current);
         }
+        Quagga.stop();
+        Quagga.offDetected();
+        Quagga.offProcessed();
       } catch (error) {
-        console.error("Error stopping Quagga during cleanup:", error);
+        // Ignore cleanup errors
       }
 
       if (stream) {
@@ -652,7 +615,7 @@ export default function ScanPage() {
             <div className="flex flex-col items-center mb-6">
               <button
                 onClick={handleOpenCamera}
-                className="bg-[#021137] hover:bg-[#021137]/80 text-white rounded-full p-4 mb-2 shadow-lg transition-colors"
+                className="bg-[#021137] hover:bg-[#021137]/80 text-white rounded-full p-4 mb-2 shadow-lg transition-all transform hover:scale-105 active:scale-95"
                 aria-label="Open Camera"
               >
                 <FaCamera className="w-8 h-8" />
@@ -660,8 +623,13 @@ export default function ScanPage() {
               <p className="text-gray-600 text-center text-sm">
                 Tap to start scanning barcodes
               </p>
+              <div className="mt-3 text-xs text-gray-600 text-center space-y-1 bg-gray-50 p-3 rounded-lg">
+                <p>• Hold device steady</p>
+                <p>• Ensure good lighting</p>
+                <p>• Position barcode in red frame</p>
+              </div>
             </div>
-          ) : (
+          ) : cameraOpen ? (
             <div className="w-full flex flex-col items-center mb-6">
               {/* Scanner container */}
               <div className="relative w-full max-w-xs sm:max-w-md">
@@ -673,51 +641,88 @@ export default function ScanPage() {
                 {/* Enhanced scanning overlay with corner guides */}
                 <div className="absolute inset-0 rounded-lg pointer-events-none">
                   {/* Corner guides */}
-                  <div className="absolute top-4 left-4 w-6 h-6 border-l-3 border-t-3 border-green-400"></div>
-                  <div className="absolute top-4 right-4 w-6 h-6 border-r-3 border-t-3 border-green-400"></div>
-                  <div className="absolute bottom-4 left-4 w-6 h-6 border-l-3 border-b-3 border-green-400"></div>
-                  <div className="absolute bottom-4 right-4 w-6 h-6 border-r-3 border-b-3 border-green-400"></div>
+                  <div className="absolute top-4 left-4 w-6 h-6 border-l-4 border-t-4 border-green-400 opacity-80"></div>
+                  <div className="absolute top-4 right-4 w-6 h-6 border-r-4 border-t-4 border-green-400 opacity-80"></div>
+                  <div className="absolute bottom-4 left-4 w-6 h-6 border-l-4 border-b-4 border-green-400 opacity-80"></div>
+                  <div className="absolute bottom-4 right-4 w-6 h-6 border-r-4 border-b-4 border-green-400 opacity-80"></div>
 
                   {/* Center scanning area */}
                   <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-48 h-20">
-                    <div className="border-2 border-red-500 w-full h-full animate-pulse rounded"></div>
-                    <p className="text-white text-center mt-2 text-xs bg-black bg-opacity-70 rounded px-2 py-1">
-                      Position barcode in the red frame
+                    <div className="border-2 border-red-500 w-full h-full animate-pulse rounded-md bg-red-500/10"></div>
+                    <p className="text-white text-center mt-2 text-xs bg-black bg-opacity-80 rounded px-3 py-1 font-medium">
+                      Position barcode here
                     </p>
                   </div>
                 </div>
               </div>
 
               {/* Enhanced scanner status */}
-              <div className="mt-3 text-center">
+              <div className="mt-3 text-center min-h-[80px] flex flex-col justify-center">
                 {scanning && scanStatus === "Scanning for barcodes..." && (
-                  <p className="text-blue-600 font-semibold text-sm flex items-center justify-center gap-2">
-                    <span className="animate-spin w-3 h-3 border-2 border-blue-600 border-t-transparent rounded-full"></span>
-                    {scanStatus}
-                  </p>
+                  <div className="text-[#021137] font-semibold flex items-center justify-center gap-2">
+                    <div className="animate-spin w-5 h-5 border-2 border-[#021137] border-t-transparent rounded-full"></div>
+                    <span>Ready to scan</span>
+                  </div>
                 )}
 
-                {lastScannedCode && (
-                  <p
-                    className={`font-semibold text-sm mt-1 text-green-600`}
-                  >
-                    {lastScannedCode.includes("already")
-                      ? "✅ " + lastScannedCode
-                      : lastScannedCode.includes("not found")
-                      ? null
-                      : "✅ Added: " + lastScannedCode}
-                  </p>
+                {scanStatus === "✅ Added to list!" && (
+                  <div className="text-green-600 font-bold">
+                    <p className="text-lg">{scanStatus}</p>
+                    {lastScannedCode && (
+                      <p className="text-xs text-[#021137] mt-1 font-medium">
+                        {lastScannedCode}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {scanStatus === "❌ Product not found" && (
+                  <div className="text-red-600 font-semibold">
+                    <p className="text-lg">{scanStatus}</p>
+                    {lastScannedCode && (
+                      <p className="text-xs text-gray-600 font-mono bg-gray-100 p-2 rounded mt-2 break-all">
+                        {lastScannedCode}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {scanStatus === "✅ Already in list" && (
+                  <div className="text-green-600 font-bold">
+                    <p className="text-lg">{scanStatus}</p>
+                    {lastScannedCode && (
+                      <p className="text-xs text-[#021137] mt-1 font-medium">
+                        {lastScannedCode}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {scanStatus.startsWith("⚠️") &&
+                  !scanStatus.includes("Already") && (
+                    <p className="text-orange-600 font-semibold text-lg">
+                      {scanStatus}
+                    </p>
+                  )}
+
+                {(scanStatus === "Initializing camera..." ||
+                  scanStatus === "Loading product database...") && (
+                  <div className="flex items-center justify-center gap-2 text-[#021137] font-semibold">
+                    <div className="animate-spin w-5 h-5 border-2 border-[#021137] border-t-transparent rounded-full"></div>
+                    <span>{scanStatus}</span>
+                  </div>
                 )}
               </div>
+
               {/* Close camera button */}
               <button
                 onClick={handleCloseCamera}
-                className="bg-[#021137] hover:bg-[#021137]/80 text-white px-4 py-2 rounded-lg shadow font-semibold transition-colors mt-3"
+                className="bg-gray-800 hover:bg-gray-700 text-white px-6 py-3 rounded-lg shadow-lg font-semibold transition-all transform active:scale-95 mt-4"
               >
                 Close Camera
               </button>
             </div>
-          )}
+          ) : null}
 
           {/* Size Multi-Select Area */}
           <div className="w-full max-w-xs sm:max-w-md mb-6">

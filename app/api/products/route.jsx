@@ -1,156 +1,179 @@
-import { NextRequest, NextResponse } from "next/server";
-import { DynamoDBClient, ScanCommand } from "@aws-sdk/client-dynamodb";
+import { NextResponse } from "next/server";
+import {
+  DynamoDBClient,
+  ScanCommand,
+  QueryCommand,
+} from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 
-const dynamoClient = new DynamoDBClient({
-  region: process.env.NEXT_PUBLIC_AWS_REGION,
-  credentials: {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-  },
-  maxAttempts: 3,
-  requestHandler: new NodeHttpHandler({
-    connectionTimeout: 5000,
-    socketTimeout: 10000,
-    // keepAlive is enabled by default for connection pooling
-  }),
-});
+// Singleton pattern for database client
+let docClient = null;
 
-const docClient = DynamoDBDocumentClient.from(dynamoClient);
-
-export async function GET(request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const category = searchParams.get("category");
-    const sleeve = searchParams.get("sleeve");
-    const minPrice = searchParams.get("minPrice");
-    const maxPrice = searchParams.get("maxPrice");
-    const sizes = searchParams.get("sizes");
-
-    // Remove any limits - fetch ALL products from AWS
-
-    // For scanning all items, we need to handle pagination
-    let allItems = [];
-    let lastEvaluatedKey = null;
-    let scanCount = 0;
-
-    do {
-      const params = {
-        TableName: process.env.AWS_DYNAMODB_PRODUCTS_TABLE,
-        // No Limit parameter - let DynamoDB return as many as it can per scan
-      };
-
-      // Add pagination key if we have one
-      if (lastEvaluatedKey) {
-        params.ExclusiveStartKey = lastEvaluatedKey;
-      }
-
-      const command = new ScanCommand(params);
-      const result = await docClient.send(command);
-
-     
-
-      if (result.Items && result.Items.length > 0) {
-        allItems = allItems.concat(result.Items);
-      }
-
-      lastEvaluatedKey = result.LastEvaluatedKey;
-      scanCount++;
-
-    } while (lastEvaluatedKey); // Continue until we've scanned all items
-
-
-    if (!allItems || allItems.length === 0) {
-      return NextResponse.json({
-        success: true,
-        products: [],
-        count: 0,
-        total: 0,
-        message: "No products found in database",
-      });
-    }
-
-    // Transform and enhance the data
-    const products = allItems
-      .map((item) => {
-        const product = enhanceProductData(item);
-        return product;
-      })
-      .filter((product) => {
-        // Apply server-side filters if needed
-        let matches = true;
-
-        if (category && category !== "all") {
-          matches =
-            matches &&
-            product.category.toLowerCase().includes(category.toLowerCase());
-        }
-
-        if (sleeve && sleeve !== "all") {
-          matches = matches && product.sleeve === sleeve;
-        }
-
-        if (minPrice) {
-          matches = matches && product.price >= parseFloat(minPrice);
-        }
-
-        if (maxPrice) {
-          matches = matches && product.price <= parseFloat(maxPrice);
-        }
-
-        if (sizes) {
-          const requestedSizes = Array.isArray(sizes) ? sizes : [sizes];
-          matches =
-            matches &&
-            requestedSizes.some((size) => product.sizes.includes(size));
-        }
-
-        return matches;
-      });
-
-    // Generate filter metadata
-    const filterData = generateFilterMetadata(allItems);
-
-
-    return NextResponse.json({
-      success: true,
-      products,
-      count: products.length,
-      total: allItems.length,
-      filters: filterData,
-      scansPerformed: scanCount,
-    });
-  } catch (error) {
-    return NextResponse.json(
-      {
-        error: "Failed to fetch products",
-        details: error.message,
-        stack: error.stack,
+const initializeClient = () => {
+  if (!docClient) {
+    const dynamoClient = new DynamoDBClient({
+      region: process.env.NEXT_PUBLIC_AWS_REGION,
+      credentials: {
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
       },
-      { status: 500 }
-    );
+      maxAttempts: 3,
+      requestHandler: new NodeHttpHandler({
+        connectionTimeout: 5000,
+        socketTimeout: 15000,
+        keepAlive: true,
+      }),
+    });
+    docClient = DynamoDBDocumentClient.from(dynamoClient);
   }
-}
+  return docClient;
+};
 
-// Helper to extract DynamoDB AttributeValue
-function getDynamoValue(val) {
-  if (val && typeof val === "object") {
-    if ("S" in val) return val.S;
-    if ("N" in val) return Number(val.N);
-    if ("BOOL" in val) return val.BOOL;
-    if ("L" in val) return val.L.map(getDynamoValue);
-    if ("M" in val) {
-      const obj = {};
-      for (const k in val.M) obj[k] = getDynamoValue(val.M[k]);
-      return obj;
-    }
+// Cache for products (in-memory cache with TTL)
+let productsCache = null;
+let cacheTimestamp = 0;
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+// Helper to extract DynamoDB values (optimized)
+const getDynamoValue = (val) => {
+  if (!val || typeof val !== "object") return val;
+
+  if (val.S !== undefined) return val.S;
+  if (val.N !== undefined) return Number(val.N);
+  if (val.BOOL !== undefined) return val.BOOL;
+  if (val.L !== undefined) return val.L.map(getDynamoValue);
+  if (val.M !== undefined) {
+    const obj = {};
+    for (const k in val.M) obj[k] = getDynamoValue(val.M[k]);
+    return obj;
   }
+
   return val;
-}
+};
 
-// In your enhanceProductData function, add the inventory name:
-function enhanceProductData(item) {
+// Optimized product enhancement with memoization
+const categoryCache = new Map();
+const sleeveCache = new Map();
+const colorCache = new Map();
+
+const determineCategoryFromName = (itemName) => {
+  if (!itemName || typeof itemName !== "string") return "Casual Shirts";
+
+  if (categoryCache.has(itemName)) return categoryCache.get(itemName);
+
+  const upperName = itemName.toUpperCase();
+  let category;
+
+  if (/\bL\d+/.test(upperName)) category = "Luxury Shirts";
+  else if (/\bS\d+/.test(upperName)) category = "Casual Shirts";
+  else if (upperName.includes("CHECK") || upperName.includes("C/C"))
+    category = "Checked Shirts";
+  else if (
+    upperName.includes("PRINT") ||
+    upperName.includes("P/S") ||
+    upperName.includes("PRINTED")
+  )
+    category = "Printed Shirts";
+  else if (upperName.includes("SOLID") || upperName.includes("PLAIN"))
+    category = "Plain Shirts";
+  else if (
+    upperName.includes("STRIPE") ||
+    upperName.includes("STRIPED") ||
+    upperName.includes("LINING")
+  )
+    category = "Striped Shirts";
+  else category = "Plain Shirts";
+
+  categoryCache.set(itemName, category);
+  return category;
+};
+
+const detectSleeveType = (itemName) => {
+  if (!itemName || typeof itemName !== "string") return "Full Sleeves";
+
+  if (sleeveCache.has(itemName)) return sleeveCache.get(itemName);
+
+  const upperName = itemName.toUpperCase();
+  let sleeve;
+
+  if (upperName.includes("F/S") || upperName.includes("FULL SLEEVE"))
+    sleeve = "Full Sleeves";
+  else if (upperName.includes("H/S") || upperName.includes("HALF SLEEVE"))
+    sleeve = "Half Sleeves";
+  else if (upperName.includes("C/C") || upperName.includes("CHINESE COLLAR"))
+    sleeve = "Chinese Collar";
+  else if (upperName.includes("B/D") || upperName.includes("BUTTON DOWN"))
+    sleeve = "Button Down";
+  else if (upperName.includes("D/C") || upperName.includes("CUFF"))
+    sleeve = "Double Cuff";
+  else sleeve = "Full Sleeves";
+
+  sleeveCache.set(itemName, sleeve);
+  return sleeve;
+};
+
+const COLOR_MAP = {
+  white: "#FFFFFF",
+  black: "#000000",
+  blue: "#1B4D89",
+  navy: "#1B4D89",
+  wine: "#722F37",
+  brown: "#A0522D",
+  green: "#008000",
+  grey: "#3B3B3B",
+  gray: "#3B3B3B",
+  red: "#DC2626",
+  yellow: "#EAB308",
+  pink: "#EC4899",
+  ivory: "#F6F6E9",
+};
+
+const detectColorsFromName = (itemName) => {
+  if (!itemName || typeof itemName !== "string") return [];
+
+  if (colorCache.has(itemName)) return colorCache.get(itemName);
+
+  const lowerName = itemName.toLowerCase();
+  const colors = [];
+
+  for (const [color, hex] of Object.entries(COLOR_MAP)) {
+    if (lowerName.includes(color)) colors.push(hex);
+  }
+
+  colorCache.set(itemName, colors);
+  return colors;
+};
+
+// Optimized size extraction
+const SIZE_MAP = [
+  { key: "s", label: "S" },
+  { key: "m", label: "M" },
+  { key: "l", label: "L" },
+  { key: "xl", label: "XL" },
+  { key: "2xl", label: "2XL" },
+  { key: "3xl", label: "3XL" },
+  { key: "4xl", label: "4XL" },
+  { key: "5xl", label: "5XL" },
+];
+
+const extractSizesFromProduct = (item) => {
+  const mrp = parseFloat(getDynamoValue(item.mrp)) || 0;
+
+  return SIZE_MAP.map(({ key, label }) => {
+    const stock = parseInt(getDynamoValue(item[key])) || 0;
+    let price = mrp;
+
+    // Price multipliers for larger sizes
+    if (label === "3XL") price = Math.round(mrp * 1.1);
+    else if (label === "4XL") price = Math.round(mrp * 1.15);
+    else if (label === "5XL") price = Math.round(mrp * 1.2);
+
+    return { label, desc: `Size ${label} - ${stock}`, price, stock };
+  });
+};
+
+const enhanceProductData = (item) => {
   const itemName = getDynamoValue(item.item_name);
   const itemCode = getDynamoValue(item.item_code);
   const basicRate = getDynamoValue(item.basic_rate);
@@ -158,8 +181,16 @@ function enhanceProductData(item) {
   const company = getDynamoValue(item.company);
   const fabric = getDynamoValue(item.fabric);
   const website = getDynamoValue(item.website);
-  const imageUrl = getDynamoValue(item.image_url);
   const createdAt = getDynamoValue(item.created_at);
+
+  // Extract potential barcode - check if itemCode is a 12-15 digit number
+  const barcode = /^\d{12,15}$/.test(itemCode) ? itemCode : null;
+
+  // Look for barcode in other fields too
+  const barcodeFromName = itemName
+    ? itemName.match(/\b\d{12,15}\b/)?.[0]
+    : null;
+  const finalBarcode = barcode || barcodeFromName || itemCode;
 
   const category = determineCategoryFromName(itemName);
   const sleeve = detectSleeveType(itemName);
@@ -169,22 +200,28 @@ function enhanceProductData(item) {
   const mrpValue = parseFloat(mrp) || 0;
   const preDiscountedPrice = mrpValue > 0 ? Math.round(mrpValue / 0.63) : 0;
 
+  // Calculate total stock efficiently
+  const totalStock = SIZE_MAP.reduce(
+    (total, { key }) => total + (parseInt(getDynamoValue(item[key])) || 0),
+    0
+  );
+
   return {
     id: itemCode,
-    itemCode: itemCode,
-
-    // IMPORTANT: Add inventory name for admin
-    item_name: itemName, // This is what admin should see (e.g., "AEROMEN 2024 A F/S WHITE")
-    itemName: itemName, // Backup field
-    name: itemName, // Another backup
-
-    // Customer-facing names
-    title: website, // Customer sees this (e.g., "Urban Slate Broadstripe Shirt")
-    website: website || "", // Keep original website name
-
+    itemCode,
+    item_name: itemName,
+    itemName,
+    name: itemName,
+    title: website,
+    website: website || "",
     price: mrpValue,
     originalPrice: preDiscountedPrice,
-    discount: calculateDiscount(preDiscountedPrice, mrpValue),
+    discount:
+      preDiscountedPrice > mrpValue
+        ? `${Math.round(
+            ((preDiscountedPrice - mrpValue) / preDiscountedPrice) * 100
+          )}%off`
+        : null,
     category,
     sleeve,
     sizes,
@@ -192,214 +229,248 @@ function enhanceProductData(item) {
     company: company || "AEROMEN",
     fabric: fabric || "",
     image: `/api/images/${itemCode}`,
-    isNew: isNewProduct(createdAt),
-    totalStock: calculateTotalStock(item),
-    available: calculateTotalStock(item) > 0,
-    searchKeywords: generateSearchKeywords(website, category, sleeve, colors),
+    isNew: createdAt
+      ? new Date(createdAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+      : false,
+    totalStock,
+    available: totalStock > 0,
+    searchKeywords: [
+      itemName,
+      category,
+      sleeve,
+      ...colors.map((c) => c.toLowerCase()),
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase(),
     mrp: mrpValue,
+    barcode: finalBarcode, // Include barcode field for scanning
   };
-}
+};
 
-// Category detection from item name
-function determineCategoryFromName(itemName) {
-  // Ensure itemName is a string, otherwise default to "Casual Shirts"
-  if (!itemName || typeof itemName !== "string") return "Casual Shirts";
-  const name = itemName.toLowerCase();
-  const upperName = itemName.toUpperCase();
+const fetchAllProducts = async () => {
+  const client = initializeClient();
+  let allItems = [];
+  let lastEvaluatedKey = null;
+  let scanCount = 0;
 
-  // Check for luxury items first (item codes starting with L followed by numbers)
-  // This matches patterns like L101, L102, etc.
-  if (/\bL\d+/.test(upperName)) {
-    return "Luxury Shirts";
+  try {
+    do {
+      const params = {
+        TableName: process.env.AWS_DYNAMODB_PRODUCTS_TABLE,
+        Limit: 1000, // Batch size optimization
+      };
+
+      if (lastEvaluatedKey) {
+        params.ExclusiveStartKey = lastEvaluatedKey;
+      }
+
+      const result = await client.send(new ScanCommand(params));
+
+      if (result.Items?.length > 0) {
+        allItems = allItems.concat(result.Items);
+      }
+
+      lastEvaluatedKey = result.LastEvaluatedKey;
+      scanCount++;
+    } while (lastEvaluatedKey);
+
+    return allItems;
+  } catch (error) {
+    console.error("Error fetching products:", error);
+    throw error;
+  }
+};
+
+const getProducts = async () => {
+  const now = Date.now();
+
+  // Return cached data if still valid
+  if (productsCache && now - cacheTimestamp < CACHE_TTL) {
+    return productsCache;
   }
 
-  // Check for casual shirts (item codes starting with S followed by numbers)
-  // This matches patterns like S101, S102, etc.
-  if (/\bS\d+/.test(upperName)) {
-    return "Casual Shirts";
-  }
+  const rawItems = await fetchAllProducts();
+  const products = rawItems.map(enhanceProductData);
 
-  // Check for other specific patterns in your data
-  if (name.includes("check") || name.includes("c/c")) return "Checked Shirts";
-  if (
-    name.includes("print") ||
-    name.includes("p/s") ||
-    name.includes("printed")
-  )
-    return "Printed Shirts";
-  if (name.includes("solid") || name.includes("plain")) return "Plain Shirts";
-  if (
-    name.includes("stripe") ||
-    name.includes("striped") ||
-    name.includes("lining")
-  )
-    return "Striped Shirts";
+  // Update cache
+  productsCache = products;
+  cacheTimestamp = now;
 
-  return "Plain Shirts";
-}
+  return products;
+};
 
-// Sleeve type detection
-function detectSleeveType(itemName) {
-  // Ensure itemName is a string, otherwise default to "Full Sleeves"
-  if (!itemName || typeof itemName !== "string") return "Full Sleeves";
-  const name = itemName.toUpperCase();
+// Enhanced product search function for barcode lookups
+const findProductByBarcode = async (barcode) => {
+  const products = await getProducts();
 
-  if (name.includes("F/S") || name.includes("FULL SLEEVE"))
-    return "Full Sleeves";
-  if (name.includes("H/S") || name.includes("HALF SLEEVE"))
-    return "Half Sleeves";
-  if (name.includes("C/C") || name.includes("CHINESE COLLAR"))
-    return "Chinese Collar";
-  if (name.includes("B/D") || name.includes("BUTTON DOWN"))
-    return "Button Down";
-  if (name.includes("D/C") || name.includes("CUFF"))
-    return "Double Cuff";
-
-  return "Full Sleeves";
-}
-
-// Size extraction from stock columns
-function extractSizesFromProduct(item) {
-  // Map of size keys to display labels (lowercase keys to match Excel/DB)
-  const sizeMap = [
-    { key: "s", label: "S" },
-    { key: "m", label: "M" },
-    { key: "l", label: "L" },
-    { key: "xl", label: "XL" },
-    { key: "2xl", label: "2XL" },
-    { key: "3xl", label: "3XL" },
-    { key: "4xl", label: "4XL" },
-    { key: "5xl", label: "5XL" },
+  // Multiple search strategies for barcode matching
+  const searchStrategies = [
+    // 1. Exact itemCode match
+    (p) => p.itemCode === barcode,
+    // 2. Exact barcode field match
+    (p) => p.barcode === barcode,
+    // 3. Exact id match
+    (p) => p.id === barcode,
+    // 4. Contains in itemCode
+    (p) => p.itemCode && p.itemCode.includes(barcode),
+    // 5. Contains in name
+    (p) => p.itemName && p.itemName.includes(barcode),
+    // 6. Contains in any string field
+    (p) => {
+      const searchString = `${p.itemCode} ${p.itemName} ${p.name} ${
+        p.barcode || ""
+      }`.toLowerCase();
+      return searchString.includes(barcode.toLowerCase());
+    },
   ];
-  const mrp = parseFloat(getDynamoValue(item.mrp)) || 0;
-  return sizeMap.map(({ key, label }) => {
-    const stock = parseInt(item[key]?.N) || 0;
-    let price = mrp;
-    if (label === "3XL") price = Math.round(mrp * 1.1);
-    if (label === "4XL") price = Math.round(mrp * 1.15);
-    if (label === "5XL") price = Math.round(mrp * 1.2);
-    return {
-      label,
-      desc: `Size ${label} - ${stock}`,
-      price,
-      stock,
-    };
-  });
-}
 
-// Color detection from item name
-function detectColorsFromName(itemName) {
-  // Ensure itemName is a string, otherwise return empty array
-  if (!itemName || typeof itemName !== "string") return [];
-  const name = itemName.toLowerCase();
-  const colors = [];
-
-  // Color mapping
-  const colorMap = {
-    white: "#FFFFFF",
-    black: "#000000",
-    blue: "#1B4D89",
-    navy: "#1B4D89",
-    wine: "#722F37",
-    brown: "#A0522D",
-    green: "#008000",
-    grey: "#3B3B3B",
-    gray: "#3B3B3B",
-    red: "#DC2626",
-    yellow: "#EAB308",
-    pink: "#EC4899",
-    ivory: "#F6F6E9",
-  };
-
-  Object.keys(colorMap).forEach((color) => {
-    if (name.includes(color)) {
-      colors.push(colorMap[color]);
+  // Try each strategy until we find a match
+  for (const strategy of searchStrategies) {
+    const found = products.find(strategy);
+    if (found) {
+      console.log(
+        `Found product using strategy: ${strategy
+          .toString()
+          .substring(0, 50)}...`
+      );
+      return found;
     }
-  });
-
-  return colors;
-}
-
-// Calculate discount percentage
-function calculateDiscount(mrp, salePrice) {
-  const originalPrice = parseFloat(mrp);
-  const currentPrice = parseFloat(salePrice);
-
-  if (!originalPrice || !currentPrice || originalPrice <= currentPrice) {
-    return null;
   }
 
-  const discountPercent = Math.round(
-    ((originalPrice - currentPrice) / originalPrice) * 100
-  );
-  return `${discountPercent}%off`;
-}
+  return null;
+};
 
-// Check if product is new (within last 30 days)
-function isNewProduct(createdAt) {
-  if (!createdAt) return false;
+// Main GET handler - handles both /api/products and /api/products/[itemCode]
+export async function GET(request, context) {
+  try {
+    const { pathname } = new URL(request.url);
+    const pathParts = pathname.split("/");
+    const itemCode = pathParts[pathParts.length - 1];
 
-  const created = new Date(createdAt);
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    // Check if this is a specific product request
+    const isSpecificProduct =
+      itemCode && itemCode !== "products" && !pathname.endsWith("/products");
 
-  return created > thirtyDaysAgo;
-}
+    if (isSpecificProduct) {
+      console.log(`🔍 Looking up product with code/barcode: ${itemCode}`);
 
-// Calculate total stock across all sizes
-function calculateTotalStock(item) {
-  const sizeColumns = ["s", "m", "l", "xl", "2xl", "3xl", "4xl", "5xl"];
+      // Enhanced single product lookup with barcode support
+      const product = await findProductByBarcode(itemCode);
 
-  return sizeColumns.reduce((total, size) => {
-    return total + (parseInt(item[size]) || 0);
-  }, 0);
-}
+      if (!product) {
+        console.log(`❌ Product not found for: ${itemCode}`);
+        return NextResponse.json(
+          {
+            found: false,
+            product: null,
+            error: `Product with code ${itemCode} not found`,
+            searchedFor: itemCode,
+          },
+          { status: 404 }
+        );
+      }
 
-// Generate search keywords
-function generateSearchKeywords(itemName, category, sleeve, colors) {
-  const keywords = [];
+      console.log(`✅ Product found: ${product.itemName}`);
+      return NextResponse.json({
+        found: true,
+        product,
+        success: true,
+        searchedFor: itemCode,
+      });
+    } else {
+      // Handle all products request with filters
+      const { searchParams } = new URL(request.url);
+      const category = searchParams.get("category");
+      const sleeve = searchParams.get("sleeve");
+      const minPrice = searchParams.get("minPrice");
+      const maxPrice = searchParams.get("maxPrice");
+      const sizes = searchParams.get("sizes");
 
-  if (itemName && typeof itemName === "string")
-    keywords.push(itemName.toLowerCase());
-  if (category && typeof category === "string")
-    keywords.push(category.toLowerCase());
-  if (sleeve && typeof sleeve === "string") keywords.push(sleeve.toLowerCase());
-  if (Array.isArray(colors)) {
-    colors.forEach((color) => {
-      if (color && typeof color === "string")
-        keywords.push(color.toLowerCase());
-    });
+      let products = await getProducts();
+
+      // Apply filters
+      if (category && category !== "all") {
+        products = products.filter((p) =>
+          p.category.toLowerCase().includes(category.toLowerCase())
+        );
+      }
+
+      if (sleeve && sleeve !== "all") {
+        products = products.filter((p) => p.sleeve === sleeve);
+      }
+
+      if (minPrice) {
+        products = products.filter((p) => p.price >= parseFloat(minPrice));
+      }
+
+      if (maxPrice) {
+        products = products.filter((p) => p.price <= parseFloat(maxPrice));
+      }
+
+      if (sizes) {
+        const requestedSizes = Array.isArray(sizes) ? sizes : [sizes];
+        products = products.filter((p) =>
+          requestedSizes.some((size) => p.sizes.some((s) => s.label === size))
+        );
+      }
+
+      // Generate filter metadata from all products (not filtered ones)
+      const allProducts = await getProducts();
+      const filterData = generateFilterMetadata(allProducts);
+
+      // Add barcode mapping info for debugging
+      const barcodeCount = allProducts.filter(
+        (p) => p.barcode && /^\d{12,15}$/.test(p.barcode)
+      ).length;
+
+      return NextResponse.json({
+        success: true,
+        products,
+        count: products.length,
+        total: allProducts.length,
+        filters: filterData,
+        meta: {
+          productsWithBarcodes: barcodeCount,
+          cacheAge: Date.now() - cacheTimestamp,
+        },
+      });
+    }
+  } catch (error) {
+    console.error("API Error:", error);
+    return NextResponse.json(
+      {
+        error: "Failed to fetch products",
+        details: error.message,
+      },
+      { status: 500 }
+    );
   }
-
-  return keywords;
 }
 
-// Generate filter metadata for frontend
-function generateFilterMetadata(allItems) {
+const generateFilterMetadata = (products) => {
   const categories = {};
   const sleeves = {};
   const colors = new Set();
-  const priceRanges = { min: Infinity, max: 0 };
+  let minPrice = Infinity;
+  let maxPrice = 0;
 
-  allItems.forEach((item) => {
+  products.forEach((product) => {
     // Category counts
-    const category = determineCategoryFromName(item.item_name);
-    categories[category] = (categories[category] || 0) + 1;
+    categories[product.category] = (categories[product.category] || 0) + 1;
 
     // Sleeve counts
-    const sleeve = detectSleeveType(item.item_name);
-    if (sleeve) {
-      sleeves[sleeve] = (sleeves[sleeve] || 0) + 1;
+    if (product.sleeve) {
+      sleeves[product.sleeve] = (sleeves[product.sleeve] || 0) + 1;
     }
 
     // Color collection
-    const itemColors = detectColorsFromName(item.item_name);
-    itemColors.forEach((color) => colors.add(color));
+    product.colors.forEach((color) => colors.add(color));
 
     // Price range
-    const price = parseFloat(item.basic_rate) || 0;
-    if (price > 0) {
-      priceRanges.min = Math.min(priceRanges.min, price);
-      priceRanges.max = Math.max(priceRanges.max, price);
+    if (product.price > 0) {
+      minPrice = Math.min(minPrice, product.price);
+      maxPrice = Math.max(maxPrice, product.price);
     }
   });
 
@@ -408,7 +479,9 @@ function generateFilterMetadata(allItems) {
     sleeves,
     colors: Array.from(colors),
     priceRange:
-      priceRanges.min !== Infinity ? priceRanges : { min: 0, max: 2000 },
-    totalProducts: allItems.length,
+      minPrice !== Infinity
+        ? { minPrice, maxPrice }
+        : { minPrice: 0, maxPrice: 2000 },
+    totalProducts: products.length,
   };
-}
+};
