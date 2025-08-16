@@ -5,7 +5,7 @@ import Footer from "@/components/shared/Footer";
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
 import { FaCamera } from "react-icons/fa";
 import { useRouter } from "next/navigation";
-import Quagga from "quagga";
+import Quagga from "@ericblade/quagga2";
 
 // Precompiled patterns for faster validation
 const INVALID_PATTERNS = new Set([
@@ -29,7 +29,7 @@ const isValidBarcode = (code) => {
   );
 };
 
-// Optimized scanner configuration
+// Optimized scanner configuration for Quagga2
 const SCANNER_CONFIG = {
   inputStream: {
     name: "Live",
@@ -156,7 +156,7 @@ export default function UserScanPage() {
 
       // Stop scanner immediately
       try {
-        Quagga.stop();
+        await Quagga.stop();
         setScanning(false);
       } catch (e) {
         console.warn("Scanner stop warning:", e);
@@ -191,28 +191,27 @@ export default function UserScanPage() {
       numOfWorkers: Math.min(navigator.hardwareConcurrency || 2, 4),
     };
 
-    Quagga.init(config, (err) => {
-      if (err) {
+    Quagga.init(config)
+      .then(() => {
+        try {
+          Quagga.start();
+          setScanning(true);
+          setScanStatus("Scanning for barcodes...");
+          isProcessingRef.current = false;
+
+          // Set up detection handler
+          Quagga.onDetected(handleDetection);
+
+          console.log("✅ Scanner initialized successfully");
+        } catch (startError) {
+          console.error("Scanner start error:", startError);
+          setScanStatus("❌ Failed to start scanner");
+        }
+      })
+      .catch((err) => {
         console.error("Scanner init error:", err);
         setScanStatus("❌ Camera initialization failed");
-        return;
-      }
-
-      try {
-        Quagga.start();
-        setScanning(true);
-        setScanStatus("Scanning for barcodes...");
-        isProcessingRef.current = false;
-
-        // Set up detection handler
-        Quagga.onDetected(handleDetection);
-
-        console.log("✅ Scanner initialized successfully");
-      } catch (startError) {
-        console.error("Scanner start error:", startError);
-        setScanStatus("❌ Failed to start scanner");
-      }
-    });
+      });
   }, [handleDetection]);
 
   // Open camera with permission check
@@ -247,7 +246,7 @@ export default function UserScanPage() {
   }, [initializeScanner]);
 
   // Clean shutdown
-  const handleCloseCamera = useCallback(() => {
+  const handleCloseCamera = useCallback(async () => {
     setCameraOpen(false);
     setScanning(false);
     setScanStatus("");
@@ -261,7 +260,7 @@ export default function UserScanPage() {
     }
 
     try {
-      Quagga.stop();
+      await Quagga.stop();
       Quagga.offDetected();
       Quagga.offProcessed();
     } catch (e) {
@@ -272,16 +271,19 @@ export default function UserScanPage() {
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      try {
-        if (detectionTimeoutRef.current) {
-          clearTimeout(detectionTimeoutRef.current);
+      const cleanup = async () => {
+        try {
+          if (detectionTimeoutRef.current) {
+            clearTimeout(detectionTimeoutRef.current);
+          }
+          await Quagga.stop();
+          Quagga.offDetected();
+          Quagga.offProcessed();
+        } catch (error) {
+          // Ignore cleanup errors
         }
-        Quagga.stop();
-        Quagga.offDetected();
-        Quagga.offProcessed();
-      } catch (error) {
-        // Ignore cleanup errors
-      }
+      };
+      cleanup();
     };
   }, []);
 
@@ -350,7 +352,7 @@ export default function UserScanPage() {
                 )}
 
                 {scanStatus === "✅ Product found!" && (
-                  <div className="text-green-600 font-bold text-lg animate-bounce">
+                  <div className="text-green-600 font-bold text-lg">
                     <p>{scanStatus}</p>
                     <p className="text-sm text-[#021137] mt-1">
                       Redirecting...
@@ -373,7 +375,7 @@ export default function UserScanPage() {
                   <p className="text-orange-600 font-semibold">{scanStatus}</p>
                 )}
 
-                {(scanStatus === "Initializing camera...") && (
+                {scanStatus === "Initializing camera..." && (
                   <div className="flex items-center justify-center gap-2 text-[#021137] font-semibold">
                     <div className="animate-spin w-5 h-5 border-2 border-[#021137] border-t-transparent rounded-full"></div>
                     <span>{scanStatus}</span>
