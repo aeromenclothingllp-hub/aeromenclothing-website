@@ -158,7 +158,8 @@ const Whoweserve = () => {
                 className="rounded-[12px] object-cover w-full sm:w-[150px] lg:w-[303px] h-[150px] sm:h-[220px] lg:h-[261px]"
               />
               <Image
-                src={getWhoWeServeImageUrl("2.jpg")}
+                // src={getWhoWeServeImageUrl("2.jpg")}
+                src="https://images.unsplash.com/photo-1561053720-76cd73ff22c3?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTR8fHNoaXJ0c3xlbnwwfHwwfHx8MA%3D%3D"
                 alt="Private label shirt manufacturing in India"
                 width={383}
                 height={261}
