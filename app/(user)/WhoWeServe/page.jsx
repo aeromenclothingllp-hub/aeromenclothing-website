@@ -13,6 +13,13 @@ import Image from "next/image";
 import FAQSection from "@/components/user/whoweserve/FAQSection";
 import Head from "next/head";
 
+const STATIC_ASSETS_BASE_URL = process.env.NEXT_PUBLIC_STATIC_ASSETS_URL;
+const WHO_WE_SERVE_IMAGES_PATH = "who-we-serve";
+
+// Helper for image URLs
+const getWhoWeServeImageUrl = (imageName) =>
+  `${STATIC_ASSETS_BASE_URL}/${WHO_WE_SERVE_IMAGES_PATH}/${imageName}`;
+
 const Whoweserve = () => {
   // --- FAQ Auto-scroll logic ---
   const faqScrollRef = useRef(null);
@@ -126,7 +133,7 @@ const Whoweserve = () => {
               className="font-extrabold text-[24px] sm:text-[40px] lg:text-[48px] leading-[28px] sm:leading-[48px] lg:leading-[56px] tracking-[-0.96px] sm:tracking-[-1.6px] lg:tracking-[-1.92px] font-['Montserrat'] text-[#021137] mb-3 sm:mb-4 text-center lg:text-left"
               style={{ minHeight: "auto", height: "auto" }}
             >
-              Who We Serve – Aeromen’s B2B Shirt Solutions
+              From High Streets to Hypermarkets - We Deliver
             </h1>
             <p
               className="font-['Open_Sans'] text-[14px] sm:text-[18px] lg:text-[20px] font-medium text-[#021137] mb-4 sm:mb-6 tracking-[-0.56px] sm:tracking-[-0.72px] lg:tracking-[-0.8px] text-center lg:text-left"
@@ -144,14 +151,14 @@ const Whoweserve = () => {
             {/* Top Row */}
             <div className="grid grid-cols-2 sm:flex sm:flex-row gap-3 lg:gap-4 lg:ml-26.5">
               <Image
-                src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80"
+                src={getWhoWeServeImageUrl("1.jpg")}
                 alt="Premium checked shirts for retail chains"
                 width={303}
                 height={261}
                 className="rounded-[12px] object-cover w-full sm:w-[150px] lg:w-[303px] h-[150px] sm:h-[220px] lg:h-[261px]"
               />
               <Image
-                src="https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=800&q=80"
+                src={getWhoWeServeImageUrl("2.jpg")}
                 alt="Private label shirt manufacturing in India"
                 width={383}
                 height={261}
@@ -161,14 +168,14 @@ const Whoweserve = () => {
             {/* Bottom Row */}
             <div className="grid grid-cols-2 sm:flex sm:flex-row gap-3 lg:gap-4">
               <Image
-                src="https://images.unsplash.com/photo-1465101046530-73398c7f28ca?auto=format&fit=crop&w=800&q=80"
+                src={getWhoWeServeImageUrl("3.jpg")}
                 alt="Export quality shirts ready for shipment"
                 width={303}
                 height={261}
                 className="rounded-[12px] object-cover w-full sm:w-[150px] lg:w-[303px] h-[150px] sm:h-[220px] lg:h-[261px]"
               />
               <Image
-                src="https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=800&q=80"
+                src={getWhoWeServeImageUrl("4.jpg")}
                 alt="Corporate uniform shirts for hotels and offices"
                 width={491}
                 height={261}

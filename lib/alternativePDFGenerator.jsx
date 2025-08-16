@@ -7,8 +7,20 @@ export function generateOrderPDFBuffer(orderData) {
       console.log("📄 Generating PDF for order:", orderData.bookingId);
 
       const doc = new jsPDF("p", "mm", "a4");
+      const pageHeight = 297; // A4 height in mm
+      const marginBottom = 15; // Bottom margin
+      const maxY = pageHeight - marginBottom;
 
-      // Helper function to draw bordered table
+      // Helper function to check if we need a new page
+      const checkPageBreak = (currentY, requiredHeight) => {
+        if (currentY + requiredHeight > maxY) {
+          doc.addPage();
+          return 15; // Return new Y position with top margin
+        }
+        return currentY;
+      };
+
+      // Helper function to draw bordered table with page break support
       const drawBorderedTable = (
         startX,
         startY,
@@ -19,64 +31,73 @@ export function generateOrderPDFBuffer(orderData) {
         rowHeight = 6
       ) => {
         let currentY = startY;
-
-        // Draw outer border first
         const totalWidth = colWidths.reduce((a, b) => a + b, 0);
-        const totalHeight = headerHeight + data.length * rowHeight;
-        doc.setLineWidth(0.5);
-        doc.rect(startX, currentY, totalWidth, totalHeight);
 
-        // Draw headers with background
-        doc.setFillColor(245, 245, 245);
-        doc.rect(startX, currentY, totalWidth, headerHeight, "F");
+        // Check if we need a new page for the table start
+        currentY = checkPageBreak(currentY, headerHeight + rowHeight * 2);
 
-        let currentX = startX;
-        doc.setFontSize(8);
-        doc.setFont("helvetica", "bold");
+        // Draw table header
+        const drawTableHeader = (yPos) => {
+          // Draw header background
+          doc.setFillColor(245, 245, 245);
+          doc.rect(startX, yPos, totalWidth, headerHeight, "F");
 
-        // Draw header borders and text
-        headers.forEach((header, i) => {
-          // Draw vertical lines for each column
-          if (i > 0)
-            doc.line(currentX, currentY, currentX, currentY + totalHeight);
+          // Draw header borders
+          doc.setLineWidth(0.5);
+          doc.rect(startX, yPos, totalWidth, headerHeight);
 
-          // Handle multi-line headers
-          const textX = currentX + colWidths[i] / 2;
-          if (header === "Taxable Value") {
-            doc.text("Taxable", textX, currentY + 4, { align: "center" });
-            doc.text("Value", textX, currentY + 7.5, { align: "center" });
-          } else {
-            doc.text(header, textX, currentY + 6, { align: "center" });
-          }
-          currentX += colWidths[i];
-        });
+          let currentX = startX;
+          doc.setFontSize(8);
+          doc.setFont("helvetica", "bold");
 
-        currentY += headerHeight;
+          // Draw header text and vertical lines
+          headers.forEach((header, i) => {
+            // Draw vertical lines for each column
+            if (i > 0) {
+              doc.line(currentX, yPos, currentX, yPos + headerHeight);
+            }
 
-        // Draw horizontal line after header
-        doc.line(startX, currentY, startX + totalWidth, currentY);
+            // Handle multi-line headers
+            const textX = currentX + colWidths[i] / 2;
+            if (header === "Taxable Value") {
+              doc.text("Taxable", textX, yPos + 4, { align: "center" });
+              doc.text("Value", textX, yPos + 7.5, { align: "center" });
+            } else {
+              doc.text(header, textX, yPos + 6, { align: "center" });
+            }
+            currentX += colWidths[i];
+          });
+
+          return yPos + headerHeight;
+        };
+
+        // Draw initial header
+        currentY = drawTableHeader(currentY);
 
         // Draw data rows
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
 
         data.forEach((row, rowIndex) => {
-          currentX = startX;
-
-          // Draw horizontal line for each row
-          if (rowIndex < data.length - 1) {
-            doc.line(
-              startX,
-              currentY + rowHeight,
-              startX + totalWidth,
-              currentY + rowHeight
-            );
+          // Check if we need a new page for this row
+          if (currentY + rowHeight > maxY) {
+            doc.addPage();
+            currentY = 15; // Top margin on new page
+            // Redraw header on new page
+            currentY = drawTableHeader(currentY);
           }
+
+          let currentX = startX;
+
+          // Draw the row border
+          doc.setLineWidth(0.5);
+          doc.rect(startX, currentY, totalWidth, rowHeight);
 
           row.forEach((cell, i) => {
             // Draw vertical lines for each column
-            if (i > 0)
-              doc.line(currentX, startY, currentX, startY + totalHeight);
+            if (i > 0) {
+              doc.line(currentX, currentY, currentX, currentY + rowHeight);
+            }
 
             const cellText = cell.toString();
             if (cellText) {
@@ -351,15 +372,16 @@ export function generateOrderPDFBuffer(orderData) {
         Object.keys(sizeQuantities).forEach((size) => {
           totalQuantities[size] += sizeQuantities[size];
         });
-        totalQuantities.total +=
-          Object.values(sizeQuantities).reduce((a, b) => a + b, 0);
+        totalQuantities.total += Object.values(sizeQuantities).reduce(
+          (a, b) => a + b,
+          0
+        );
         grandTotal +=
           (normalQty > 0 ? normalTotal : 0) +
           ["3XL", "4XL", "5XL"].reduce(
             (sum, size) =>
               sum +
-              (sizeQuantities[size] || 0) *
-                parseFloat(sizes[size]?.price || 0),
+              (sizeQuantities[size] || 0) * parseFloat(sizes[size]?.price || 0),
             0
           );
       });
@@ -382,7 +404,7 @@ export function generateOrderPDFBuffer(orderData) {
         grandTotal.toFixed(2),
       ]);
 
-      // Create table
+      // Create table with page break support
       const headers = [
         "Sr.No",
         "Description of Goods",
@@ -401,8 +423,8 @@ export function generateOrderPDFBuffer(orderData) {
       ];
       const colWidths = [12, 35, 25, 8, 8, 8, 8, 9, 9, 9, 9, 12, 12, 22];
 
-      const tableStartY = reqY + reqHeight + 4; // Instead of 132
-      const finalTableY = drawBorderedTable(
+      const tableStartY = reqY + reqHeight + 4;
+      let finalTableY = drawBorderedTable(
         15,
         tableStartY,
         headers,
@@ -411,6 +433,9 @@ export function generateOrderPDFBuffer(orderData) {
         10,
         6
       );
+
+      // Check if we need a new page for footer content
+      finalTableY = checkPageBreak(finalTableY, 60); // Estimate needed space for footer
 
       // Bank details section
       const bankY = finalTableY + 10;
@@ -430,8 +455,11 @@ export function generateOrderPDFBuffer(orderData) {
         bankY + 8
       );
 
+      // Check if we need a new page for terms & conditions
+      let termsY = bankY + 18;
+      termsY = checkPageBreak(termsY, 35); // Terms box height
+
       // Terms & Conditions box
-      const termsY = bankY + 18;
       doc.rect(15, termsY, 180, 35);
 
       doc.setFontSize(9);
@@ -448,8 +476,10 @@ export function generateOrderPDFBuffer(orderData) {
       doc.setFontSize(7);
       doc.setFont("helvetica", "normal");
       terms.forEach((term, i) => {
-        if (termsY + 15 + i * 5 < 280) {
-          doc.text(term, 18, termsY + 15 + i * 5, { maxWidth: 175 });
+        const textY = termsY + 15 + i * 5;
+        if (textY < termsY + 30) {
+          // Make sure text fits within the terms box
+          doc.text(term, 18, textY, { maxWidth: 175 });
         }
       });
 
@@ -458,7 +488,7 @@ export function generateOrderPDFBuffer(orderData) {
       const pdfBuffer = Buffer.from(pdfOutput);
 
       console.log(
-        "✅ PDF generated successfully with updated format, size:",
+        "✅ PDF generated successfully with page breaks, size:",
         pdfBuffer.length,
         "bytes"
       );

@@ -6,6 +6,7 @@ const nextConfig = {
       "your-bucket-name.s3.ap-south-1.amazonaws.com", // Replace with actual bucket
       "images.unsplash.com",
       "randomuser.me",
+      "d3smgio1mi5dqr.cloudfront.net", // <-- Add this line
     ],
     formats: ["image/webp", "image/avif"], // Enable modern formats
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
