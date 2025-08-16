@@ -61,7 +61,7 @@ const SolidHeader = () => {
           <div className="absolute left-1/2 transform -translate-x-1/2">
             <Link href="/">
               <img
-                src="/aeromen-card-img.png"
+                src="/aeromen-card-img2.png"
                 alt="Aeromen Logo"
                 className="h-7 object-contain cursor-pointer m-0 p-0"
               />
@@ -90,7 +90,7 @@ const SolidHeader = () => {
         <div className="hidden md:flex justify-center py-2 mb-6">
           <Link href="/">
             <img
-              src="/aeromen-card-img.png"
+              src="/aeromen-card-img2.png"
               alt="Aeromen Logo"
               className="h-12 object-contain cursor-pointer m-0 p-0"
               style={{ marginTop: '-12px' }}
