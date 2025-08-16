@@ -240,7 +240,7 @@ export default function ScanPage() {
       const validation = validateProduct(code);
 
       if (!validation.found) {
-        setScanStatus("❌ Product not found");
+        setScanStatus("Product not found");
         setLastScannedCode(code);
         isProcessingRef.current = false;
 
@@ -631,7 +631,7 @@ export default function ScanPage() {
                   </div>
                 )}
 
-                {scanStatus === "❌ Product not found" && (
+                {scanStatus === " Product not found" && (
                   <div className="text-red-600 font-semibold">
                     <p className="text-lg">{scanStatus}</p>
                     {lastScannedCode && (

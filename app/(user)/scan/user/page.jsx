@@ -125,7 +125,7 @@ export default function UserScanPage() {
 
       // Quick validation check
       if (!isValidBarcode(code)) {
-        // setScanStatus("⚠️ Invalid barcode"); // Don't show invalid barcode on UI
+        // setScanStatus("Invalid barcode"); // Don't show invalid barcode on UI
         // Optionally, you can keep scanning silently or add a subtle effect if needed
         return;
       }
@@ -138,7 +138,7 @@ export default function UserScanPage() {
       const validation = validateProduct(code);
 
       if (!validation.found) {
-        setScanStatus("❌ Product not found");
+        setScanStatus("Product not found");
         setLastScannedCode(code);
         isProcessingRef.current = false;
 
@@ -205,12 +205,12 @@ export default function UserScanPage() {
           console.log("✅ Scanner initialized successfully");
         } catch (startError) {
           console.error("Scanner start error:", startError);
-          setScanStatus("❌ Failed to start scanner");
+          setScanStatus("Failed to start scanner");
         }
       })
       .catch((err) => {
         console.error("Scanner init error:", err);
-        setScanStatus("❌ Camera initialization failed");
+        setScanStatus("Camera initialization failed");
       });
   }, [handleDetection]);
 
@@ -234,7 +234,7 @@ export default function UserScanPage() {
     } catch (error) {
       console.error("Camera access error:", error);
       setCameraOpen(false);
-      setScanStatus("❌ Camera access required");
+      setScanStatus("Camera access required");
 
       setTimeout(() => {
         alert(
@@ -360,7 +360,7 @@ export default function UserScanPage() {
                   </div>
                 )}
 
-                {scanStatus === "❌ Product not found" && (
+                {scanStatus === " Product not found" && (
                   <div className="text-red-600 font-semibold">
                     <p className="text-lg">{scanStatus}</p>
                     {lastScannedCode && (
