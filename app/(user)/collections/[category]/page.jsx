@@ -10,8 +10,6 @@ import {
   FiChevronLeft,
   FiChevronRight,
 } from "react-icons/fi";
-import Image from "next/image";
-import Link from "next/link";
 
 const Footer = lazy(() => import("@/components/shared/Footer"));
 const QuickEnquiry = lazy(() => import("@/components/shared/QuickEnquiry"));
@@ -212,17 +210,13 @@ export default function CategoryCollectionsPage() {
 
   function ProductCard({ product, index }) {
     const [imgError, setImgError] = useState(false);
-    const [imgLoading, setImgLoading] = useState(true);
+    const router = useRouter();
 
-    // Create optimized image URL with fallback
+    // Create image URL with fallback
     const getImageUrl = () => {
       if (product.image) return product.image;
       return `/api/images/${product.itemCode || product.id}`;
     };
-
-    // Generate blur data URL for placeholder
-    const blurDataURL =
-      "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknyLli+GT5QjgFmVmBzAALEgggg+QgMBBBBBBBBB/9k=";
 
     return (
       <div
@@ -242,33 +236,14 @@ export default function CategoryCollectionsPage() {
           style={{ aspectRatio: "1/1" }}
         >
           {!imgError ? (
-            <>
-              {imgLoading && (
-                <div className="absolute inset-0 bg-gray-200 animate-pulse rounded-t-[12px] md:rounded-t-[16px]" />
-              )}
-              <Image
-                src={getImageUrl()}
-                alt={product.title || product.name}
-                fill
-                className={`w-full h-full object-cover rounded-t-[12px] md:rounded-t-[16px] transition-opacity duration-300 ${
-                  imgLoading ? "opacity-0" : "opacity-100"
-                }`}
-                style={{
-                  objectFit: "contain",
-                  objectPosition: "center",
-                }}
-                onError={() => {
-                  setImgError(true);
-                  setImgLoading(false);
-                }}
-                onLoad={() => setImgLoading(false)}
-                sizes="(max-width: 768px) 180px, 250px"
-                priority={index < 4} // Prioritize first 4 images
-                placeholder="blur"
-                blurDataURL={blurDataURL}
-                quality={75} // Reduce quality for faster loading
-              />
-            </>
+            <img
+              src={getImageUrl()}
+              alt={product.title || product.name || "Product image"}
+              className="w-full h-full object-contain rounded-t-[12px] md:rounded-t-[16px]"
+              style={{ objectFit: "contain", objectPosition: "center" }}
+              onError={() => setImgError(true)}
+              loading={index < 6 ? "eager" : "lazy"}
+            />
           ) : (
             <span className="text-[#818181] text-xs md:text-base font-semibold">
               Image Unavailable
@@ -276,11 +251,9 @@ export default function CategoryCollectionsPage() {
           )}
         </div>
         <div className="flex flex-col px-2 pt-1 pb-2 gap-0.5 relative h-[80px] rounded-b-[12px] bg-white md:px-4 md:pt-2 md:pb-2 md:gap-1 md:h-[120px] md:rounded-b-[16px]">
-          <Image
+          <img
             src="/aeromen-card-img.png"
             alt="Aeromen Logo"
-            width={80}
-            height={24}
             className="w-12 h-4 object-contain mb-0.5 md:w-20 md:h-7 md:mb-0"
           />
           <span

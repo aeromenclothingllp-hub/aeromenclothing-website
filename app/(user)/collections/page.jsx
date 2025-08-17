@@ -13,6 +13,7 @@ import SolidHeader from "@/components/shared/SolidHeader";
 import HeroSection from "@/components/user/collections/hero-section";
 import { FiFilter, FiX, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { useRouter } from "next/navigation";
+// Remove this line:
 import Image from "next/image";
 import Link from "next/link";
 const Footer = React.lazy(() => import("@/components/shared/Footer"));
@@ -992,6 +993,11 @@ export default function CollectionsPage() {
 const ProductCard = React.memo(function ProductCard({ product, index }) {
   const [imgError, setImgError] = React.useState(false);
   const router = useRouter();
+
+  const handleImageError = () => {
+    setImgError(true);
+  };
+
   return (
     <Link href={`/ProductPage/${product.itemCode || product.id}`} tabIndex={0}>
       <div
@@ -1006,22 +1012,19 @@ const ProductCard = React.memo(function ProductCard({ product, index }) {
             router.push(`/ProductPage/${product.itemCode || product.id}`);
         }}
       >
-        {/* Product Image */}
+        {/* Product Image - Using regular img tag instead of Next.js Image */}
         <div
           className="w-full relative rounded-t-[12px] h-[160px] md:rounded-t-[16px] md:h-[270px] border-b-0 md:border md:border-[#9EAFC6] bg-gray-200 flex items-center justify-center"
           style={{ aspectRatio: "1/1" }}
         >
           {!imgError ? (
-            <Image
+            <img
               src={`/api/images/${product.itemCode || product.id}`}
-              alt={product.title}
-              fill
-              className="w-full h-full object-cover rounded-t-[12px] md:rounded-t-[16px]"
+              alt={product.title || "Product image"}
+              className="w-full h-full object-contain rounded-t-[12px] md:rounded-t-[16px]"
               style={{ objectFit: "contain", objectPosition: "center" }}
-              onError={() => setImgError(true)}
-              sizes="(max-width: 768px) 100vw, 250px"
-              priority={index < 6}
-              loading={index < 6 ? "eager" : "lazy"} // lazy load non-priority images
+              onError={handleImageError}
+              loading={index < 6 ? "eager" : "lazy"}
             />
           ) : (
             <span className="text-[#818181] text-xs md:text-base font-semibold">
@@ -1031,11 +1034,10 @@ const ProductCard = React.memo(function ProductCard({ product, index }) {
         </div>
         {/* Caption */}
         <div className="flex flex-col px-2 pt-1 pb-2 gap-0.5 relative h-[80px] rounded-b-[12px] bg-white md:px-4 md:pt-2 md:pb-2 md:gap-1 md:h-[120px] md:rounded-b-[16px]">
-          <Image
+          {/* Use regular img for logo too */}
+          <img
             src="/aeromen-card-img.png"
             alt="Aeromen Logo"
-            width={80}
-            height={24}
             className="w-12 h-4 object-contain mb-0.5 md:w-20 md:h-7 md:mb-0"
           />
           <span
