@@ -42,7 +42,7 @@ const CARD_DATA = [
   },
   {
     title: "Trusted\nNation wide",
-    desc: "Over 20 years in business. Trusted by 500+ retailers.\n1M+ shirts delivered with 88% on-time dispatch rate last year.",
+    desc: "Over 20 years in business. Trusted by 3000+ retailers.\n1M+ shirts delivered with 88% on-time dispatch rate last year.",
     number: "05",
     img: "https://images.unsplash.com/photo-1465101046530-73398c7f28ca",
   },
