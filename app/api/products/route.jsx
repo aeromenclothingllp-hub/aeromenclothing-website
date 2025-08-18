@@ -248,41 +248,27 @@ const enhanceProductData = (item) => {
   };
 };
 
-// NEW: Paginated fetch function
-const fetchPaginatedProducts = async (page = 1, limit = 50) => {
+// Get ALL products (for Collections page and backwards compatibility)
+const getAllProducts = async () => {
   const client = initializeClient();
   let allItems = [];
   let lastEvaluatedKey = null;
-  let scannedCount = 0;
-  const startIndex = (page - 1) * limit;
-  const endIndex = startIndex + limit;
 
   try {
-    // If we have cached data and it's still valid, use it for pagination
+    // Check cache first
     const now = Date.now();
     if (productsCache && now - cacheTimestamp < CACHE_TTL) {
-      const enhancedProducts = productsCache;
-      const paginatedProducts = enhancedProducts.slice(startIndex, endIndex);
-
-      return {
-        products: paginatedProducts,
-        pagination: {
-          currentPage: page,
-          totalPages: Math.ceil(enhancedProducts.length / limit),
-          totalProducts: enhancedProducts.length,
-          hasNext: endIndex < enhancedProducts.length,
-          hasPrev: page > 1,
-          limit,
-        },
-        fromCache: true,
-      };
+      console.log("🎯 Returning cached products");
+      return productsCache;
     }
 
-    // If no cache, fetch all products and cache them (this runs once every 5 minutes)
+    console.log("🔄 Fetching fresh products from DynamoDB");
+
+    // Fetch ALL products from DynamoDB
     do {
       const params = {
         TableName: process.env.AWS_DYNAMODB_PRODUCTS_TABLE,
-        Limit: 1000,
+        Limit: 1000, // Increased batch size for efficiency
       };
 
       if (lastEvaluatedKey) {
@@ -296,52 +282,49 @@ const fetchPaginatedProducts = async (page = 1, limit = 50) => {
       }
 
       lastEvaluatedKey = result.LastEvaluatedKey;
-      scannedCount++;
     } while (lastEvaluatedKey);
 
-    // Enhance all products and cache them
+    console.log(`📦 Fetched ${allItems.length} raw items from DynamoDB`);
+
+    // Enhance all products
     const enhancedProducts = allItems.map(enhanceProductData);
+
+    // Update cache
     productsCache = enhancedProducts;
     cacheTimestamp = now;
 
-    // Return paginated results
-    const paginatedProducts = enhancedProducts.slice(startIndex, endIndex);
-
-    return {
-      products: paginatedProducts,
-      pagination: {
-        currentPage: page,
-        totalPages: Math.ceil(enhancedProducts.length / limit),
-        totalProducts: enhancedProducts.length,
-        hasNext: endIndex < enhancedProducts.length,
-        hasPrev: page > 1,
-        limit,
-      },
-      fromCache: false,
-    };
+    console.log(`✅ Enhanced and cached ${enhancedProducts.length} products`);
+    return enhancedProducts;
   } catch (error) {
-    console.error("Error fetching paginated products:", error);
+    console.error("Error fetching all products:", error);
     throw error;
   }
 };
 
-// NEW: Get all products (for backwards compatibility)
-const getProducts = async () => {
-  const now = Date.now();
+// Paginated fetch function (for future use)
+const fetchPaginatedProducts = async (page = 1, limit = 50) => {
+  const allProducts = await getAllProducts();
+  const startIndex = (page - 1) * limit;
+  const endIndex = startIndex + limit;
+  const paginatedProducts = allProducts.slice(startIndex, endIndex);
 
-  // Return cached data if still valid
-  if (productsCache && now - cacheTimestamp < CACHE_TTL) {
-    return productsCache;
-  }
-
-  // Fetch all products using pagination function and return all
-  const result = await fetchPaginatedProducts(1, 10000); // Large limit to get all
-  return result.products;
+  return {
+    products: paginatedProducts,
+    pagination: {
+      currentPage: page,
+      totalPages: Math.ceil(allProducts.length / limit),
+      totalProducts: allProducts.length,
+      hasNext: endIndex < allProducts.length,
+      hasPrev: page > 1,
+      limit,
+    },
+    fromCache: productsCache && Date.now() - cacheTimestamp < CACHE_TTL,
+  };
 };
 
 // Enhanced product search function for barcode lookups
 const findProductByBarcode = async (barcode) => {
-  const products = await getProducts();
+  const products = await getAllProducts();
 
   // Multiple search strategies for barcode matching
   const searchStrategies = [
@@ -380,7 +363,7 @@ const findProductByBarcode = async (barcode) => {
   return null;
 };
 
-// Main GET handler - NOW WITH PAGINATION SUPPORT
+// Main GET handler - FIXED TO RETURN ALL PRODUCTS FOR COLLECTIONS PAGE
 export async function GET(request, context) {
   try {
     const { pathname, searchParams } = new URL(request.url);
@@ -418,72 +401,97 @@ export async function GET(request, context) {
         searchedFor: itemCode,
       });
     } else {
-      // NEW: Handle paginated products request
-      const page = parseInt(searchParams.get("page")) || 1;
-      const limit = parseInt(searchParams.get("limit")) || 50;
-      const category = searchParams.get("category");
-      const sleeve = searchParams.get("sleeve");
-      const minPrice = searchParams.get("minPrice");
-      const maxPrice = searchParams.get("maxPrice");
-      const sizes = searchParams.get("sizes");
+      // FIXED: Always return ALL products for Collections page
+      console.log("📋 Collections page requesting all products");
 
-      // Get paginated products
-      const paginatedResult = await fetchPaginatedProducts(page, limit);
-      let products = paginatedResult.products;
+      // Check if pagination is specifically requested
+      const page = searchParams.get("page");
+      const limit = searchParams.get("limit");
+      const isPaginationRequested = page || limit;
 
-      // Apply filters to paginated results
-      if (category && category !== "all") {
-        products = products.filter((p) =>
-          p.category.toLowerCase().includes(category.toLowerCase())
+      if (isPaginationRequested) {
+        // Handle paginated request
+        const pageNum = parseInt(page) || 1;
+        const limitNum = parseInt(limit) || 50;
+        const paginatedResult = await fetchPaginatedProducts(pageNum, limitNum);
+
+        console.log(
+          `📄 Returning paginated results: page ${pageNum}, ${paginatedResult.products.length} products`
         );
-      }
 
-      if (sleeve && sleeve !== "all") {
-        products = products.filter((p) => p.sleeve === sleeve);
-      }
+        return NextResponse.json({
+          success: true,
+          products: paginatedResult.products,
+          count: paginatedResult.products.length,
+          pagination: paginatedResult.pagination,
+          filters: generateFilterMetadata(await getAllProducts()),
+          meta: {
+            fromCache: paginatedResult.fromCache,
+            isPaginated: true,
+          },
+        });
+      } else {
+        // Return ALL products for Collections page
+        const allProducts = await getAllProducts();
 
-      if (minPrice) {
-        products = products.filter((p) => p.price >= parseFloat(minPrice));
-      }
+        // Apply any filters if provided
+        let filteredProducts = allProducts;
 
-      if (maxPrice) {
-        products = products.filter((p) => p.price <= parseFloat(maxPrice));
-      }
+        const category = searchParams.get("category");
+        const sleeve = searchParams.get("sleeve");
+        const minPrice = searchParams.get("minPrice");
+        const maxPrice = searchParams.get("maxPrice");
+        const sizes = searchParams.get("sizes");
 
-      if (sizes) {
-        const requestedSizes = Array.isArray(sizes) ? sizes : [sizes];
-        products = products.filter((p) =>
-          requestedSizes.some((size) => p.sizes.some((s) => s.label === size))
+        if (category && category !== "all") {
+          filteredProducts = filteredProducts.filter((p) =>
+            p.category.toLowerCase().includes(category.toLowerCase())
+          );
+        }
+
+        if (sleeve && sleeve !== "all") {
+          filteredProducts = filteredProducts.filter(
+            (p) => p.sleeve === sleeve
+          );
+        }
+
+        if (minPrice) {
+          filteredProducts = filteredProducts.filter(
+            (p) => p.price >= parseFloat(minPrice)
+          );
+        }
+
+        if (maxPrice) {
+          filteredProducts = filteredProducts.filter(
+            (p) => p.price <= parseFloat(maxPrice)
+          );
+        }
+
+        if (sizes) {
+          const requestedSizes = Array.isArray(sizes) ? sizes : [sizes];
+          filteredProducts = filteredProducts.filter((p) =>
+            requestedSizes.some((size) => p.sizes.some((s) => s.label === size))
+          );
+        }
+
+        console.log(
+          `📦 Returning ${filteredProducts.length} products out of ${allProducts.length} total`
         );
+
+        return NextResponse.json({
+          success: true,
+          products: filteredProducts,
+          count: filteredProducts.length,
+          filters: generateFilterMetadata(allProducts),
+          meta: {
+            totalProducts: allProducts.length,
+            filteredProducts: filteredProducts.length,
+            fromCache: productsCache && Date.now() - cacheTimestamp < CACHE_TTL,
+            isPaginated: false,
+            cacheAge: Date.now() - cacheTimestamp,
+          },
+        });
       }
-
-      // Generate filter metadata from all products (only if first page or no cache)
-      let filterData = {};
-      if (page === 1 || !paginatedResult.fromCache) {
-        const allProducts = await getProducts();
-        filterData = generateFilterMetadata(allProducts);
-      }
-
-      // Add barcode mapping info for debugging
-      const allProducts = await getProducts();
-      const barcodeCount = allProducts.filter(
-        (p) => p.barcode && /^\d{12,15}$/.test(p.barcode)
-      ).length;
-
-      return NextResponse.json({
-        success: true,
-        products,
-        count: products.length,
-        pagination: paginatedResult.pagination,
-        filters: filterData,
-        meta: {
-          productsWithBarcodes: barcodeCount,
-          cacheAge: Date.now() - cacheTimestamp,
-          fromCache: paginatedResult.fromCache,
-          page,
-          limit,
-        },
-      });
     }
   } catch (error) {
     console.error("API Error:", error);
