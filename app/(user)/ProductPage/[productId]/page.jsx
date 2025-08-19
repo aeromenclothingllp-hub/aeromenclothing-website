@@ -205,9 +205,9 @@ export default function ProductPage() {
       <div className={montserrat.className}>
         <SolidHeader />
         <div className="min-h-screen flex items-center justify-center bg-[#F8F8F8]">
-          <span className="text-[#021137] text-xl font-semibold">
-            Loading product...
-          </span>
+          <div className="flex flex-col items-center">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#021137] mb-4"></div>
+          </div>
         </div>
         <Footer />
       </div>

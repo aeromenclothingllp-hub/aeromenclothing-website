@@ -409,7 +409,9 @@ export default function CollectionsPage() {
         <HeroSection />
         <div className="min-h-screen w-full flex justify-center items-center bg-[#F8F8F8]">
           <div className="text-center animate-fadeIn">
-            <div className="loader mx-auto mb-4"></div>
+            <div className="flex justify-center mb-4">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#021137]"></div>
+            </div>
             <p className="mt-4 text-[#021137] font-medium">
               Loading products...
             </p>
@@ -428,27 +430,6 @@ export default function CollectionsPage() {
             sectionRef={quickEnquiryRef}
           />
         </Suspense>
-        <style>{`
-          .loader {
-            border: 6px solid #f3f3f3;
-            border-top: 6px solid #021137;
-            border-radius: 50%;
-            width: 60px;
-            height: 60px;
-            animation: spin 1s linear infinite;
-          }
-          @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-          }
-          .animate-fadeIn {
-            animation: fadeIn 0.7s ease-in;
-          }
-          @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-          }
-        `}</style>
       </div>
     );
   }
