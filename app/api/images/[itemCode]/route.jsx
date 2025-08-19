@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner"; // <-- Add this import
 
 const CLOUDFRONT_DOMAIN = process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN;
 
@@ -21,34 +22,50 @@ export async function GET(request, context) {
     const itemCode = params.itemCode;
 
     if (!itemCode) {
-      return new NextResponse(null, { status: 400 });
+      return new NextResponse(null, { status: 404 });
     }
 
-    // Try different extensions
+    // Check if S3 bucket is empty or image doesn't exist
     const extensions = ["jpg", "JPG", "png", "PNG", "jpeg", "JPEG"];
+    let foundExt = null;
 
     for (const ext of extensions) {
-      const imageUrl = `${CLOUDFRONT_DOMAIN}/${itemCode}.${ext}`;
-
       try {
-        // Check if image exists via HEAD request
-        const response = await fetch(imageUrl, { method: "HEAD" });
+        const command = new GetObjectCommand({
+          Bucket: process.env.AWS_S3_BUCKET_IMAGES,
+          Key: `${itemCode}.${ext}`,
+        });
 
-        if (response.ok) {
-          // Redirect to CloudFront URL instead of serving through Next.js
-          return NextResponse.redirect(imageUrl, {
-            status: 301,
-            headers: {
-              "Cache-Control": "public, max-age=31536000, immutable",
-            },
-          });
-        }
+        await s3Client.send(command);
+        foundExt = ext;
+        break;
       } catch (error) {
+        // Image doesn't exist, continue checking other extensions
         continue;
       }
     }
 
-    return new NextResponse(null, { status: 404 });
+    if (!foundExt) {
+      // Return 404 instead of trying other sources
+      return new NextResponse(null, { status: 404 });
+    }
+
+    // If image is found in S3, generate a presigned URL for direct access
+    const command = new GetObjectCommand({
+      Bucket: process.env.AWS_S3_BUCKET_IMAGES,
+      Key: `${itemCode}.${foundExt}`,
+    });
+
+    const url = await getSignedUrl(s3Client, command, {
+      expiresIn: 3600, // 1 hour
+    });
+
+    return NextResponse.redirect(url, {
+      status: 301,
+      headers: {
+        "Cache-Control": "public, max-age=31536000, immutable",
+      },
+    });
   } catch (error) {
     console.error("Error serving image:", error);
     return new NextResponse(null, { status: 500 });

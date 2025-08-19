@@ -992,10 +992,16 @@ export default function CollectionsPage() {
 // Memoize ProductCard and FilterTag
 const ProductCard = React.memo(function ProductCard({ product, index }) {
   const [imgError, setImgError] = React.useState(false);
+  const [imgLoading, setImgLoading] = React.useState(true);
   const router = useRouter();
 
   const handleImageError = () => {
     setImgError(true);
+    setImgLoading(false);
+  };
+
+  const handleImageLoad = () => {
+    setImgLoading(false);
   };
 
   return (
@@ -1012,20 +1018,31 @@ const ProductCard = React.memo(function ProductCard({ product, index }) {
             router.push(`/ProductPage/${product.itemCode || product.id}`);
         }}
       >
-        {/* Product Image - Using regular img tag instead of Next.js Image */}
+        {/* Product Image - With loading spinner and error fallback */}
         <div
           className="w-full relative rounded-t-[12px] h-[160px] md:rounded-t-[16px] md:h-[270px] border-b-0 md:border md:border-[#9EAFC6] bg-gray-200 flex items-center justify-center"
           style={{ aspectRatio: "1/1" }}
         >
           {!imgError ? (
-            <img
-              src={`/api/images/${product.itemCode || product.id}`}
-              alt={product.title || "Product image"}
-              className="w-full h-full object-contain rounded-t-[12px] md:rounded-t-[16px]"
-              style={{ objectFit: "contain", objectPosition: "center" }}
-              onError={handleImageError}
-              loading={index < 6 ? "eager" : "lazy"}
-            />
+            <>
+              {imgLoading && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#021137]"></div>
+                </div>
+              )}
+              <img
+                src={`/api/images/${product.itemCode || product.id}?t=${Date.now()}`}
+                alt={product.title || "Product image"}
+                className="w-full h-full object-contain rounded-t-[12px] md:rounded-t-[16px]"
+                onError={handleImageError}
+                onLoad={handleImageLoad}
+                loading={index < 6 ? "eager" : "lazy"}
+                style={{
+                  objectFit: "contain",
+                  objectPosition: "center",
+                }}
+              />
+            </>
           ) : (
             <span className="text-[#818181] text-xs md:text-base font-semibold">
               Image Unavailable
