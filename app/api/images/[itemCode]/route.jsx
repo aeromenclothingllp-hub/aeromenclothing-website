@@ -50,17 +50,10 @@ export async function GET(request, context) {
       return new NextResponse(null, { status: 404 });
     }
 
-    // If image is found in S3, generate a presigned URL for direct access
-    const command = new GetObjectCommand({
-      Bucket: process.env.AWS_S3_BUCKET_IMAGES,
-      Key: `${itemCode}.${foundExt}`,
-    });
+    // If image is found in S3, redirect to CloudFront URL for speed
+    const cloudfrontUrl = `https://${CLOUDFRONT_DOMAIN}/${itemCode}.${foundExt}`;
 
-    const url = await getSignedUrl(s3Client, command, {
-      expiresIn: 3600, // 1 hour
-    });
-
-    return NextResponse.redirect(url, {
+    return NextResponse.redirect(cloudfrontUrl, {
       status: 301,
       headers: {
         "Cache-Control": "public, max-age=31536000, immutable",
