@@ -10,26 +10,34 @@ const montserrat = Montserrat({
   variable: '--font-montserrat',
 });
 
+// Helper function for image URLs
+const STATIC_ASSETS_BASE_URL = process.env.NEXT_PUBLIC_STATIC_ASSETS_URL;
+const getHomeImageUrl = (imageName) => {
+  if (imageName.startsWith("http")) return imageName;
+  return `${STATIC_ASSETS_BASE_URL}/home/${imageName}`;
+};
+
+// Updated collectionsData with static images
 const collectionsData = [
   {
     label: 'Checks',
-    img: 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f',
-    hoverImg: 'https://images.unsplash.com/photo-1517841905240-472988babdf9',
+    img: getHomeImageUrl('6.jpg'),
+    hoverImg: getHomeImageUrl('7.png'),
   },
   {
     label: 'Prints',
-    img: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e',
-    hoverImg: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c',
+    img: getHomeImageUrl('8.jpg'),
+    hoverImg: getHomeImageUrl('9.jpg'),
   },
   {
     label: 'Stripes',
-    img: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308',
-    hoverImg: 'https://images.unsplash.com/photo-1465101046530-73398c7f28ca',
+    img: getHomeImageUrl('10.jpg'),
+    hoverImg: getHomeImageUrl('11.jpg'),
   },
   {
     label: 'Plains',
-    img: 'https://images.unsplash.com/photo-1519125323398-675f0ddb6308',
-    hoverImg: 'https://images.unsplash.com/photo-1465101046530-73398c7f28ca',
+    img: getHomeImageUrl('12.jpg'),
+    hoverImg: getHomeImageUrl('13.jpg'),
   },
 ];
 

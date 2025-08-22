@@ -10,19 +10,46 @@ const montserrat = Montserrat({
   variable: "--font-montserrat",
 });
 
+// Helper for static asset URLs
+const STATIC_ASSETS_BASE_URL = process.env.NEXT_PUBLIC_STATIC_ASSETS_URL;
+const getHeroImageUrl = (imageName) => {
+  if (imageName.startsWith("http")) return imageName;
+  return `${STATIC_ASSETS_BASE_URL}/header/${imageName}`;
+};
+
+// Desktop and mobile images
+const desktopImages = [
+  getHeroImageUrl("1.jpg"),
+  getHeroImageUrl("2.jpg"),
+  getHeroImageUrl("3.jpg"),
+];
+const mobileImages = [
+  getHeroImageUrl("m1.jpg"),
+  getHeroImageUrl("2.jpg"),
+  getHeroImageUrl("3.jpg"),
+];
+
 const Herowws = () => {
+  const [isMobile, setIsMobile] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  const images = ["home-image1.jpg", "home-image2.jpg", "home-image3.jpg"];
+  // Detect mobile/desktop
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  const images = isMobile ? mobileImages : desktopImages;
 
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentImageIndex((prevIndex) => (prevIndex + 1) % images.length);
-    }, 5000); // Change image every 5 seconds
-
+    }, 5000);
     return () => clearInterval(interval);
-  }, [images.length]);
+  }, [images.length, images]);
 
   return (
     <section
@@ -30,23 +57,23 @@ const Herowws = () => {
     >
       {/* Carousel Images */}
       <div className="absolute inset-0 w-full h-full z-0">
-        <div className="w-full h-full flex transition-transform duration-700 ease-in-out">
-          {images.map((image, index) => (
-            <img
-              key={index}
-              src={image}
-              alt={`Hero ${index + 1}`}
-              className="w-full h-full object-cover absolute inset-0 transition-opacity duration-700"
-              style={{
-                minHeight: "100%",
-                minWidth: "100%",
-                opacity: currentImageIndex === index ? 1 : 0,
-              }}
-            />
-          ))}
-        </div>
-        <div className="absolute inset-0 bg-black/40" />{" "}
-        {/* Overlay for readability */}
+        {images.map((image, index) => (
+          <img
+            key={index}
+            src={image}
+            alt={`Hero ${index + 1}`}
+            className="w-full h-full object-cover absolute left-0 transition-opacity duration-700"
+            style={{
+              top: isMobile ? "-1px" : "1px",
+              opacity: currentImageIndex === index ? 1 : 0,
+              transition: "opacity 0.7s",
+              objectFit: "cover",
+              width: "100%",
+              height: "100%",
+            }}
+          />
+        ))}
+        <div className="absolute inset-0 bg-black/40" />
       </div>
 
       {/* Header overlays the hero image - INCREASED Z-INDEX */}
