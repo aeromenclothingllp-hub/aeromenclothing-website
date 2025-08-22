@@ -15,36 +15,44 @@ const openSans = Open_Sans({
   variable: "--font-open-sans",
 });
 
+// Add this helper at the top (after imports)
+const STATIC_ASSETS_BASE_URL = process.env.NEXT_PUBLIC_STATIC_ASSETS_URL;
+const getHomeImageUrl = (imageName) => {
+  if (imageName.startsWith("http")) return imageName;
+  return `${STATIC_ASSETS_BASE_URL}/home/${imageName}`;
+};
+
+// Update CARD_DATA to use static images
 const CARD_DATA = [
   {
     title: "Premium mill fabric",
     desc: "We use only certified fabrics sourced from leading mills like Arvind, Monza, and more.",
     number: "01",
-    img: "https://images.unsplash.com/photo-1512436991641-6745cdb1723f",
+    img: getHomeImageUrl("1.jpg"),
   },
   {
     title: "Made for B2B",
     desc: "Over 1000 retailers across India rely on Aeromen for consistent quality, service, and support.",
     number: "02",
-    img: "https://images.unsplash.com/photo-1517841905240-472988babdf9",
+    img: getHomeImageUrl("2.jpg"),
   },
   {
     title: "100% In house\nmanufacturing",
     desc: "Every shirt is stitched, checked, and packed in-house to ensure consistent quality.",
     number: "03",
-    img: "https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e",
+    img: getHomeImageUrl("3.jpg"),
   },
   {
     title: "What we offer",
     desc: "Garments for retailers\nUniform manufacturing\nPrivate label support",
     number: "04",
-    img: "https://images.unsplash.com/photo-1519125323398-675f0ddb6308",
+    img: getHomeImageUrl("4.jpg"),
   },
   {
     title: "Trusted\nNation wide",
     desc: "Over 20 years in business. Trusted by 3000+ retailers.\n1M+ shirts delivered with 88% on-time dispatch rate last year.",
     number: "05",
-    img: "https://images.unsplash.com/photo-1465101046530-73398c7f28ca",
+    img: getHomeImageUrl("5.jpg"),
   },
 ];
 

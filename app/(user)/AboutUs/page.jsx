@@ -43,6 +43,13 @@ const montserrat = Montserrat({
   variable: "--font-montserrat",
 });
 
+const STATIC_ASSETS_BASE_URL = process.env.NEXT_PUBLIC_STATIC_ASSETS_URL;
+// Add this helper at the top (after your other helpers)
+const getAboutUsImageUrl = (imageName) => {
+  if (imageName.startsWith("http")) return imageName;
+  return `${STATIC_ASSETS_BASE_URL}/about-us/${imageName}`;
+};
+
 export default function Aboutus() {
   const clientSegments = [
     {
@@ -395,21 +402,21 @@ export default function Aboutus() {
           {/* Row 1 - 3 images on desktop, 2 on mobile */}
           <div className="grid grid-cols-2 md:flex md:flex-row gap-4 md:gap-6 lg:gap-6 w-full">
             <Image
-              src="https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=413&q=80"
+              src={getAboutUsImageUrl("2.jpg")}
               alt="Modern Aeromen shirt manufacturing facility"
               width={413}
               height={316}
               className="h-32 md:h-64 lg:h-[316px] w-full md:w-auto lg:w-[413px] object-cover rounded-2xl"
             />
             <Image
-              src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=413&q=80"
+              src={getAboutUsImageUrl("3.jpg")}
               alt="Aeromen premium shirts ready for dispatch"
               width={413}
               height={316}
               className="h-32 md:h-64 lg:h-[316px] w-full md:w-auto lg:w-[413px] object-cover rounded-2xl"
             />
             <Image
-              src="https://images.unsplash.com/photo-1464983953574-0892a716854b?auto=format&fit=crop&w=413&q=80"
+              src={getAboutUsImageUrl("4.jpg")}
               alt="B2B shirt manufacturer team at Aeromen"
               width={413}
               height={316}
@@ -419,14 +426,14 @@ export default function Aboutus() {
           {/* Row 2 - 2 images on desktop, 2 on mobile */}
           <div className="grid grid-cols-2 md:flex md:flex-row gap-4 md:gap-6 lg:gap-6 w-full lg:ml-8">
             <Image
-              src="https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=632&q=80"
+              src={getAboutUsImageUrl("5.jpg")}
               alt="Quality check"
               width={632}
               height={316}
               className="h-32 md:h-64 lg:h-[316px] w-full md:w-auto lg:w-[632px] object-cover rounded-2xl"
             />
             <Image
-              src="https://images.unsplash.com/photo-1519125323398-675f0ddb6308?auto=format&fit=crop&w=632&q=80"
+              src={getAboutUsImageUrl("6.jpg")}
               alt="Shirts on hangers"
               width={632}
               height={316}
@@ -436,21 +443,21 @@ export default function Aboutus() {
           {/* Row 3 - 3 images on desktop, 3 on mobile */}
           <div className="grid grid-cols-3 md:flex md:flex-row gap-4 md:gap-6 lg:gap-6 w-full">
             <Image
-              src="https://images.unsplash.com/photo-1465101046530-73398c7f28ca?auto=format&fit=crop&w=413&q=80"
+              src={getAboutUsImageUrl("7.jpg")}
               alt="Large factory floor"
               width={413}
               height={316}
               className="h-32 md:h-64 lg:h-[316px] w-full md:w-auto lg:w-[413px] object-cover rounded-2xl"
             />
             <Image
-              src="https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=413&q=80"
+              src={getAboutUsImageUrl("8.jpg")}
               alt="Fabric rolls"
               width={413}
               height={316}
               className="h-32 md:h-64 lg:h-[316px] w-full md:w-auto lg:w-[413px] object-cover rounded-2xl"
             />
             <Image
-              src="https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=413&q=80"
+              src={getAboutUsImageUrl("9.jpg")}
               alt="Closeup sewing"
               width={413}
               height={316}
