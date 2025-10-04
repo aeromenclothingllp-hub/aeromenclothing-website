@@ -33,16 +33,22 @@ const BookingSuccessfulPage = () => {
     }
   };
 
-  const currentDate = new Date();
-  const formattedDate = currentDate.toLocaleDateString("en-US", {
+  const orderDate = orderDetails.created_at
+    ? new Date(orderDetails.created_at)
+    : new Date();
+
+  const formattedDate = orderDate.toLocaleDateString("en-IN", {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: "Asia/Kolkata",
   });
-  const formattedTime = currentDate.toLocaleTimeString("en-US", {
+
+  const formattedTime = orderDate.toLocaleTimeString("en-IN", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: true,
+    timeZone: "Asia/Kolkata",
   });
 
   return (
@@ -85,9 +91,15 @@ const BookingSuccessfulPage = () => {
                   onClick={handleCopy}
                 >
                   {copied ? (
-                    <Check size={14} className="sm:w-5 sm:h-5 lg:w-5 lg:h-5 text-green-600" />
+                    <Check
+                      size={14}
+                      className="sm:w-5 sm:h-5 lg:w-5 lg:h-5 text-green-600"
+                    />
                   ) : (
-                    <Copy size={14} className="sm:w-5 sm:h-5 lg:w-5 lg:h-5 text-[#021137]" />
+                    <Copy
+                      size={14}
+                      className="sm:w-5 sm:h-5 lg:w-5 lg:h-5 text-[#021137]"
+                    />
                   )}
                 </button>
                 {copied && (

@@ -80,6 +80,12 @@ export async function POST(request) {
     // Prepare order data
     console.log("📝 Preparing order data with unavailable items...");
 
+    // Get current IST time
+    // Calculate IST time by adding 5 hours 30 minutes to UTC
+    const now = new Date();
+    const istOffset = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
+    const istTime = new Date(now.getTime() + istOffset);
+
     const orderData = {
       form_type: "Order Form",
       business_name: form.shop,
@@ -87,7 +93,7 @@ export async function POST(request) {
       email: form.email || "",
       message: form.requirements || null,
       status: "New",
-      created_at: new Date().toISOString(),
+      created_at: istTime.toISOString(),
       additional_requirements: form.requirements,
 
       cart_items: cart.map((item) => ({
@@ -256,9 +262,10 @@ export async function POST(request) {
       message: "Order submitted successfully",
       orderId: data[0]?.id,
       bookingId: bookingId,
+      created_at: data[0]?.created_at,
       unavailableItemsCount: unavailableItems.length,
       success: true,
-      whatsappSent: true, // Will be updated based on actual result
+      whatsappSent: true,
     };
 
     console.log("🎉 Final API response:", response);

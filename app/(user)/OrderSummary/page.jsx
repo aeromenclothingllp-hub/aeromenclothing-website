@@ -17,7 +17,8 @@ const checkCartAvailability = async (cart) => {
 
     cart.forEach((cartItem) => {
       const itemCode = cartItem.itemCode || cartItem.id;
-      const itemName = cartItem.title || cartItem.website || cartItem.name || "Unknown Item";
+      const itemName =
+        cartItem.title || cartItem.website || cartItem.name || "Unknown Item";
 
       const productData = allProducts.find(
         (p) => (p.itemCode || p.id) === itemCode
@@ -50,7 +51,7 @@ const checkCartAvailability = async (cart) => {
             });
           } else {
             const currentStock = availableSize.stock || 0;
-            
+
             if (quantity > currentStock) {
               unavailableSizes.push({
                 size,
@@ -162,10 +163,12 @@ const OrderSummaryPage = () => {
           "orderDetails",
           JSON.stringify({
             bookingId: result.bookingId,
+            created_at: result.created_at,
             total: total,
             shop: form.shop,
             city: form.city,
-            unavailableItemsCount: result.unavailableItemsCount || unavailableItems.length,
+            unavailableItemsCount:
+              result.unavailableItemsCount || unavailableItems.length,
           })
         );
 
