@@ -122,6 +122,7 @@ export async function POST(request) {
       city: form.city,
       pin_code: form.pin || null,
       phone: form.phone,
+      phone_2: form.phone2 || null, // Store second phone number
       reference_source: form.reference || null,
       transport: form.transport || null,
       unavailable_items: unavailableItems,
@@ -129,6 +130,8 @@ export async function POST(request) {
 
     console.log("📊 Prepared order data:");
     console.log("Cart items count:", orderData.cart_items.length);
+    console.log("Phone 1:", orderData.phone);
+    console.log("Phone 2:", orderData.phone_2);
     console.log(
       "Unavailable items field:",
       JSON.stringify(orderData.unavailable_items, null, 2)
@@ -164,6 +167,12 @@ export async function POST(request) {
       bookingId: bookingId,
     };
 
+    // Track WhatsApp sending status for both numbers
+    let whatsappResults = {
+      phone1: { sent: false, messageId: null },
+      phone2: { sent: false, messageId: null },
+    };
+
     try {
       // 1. Generate professional PDF
       console.log("📄 Generating PDF...");
@@ -177,9 +186,9 @@ export async function POST(request) {
       if (uploadResult.success) {
         console.log("✅ PDF uploaded successfully:", uploadResult.url);
 
-        // 3. Send WhatsApp message with PDF using AISensy
-        console.log("📱 Sending WhatsApp message with PDF via AISensy...");
-        const whatsappResult = await sendWhatsAppWithPDF(
+        // 3. Send WhatsApp message with PDF to PRIMARY phone number
+        console.log("📱 Sending WhatsApp to PRIMARY phone:", form.phone);
+        const whatsappResult1 = await sendWhatsAppWithPDF(
           form.phone,
           form.shop,
           bookingId,
@@ -188,10 +197,39 @@ export async function POST(request) {
           `AEROMEN-Order-${bookingId}.pdf`
         );
 
-        if (whatsappResult.success) {
-          console.log("✅ WhatsApp message and PDF sent successfully");
+        whatsappResults.phone1 = {
+          sent: whatsappResult1.success,
+          messageId: whatsappResult1.messageId,
+        };
+
+        if (whatsappResult1.success) {
+          console.log("✅ WhatsApp sent to PRIMARY phone successfully");
         } else {
-          console.error("❌ Failed to send WhatsApp:", whatsappResult.error);
+          console.error("❌ Failed to send WhatsApp to PRIMARY phone:", whatsappResult1.error);
+        }
+
+        // 4. Send WhatsApp message with PDF to SECONDARY phone number (if provided)
+        if (form.phone2 && form.phone2.trim()) {
+          console.log("📱 Sending WhatsApp to SECONDARY phone:", form.phone2);
+          const whatsappResult2 = await sendWhatsAppWithPDF(
+            form.phone2,
+            form.shop,
+            bookingId,
+            orderDate,
+            uploadResult.url,
+            `AEROMEN-Order-${bookingId}.pdf`
+          );
+
+          whatsappResults.phone2 = {
+            sent: whatsappResult2.success,
+            messageId: whatsappResult2.messageId,
+          };
+
+          if (whatsappResult2.success) {
+            console.log("✅ WhatsApp sent to SECONDARY phone successfully");
+          } else {
+            console.error("❌ Failed to send WhatsApp to SECONDARY phone:", whatsappResult2.error);
+          }
         }
 
         // Update database with PDF URL and WhatsApp status
@@ -199,8 +237,9 @@ export async function POST(request) {
           .from("form_responses")
           .update({
             pdf_url: uploadResult.url,
-            whatsapp_sent: whatsappResult.success,
-            whatsapp_message_id: whatsappResult.messageId,
+            whatsapp_sent: whatsappResults.phone1.sent || whatsappResults.phone2.sent,
+            whatsapp_message_id: whatsappResults.phone1.messageId,
+            whatsapp_message_id_2: whatsappResults.phone2.messageId,
             pdf_file_name: fileName,
           })
           .eq("id", data[0].id);
@@ -208,35 +247,51 @@ export async function POST(request) {
         console.error("❌ Failed to upload PDF:", uploadResult.error);
 
         // Still try to send WhatsApp message without PDF (fallback)
-        console.log("📱 Sending WhatsApp message without PDF...");
-        const whatsappResult = await sendWhatsAppMessage(
+        console.log("📱 Sending WhatsApp messages without PDF...");
+
+        // Send to primary phone
+        const whatsappResult1 = await sendWhatsAppMessage(
           form.phone,
           form.shop,
           bookingId,
           orderDate
         );
+        whatsappResults.phone1 = {
+          sent: whatsappResult1.success,
+          messageId: whatsappResult1.messageId,
+        };
 
-        if (whatsappResult.success) {
-          console.log("✅ WhatsApp message sent (without PDF)");
+        // Send to secondary phone if provided
+        if (form.phone2 && form.phone2.trim()) {
+          const whatsappResult2 = await sendWhatsAppMessage(
+            form.phone2,
+            form.shop,
+            bookingId,
+            orderDate
+          );
+          whatsappResults.phone2 = {
+            sent: whatsappResult2.success,
+            messageId: whatsappResult2.messageId,
+          };
+        }
+
+        if (whatsappResults.phone1.sent || whatsappResults.phone2.sent) {
+          console.log("✅ WhatsApp message(s) sent (without PDF)");
           await supabase
             .from("form_responses")
             .update({
               whatsapp_sent: true,
-              whatsapp_message_id: whatsappResult.messageId,
+              whatsapp_message_id: whatsappResults.phone1.messageId,
+              whatsapp_message_id_2: whatsappResults.phone2.messageId,
               pdf_error: uploadResult.error,
             })
             .eq("id", data[0].id);
         } else {
-          console.error(
-            "❌ Failed to send WhatsApp message:",
-            whatsappResult.error
-          );
-          // Update database to record the failure
+          console.error("❌ Failed to send WhatsApp messages");
           await supabase
             .from("form_responses")
             .update({
               whatsapp_sent: false,
-              whatsapp_error: whatsappResult.error,
               pdf_error: uploadResult.error,
             })
             .eq("id", data[0].id);
@@ -265,7 +320,9 @@ export async function POST(request) {
       created_at: data[0]?.created_at,
       unavailableItemsCount: unavailableItems.length,
       success: true,
-      whatsappSent: true,
+      whatsappSent: whatsappResults.phone1.sent || whatsappResults.phone2.sent,
+      whatsappSentToPrimary: whatsappResults.phone1.sent,
+      whatsappSentToSecondary: whatsappResults.phone2.sent,
     };
 
     console.log("🎉 Final API response:", response);

@@ -4,7 +4,7 @@ import SolidHeader from "@/components/shared/SolidHeader";
 import React from "react";
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
 import { useCart } from "@/components/shared/CartContext";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 const checkCartAvailability = async (cart) => {
@@ -100,15 +100,79 @@ const OrderSummaryPage = () => {
     city: "",
     pin: "",
     phone: "",
+    phone2: "", // Additional phone number
     requirements: "",
     transport: "",
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
+  
+  // New state for shops
+  const [shops, setShops] = useState([]);
+  const [isLoadingShops, setIsLoadingShops] = useState(true);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
 
-  const handleChange = (e) =>
-    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  // Fetch shops on component mount
+  useEffect(() => {
+    const fetchShops = async () => {
+      try {
+        setIsLoadingShops(true);
+        const response = await fetch("/api/shops");
+        const data = await response.json();
+        
+        if (data.success) {
+          setShops(data.shops);
+          console.log(`✅ Loaded ${data.shops.length} shops`);
+        } else {
+          console.error("Failed to fetch shops:", data.error);
+        }
+      } catch (error) {
+        console.error("Error fetching shops:", error);
+      } finally {
+        setIsLoadingShops(false);
+      }
+    };
+
+    fetchShops();
+  }, []);
+
+  // Filter shops based on search term
+  const filteredShops = shops.filter(shop =>
+    shop.shopName?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  // Handle shop selection from dropdown
+  const handleShopSelect = (shop) => {
+    setForm({
+      ...form,
+      shop: shop.shopName || "",
+      owner: shop.ownerName || "",
+      gst: shop.gstNumber || "",
+      address: shop.address || "",
+      apartment: shop.apartment || "",
+      city: shop.city || "",
+      pin: shop.pinCode || "",
+      phone: shop.phone || "",
+      reference: shop.referenceSource || form.reference,
+      transport: shop.transport || "",
+    });
+    setSearchTerm(shop.shopName || "");
+    setShowDropdown(false);
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    
+    // If shop name is being changed, update search term and show dropdown
+    if (name === "shop") {
+      setSearchTerm(value);
+      setShowDropdown(true);
+    }
+    
+    setForm((f) => ({ ...f, [name]: value }));
+  };
 
   const validateForm = () => {
     const newErrors = {};
@@ -237,20 +301,51 @@ const OrderSummaryPage = () => {
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2 mb-2 sm:mb-3">
-                <div className="w-full sm:w-1/2 flex items-center gap-1">
-                  <input
-                    type="text"
-                    name="shop"
-                    value={form.shop}
-                    onChange={handleChange}
-                    placeholder="Shop Name"
-                    className={`w-full h-8 sm:h-10 rounded-[8px] border ${
-                      errors.shop ? "border-red-500" : "border-[#E0E0E0]"
-                    } px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none`}
-                    required
-                  />
+                {/* Shop Name with Dropdown */}
+                <div className="w-full sm:w-1/2 flex items-center gap-1 relative">
+                  <div className="w-full relative">
+                    <input
+                      type="text"
+                      name="shop"
+                      value={searchTerm || form.shop}
+                      onChange={handleChange}
+                      onClick={() => setShowDropdown(true)}
+                      placeholder={isLoadingShops ? "Loading shops..." : "Select or type shop name"}
+                      className={`w-full h-8 sm:h-10 rounded-[8px] border ${
+                        errors.shop ? "border-red-500" : "border-[#E0E0E0]"
+                      } px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none cursor-pointer`}
+                      required
+                      disabled={isLoadingShops}
+                      autoComplete="off"
+                    />
+                    
+                    {/* Dropdown - Show all shops or filtered shops */}
+                    {showDropdown && !isLoadingShops && (
+                      <div className="absolute z-50 w-full mt-1 bg-white border border-[#E0E0E0] rounded-[8px] shadow-lg max-h-60 overflow-y-auto">
+                        {filteredShops.length > 0 ? (
+                          filteredShops.map((shop, index) => (
+                            <div
+                              key={index}
+                              onClick={() => handleShopSelect(shop)}
+                              className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-[13px] sm:text-[15px] border-b border-gray-100 last:border-b-0"
+                            >
+                              <div className="font-medium text-[#021137]">{shop.shopName}</div>
+                              {shop.city && (
+                                <div className="text-xs text-gray-500">{shop.city}</div>
+                              )}
+                            </div>
+                          ))
+                        ) : (
+                          <div className="px-3 py-2 text-[13px] sm:text-[15px] text-gray-500">
+                            No shops found
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                   <span className="text-red-600 text-base sm:text-lg">*</span>
                 </div>
+                
                 <div className="w-full sm:w-1/2 flex flex-col">
                   <input
                     type="text"
@@ -324,7 +419,7 @@ const OrderSummaryPage = () => {
                 />
               </div>
 
-              <div className="flex gap-2 mb-2 sm:mb-3">
+              <div className="flex flex-col sm:flex-row gap-2 mb-2 sm:mb-3">
                 <div className="w-full sm:w-1/2 flex items-center gap-1">
                   <input
                     type="text"
@@ -339,6 +434,15 @@ const OrderSummaryPage = () => {
                   />
                   <span className="text-red-600 text-base sm:text-lg">*</span>
                 </div>
+                {/* Optional secondary phone number */}
+                <input
+                  type="text"
+                  name="phone2"
+                  value={form.phone2}
+                  onChange={handleChange}
+                  placeholder="Additional phone number (optional)"
+                  className="w-full sm:w-1/2 h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none"
+                />
               </div>
 
               {/* Custom Requirements (Mobile Only) */}
@@ -414,6 +518,14 @@ const OrderSummaryPage = () => {
       </div>
       <Footer />
       <QuickEnquiry />
+      
+      {/* Click outside to close dropdown */}
+      {showDropdown && (
+        <div
+          className="fixed inset-0 z-40"
+          onClick={() => setShowDropdown(false)}
+        />
+      )}
     </div>
   );
 };

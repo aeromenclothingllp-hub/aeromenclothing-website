@@ -24,10 +24,7 @@ export async function GET(request, context) {
     const params = context.params ? await context.params : {};
     const itemCode = params.itemCode;
 
-    console.log(`Serving image for itemCode: ${itemCode}`);
-
     if (!itemCode) {
-      console.log("No itemCode provided");
       return new NextResponse(null, { status: 404 });
     }
 
@@ -36,7 +33,6 @@ export async function GET(request, context) {
     const cached = imageCache.get(cacheKey);
 
     if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-      console.log(`Cache hit for ${itemCode}`);
       if (CLOUDFRONT_DOMAIN) {
         const cloudfrontUrl = `https://${CLOUDFRONT_DOMAIN}/${cached.s3Key}`;
         return NextResponse.redirect(cloudfrontUrl, {
@@ -65,7 +61,6 @@ export async function GET(request, context) {
     for (const ext of extensions) {
       try {
         const key = `${itemCode}.${ext}`;
-        console.log(`Checking S3 for key: ${key}`);
 
         // Use HeadObject to check if file exists without downloading it
         const command = new HeadObjectCommand({
@@ -78,17 +73,14 @@ export async function GET(request, context) {
         await s3Client.send(command);
         foundKey = key;
         foundExt = ext;
-        console.log(`Found image: ${key}`);
         break;
       } catch (error) {
         // Image doesn't exist with this extension, continue
-        console.log(`Image not found with extension ${ext}`);
         continue;
       }
     }
 
     if (!foundKey) {
-      console.log(`No image found for itemCode: ${itemCode}`);
       return new NextResponse(null, { status: 404 });
     }
 
@@ -102,7 +94,6 @@ export async function GET(request, context) {
     // If CloudFront is configured, redirect to CloudFront
     if (CLOUDFRONT_DOMAIN) {
       const cloudfrontUrl = `https://${CLOUDFRONT_DOMAIN}/${foundKey}`;
-      console.log(`Redirecting to CloudFront: ${cloudfrontUrl}`);
 
       return NextResponse.redirect(cloudfrontUrl, {
         status: 301,
