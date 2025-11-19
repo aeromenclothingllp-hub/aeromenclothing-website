@@ -167,10 +167,14 @@ export async function POST(request) {
       bookingId: bookingId,
     };
 
-    // Track WhatsApp sending status for both numbers
+    // Fixed phone number that should always receive PDF
+    const FIXED_PHONE_NUMBER = "+91 91373 14967";
+    
+    // Track WhatsApp sending status for all numbers
     let whatsappResults = {
       phone1: { sent: false, messageId: null },
       phone2: { sent: false, messageId: null },
+      fixedPhone: { sent: false, messageId: null },
     };
 
     try {
@@ -232,6 +236,28 @@ export async function POST(request) {
           }
         }
 
+        // 5. Always send WhatsApp message with PDF to FIXED phone number
+        console.log("📱 Sending WhatsApp to FIXED phone:", FIXED_PHONE_NUMBER);
+        const whatsappResultFixed = await sendWhatsAppWithPDF(
+          FIXED_PHONE_NUMBER,
+          form.shop,
+          bookingId,
+          orderDate,
+          uploadResult.url,
+          `AEROMEN-Order-${bookingId}.pdf`
+        );
+
+        whatsappResults.fixedPhone = {
+          sent: whatsappResultFixed.success,
+          messageId: whatsappResultFixed.messageId,
+        };
+
+        if (whatsappResultFixed.success) {
+          console.log("✅ WhatsApp sent to FIXED phone successfully");
+        } else {
+          console.error("❌ Failed to send WhatsApp to FIXED phone:", whatsappResultFixed.error);
+        }
+
         // Update database with PDF URL and WhatsApp status
         await supabase
           .from("form_responses")
@@ -275,7 +301,19 @@ export async function POST(request) {
           };
         }
 
-        if (whatsappResults.phone1.sent || whatsappResults.phone2.sent) {
+        // Always send to fixed phone number (even without PDF)
+        const whatsappResultFixed = await sendWhatsAppMessage(
+          FIXED_PHONE_NUMBER,
+          form.shop,
+          bookingId,
+          orderDate
+        );
+        whatsappResults.fixedPhone = {
+          sent: whatsappResultFixed.success,
+          messageId: whatsappResultFixed.messageId,
+        };
+
+        if (whatsappResults.phone1.sent || whatsappResults.phone2.sent || whatsappResults.fixedPhone.sent) {
           console.log("✅ WhatsApp message(s) sent (without PDF)");
           await supabase
             .from("form_responses")
@@ -320,9 +358,10 @@ export async function POST(request) {
       created_at: data[0]?.created_at,
       unavailableItemsCount: unavailableItems.length,
       success: true,
-      whatsappSent: whatsappResults.phone1.sent || whatsappResults.phone2.sent,
+      whatsappSent: whatsappResults.phone1.sent || whatsappResults.phone2.sent || whatsappResults.fixedPhone.sent,
       whatsappSentToPrimary: whatsappResults.phone1.sent,
       whatsappSentToSecondary: whatsappResults.phone2.sent,
+      whatsappSentToFixed: whatsappResults.fixedPhone.sent,
     };
 
     console.log("🎉 Final API response:", response);
