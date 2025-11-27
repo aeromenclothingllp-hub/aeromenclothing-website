@@ -5,7 +5,6 @@ import Footer from "@/components/shared/Footer";
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
 import { FaCamera, FaTrash } from "react-icons/fa";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCart } from "@/components/shared/CartContext";
 
 // Using Quagga2 instead of Quagga
@@ -78,13 +77,12 @@ const Toast = ({ message, type = "success", onClose }) => {
 
   return (
     <div
-      className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg text-white max-w-sm ${
-        type === "success"
+      className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg text-white max-w-sm ${type === "success"
           ? "bg-green-500"
           : type === "warning"
-          ? "bg-orange-500"
-          : "bg-red-500"
-      }`}
+            ? "bg-orange-500"
+            : "bg-red-500"
+        }`}
     >
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium">{message}</span>
@@ -105,7 +103,6 @@ export default function ScanPage() {
   const lastDetection = useRef({ code: "", time: 0 });
   const isProcessingRef = useRef(false);
   const { addToCart } = useCart();
-  const router = useRouter();
 
   const [cameraOpen, setCameraOpen] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -210,7 +207,6 @@ export default function ScanPage() {
     };
   };
 
-  // Optimized detection handler (similar to user scan page but for bulk)
   const handleDetection = useCallback(
     async (result) => {
       if (scanLocked || isProcessingRef.current) return;
@@ -507,10 +503,6 @@ export default function ScanPage() {
         setScannedItems([]);
         setSelectedSizes([]);
         setSizeQuantities({});
-
-        setTimeout(() => {
-          router.push("/cart");
-        }, 2000);
       } else {
         setScannedItems((prev) =>
           prev.filter(
@@ -682,11 +674,10 @@ export default function ScanPage() {
                   <button
                     key={size}
                     type="button"
-                    className={`w-12 h-9 border rounded text-sm font-medium transition-colors duration-150 ${
-                      selected
+                    className={`w-12 h-9 border rounded text-sm font-medium transition-colors duration-150 ${selected
                         ? "border-[#021137] bg-[#021137] text-white"
                         : "border-[#021137] bg-white text-[#021137] hover:bg-[#021137]/10"
-                    }`}
+                      }`}
                     onClick={() => handleSizeToggle(size)}
                   >
                     {size}
@@ -780,11 +771,10 @@ export default function ScanPage() {
           <button
             onClick={handleAddToCart}
             disabled={!scannedItems.length || !selectedSizes.length}
-            className={`w-full max-w-xs sm:max-w-md px-6 py-3 rounded-lg font-semibold shadow transition-colors text-lg ${
-              scannedItems.length && selectedSizes.length
+            className={`w-full max-w-xs sm:max-w-md px-6 py-3 rounded-lg font-semibold shadow transition-colors text-lg ${scannedItems.length && selectedSizes.length
                 ? "bg-[#021137] hover:bg-[#021137]/80 text-white"
                 : "bg-gray-300 text-gray-500 cursor-not-allowed"
-            }`}
+              }`}
           >
             Add Bulk Order to Cart
           </button>
