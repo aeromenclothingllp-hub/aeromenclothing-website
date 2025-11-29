@@ -293,6 +293,7 @@ export default function ScanPage() {
     [scanLocked, validateProduct, scannedItems]
   );
 
+
   // Initialize scanner with optimized settings (same as user scan page)
   const initializeScanner = useCallback(() => {
     if (!scannerRef.current) return;
@@ -324,6 +325,8 @@ export default function ScanPage() {
 
           // Set up detection handler
           Quagga.onDetected(handleDetection);
+
+          setScanStatus("Scanning for barcodes...");
 
           console.log("✅ Scanner initialized successfully");
         } catch (startError) {

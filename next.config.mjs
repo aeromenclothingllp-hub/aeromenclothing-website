@@ -33,6 +33,17 @@ const nextConfig = {
     if (!dev && !isServer) {
       config.optimization.splitChunks.chunks = "all";
     }
+    
+    // Fix for Tesseract.js workers in Next.js
+    if (!isServer) {
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        path: false,
+        crypto: false,
+      };
+    }
+    
     return config;
   },
 };
