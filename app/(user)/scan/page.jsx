@@ -252,7 +252,7 @@ export default function ScanPage() {
       if (existingItem) {
         setScanStatus("✅ Already in list");
         setLastScannedCode(
-          `${code} - ${validation.product.title || validation.product.website}`
+          validation.product.item_name || validation.product.itemName || validation.product.name || code
         );
         isProcessingRef.current = false;
 
@@ -266,7 +266,7 @@ export default function ScanPage() {
       // Add to scanned items immediately
       setScanStatus("✅ Added to list!");
       setLastScannedCode(
-        `${code} - ${validation.product.title || validation.product.website}`
+        validation.product.item_name || validation.product.itemName || validation.product.name || code
       );
 
       setScannedItems((prev) => {
@@ -739,12 +739,11 @@ export default function ScanPage() {
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex flex-col">
                         <span className="font-medium text-[#021137] text-sm">
-                          {item.itemCode}
+                          {item.productDetails?.item_name || item.productDetails?.itemName || item.productDetails?.name || item.itemCode}
                         </span>
                         {item.productDetails && (
                           <span className="text-xs text-gray-600 mt-1">
-                            {item.productDetails.title ||
-                              item.productDetails.website}
+                            Code: {item.itemCode}
                           </span>
                         )}
                       </div>
