@@ -335,7 +335,7 @@ const OrderSummaryPage = () => {
                     {showDropdown && !isLoadingShops && (
                       <div className="absolute z-50 w-full mt-1 bg-white border border-[#E0E0E0] rounded-[8px] shadow-lg max-h-60 overflow-y-auto">
                         {filteredShops.length > 0 ? (
-                          filteredShops.map((shop, index) => {
+                          filteredShops.map((shop, index) => {  
                             const { name, owner } = getShopDisplayInfo(shop);
 
                             return (
@@ -347,9 +347,9 @@ const OrderSummaryPage = () => {
                                 <div className="font-medium text-[#021137]">
                                   {name}
                                 </div>
-                                {owner && (
+                                {shop.city && (
                                   <div className="text-xs text-gray-500">
-                                    {owner}
+                                    {shop.city}
                                   </div>
                                 )}
                               </div>
