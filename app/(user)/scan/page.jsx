@@ -114,6 +114,69 @@ export default function ScanPage() {
   const [scanStatus, setScanStatus] = useState("");
   const [scanLocked, setScanLocked] = useState(false);
 
+  // Persistence keys for localStorage (keeps list across pages)
+  const STORAGE_KEY = "aeromen_scan_scannedItems_v1";
+  const SELECTED_SIZES_KEY = "aeromen_scan_selectedSizes_v1";
+  const SIZE_Q_KEY = "aeromen_scan_sizeQuantities_v1";
+
+  // Load persisted state on mount
+  useEffect(() => {
+    try {
+      const persisted = localStorage.getItem(STORAGE_KEY);
+      if (persisted) {
+        setScannedItems(JSON.parse(persisted));
+      }
+      const persistedSizes = localStorage.getItem(SELECTED_SIZES_KEY);
+      if (persistedSizes) {
+        setSelectedSizes(JSON.parse(persistedSizes));
+      }
+      const persistedQty = localStorage.getItem(SIZE_Q_KEY);
+      if (persistedQty) {
+        setSizeQuantities(JSON.parse(persistedQty));
+      }
+    } catch (e) {
+      console.warn("Failed to load persisted scan state", e);
+    }
+  }, []);
+
+  // Persist scanned items when they change
+  useEffect(() => {
+    try {
+      if (scannedItems && scannedItems.length > 0) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(scannedItems));
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    } catch (e) {
+      console.warn("Failed to persist scanned items", e);
+    }
+  }, [scannedItems]);
+
+  // Persist selected sizes and quantities
+  useEffect(() => {
+    try {
+      if (selectedSizes && selectedSizes.length > 0) {
+        localStorage.setItem(SELECTED_SIZES_KEY, JSON.stringify(selectedSizes));
+      } else {
+        localStorage.removeItem(SELECTED_SIZES_KEY);
+      }
+    } catch (e) {
+      console.warn("Failed to persist selected sizes", e);
+    }
+  }, [selectedSizes]);
+
+  useEffect(() => {
+    try {
+      if (sizeQuantities && Object.keys(sizeQuantities).length > 0) {
+        localStorage.setItem(SIZE_Q_KEY, JSON.stringify(sizeQuantities));
+      } else {
+        localStorage.removeItem(SIZE_Q_KEY);
+      }
+    } catch (e) {
+      console.warn("Failed to persist size quantities", e);
+    }
+  }, [sizeQuantities]);
+
   // Product cache for instant lookups (same as user scan page)
   const productCache = useRef(new Map());
 
