@@ -41,8 +41,10 @@ export default function ProductPage() {
   useEffect(() => {
     const timer = setTimeout(() => setIsPageLoaded(true), 100);
     const handleScroll = () => {
-      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-      const documentHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const scrollTop =
+        window.pageYOffset || document.documentElement.scrollTop;
+      const documentHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
       const scrollPercentage = (scrollTop / documentHeight) * 100;
       setIsQuickEnquiryVisible(scrollPercentage > 5);
     };
@@ -58,31 +60,21 @@ export default function ProductPage() {
   const generateRelatedPatterns = (itemName) => {
     if (!itemName) return [];
 
-    // Extract the base pattern - everything before the last part (which is usually the color)
-    // Example: "2024 06 F/S WINE" -> "2024 06 F/S" or "2024 P F/S NAVY" -> "2024 P F/S"
     const parts = itemName.trim().split(" ");
     if (parts.length < 2) return [];
 
-    // Remove the last part (color) to get base pattern
     const basePattern = parts.slice(0, -1).join(" ");
-
-    // Generate possible related patterns
     const patterns = [basePattern];
-
     const baseParts = basePattern.split(" ");
 
-    // Handle different pattern structures
     if (baseParts.length >= 3) {
-      // For patterns like "2024 P F/S" or "2024 06 F/S"
       const [year, variablePart, ...restParts] = baseParts;
       const style = restParts.join(" ");
 
-      // Check if the variable part is a letter or number
       const isLetter = /^[A-Z]$/i.test(variablePart);
       const isNumber = /^\d{1,2}$/.test(variablePart);
 
       if (isLetter || isNumber) {
-        // Generate letter variations A-Z
         const letterVariations = Array.from({ length: 26 }, (_, i) =>
           String.fromCharCode(65 + i)
         );
@@ -90,9 +82,7 @@ export default function ProductPage() {
           patterns.push(`${year} ${letter} ${style}`);
         });
 
-        // Generate number variations 1-99
         for (let num = 1; num <= 99; num++) {
-          // Always try both padded and unpadded versions
           const unpaddedNum = num.toString();
           const paddedNum = num < 10 ? `0${num}` : num.toString();
 
@@ -104,20 +94,16 @@ export default function ProductPage() {
       }
     }
 
-    // Also handle 4+ part patterns where the variable part might be in different positions
     if (baseParts.length >= 4) {
-      // Try each position that could be the variable part
       for (let i = 1; i < baseParts.length; i++) {
         const part = baseParts[i];
         const isLetter = /^[A-Z]$/i.test(part);
         const isNumber = /^\d{1,2}$/.test(part);
 
         if (isLetter || isNumber) {
-          // Generate variations for this position
           const beforeParts = baseParts.slice(0, i);
           const afterParts = baseParts.slice(i + 1);
 
-          // Letter variations
           const letterVariations = Array.from({ length: 26 }, (_, idx) =>
             String.fromCharCode(65 + idx)
           );
@@ -125,7 +111,6 @@ export default function ProductPage() {
             patterns.push([...beforeParts, letter, ...afterParts].join(" "));
           });
 
-          // Number variations
           for (let num = 1; num <= 99; num++) {
             const unpaddedNum = num.toString();
             const paddedNum = num < 10 ? `0${num}` : num.toString();
@@ -143,10 +128,9 @@ export default function ProductPage() {
       }
     }
 
-    return [...new Set(patterns)]; // Remove duplicates
+    return [...new Set(patterns)];
   };
 
-  // Function to find related products
   const findRelatedProducts = (allProducts, currentProduct) => {
     if (!currentProduct?.item_name) return [];
 
@@ -154,9 +138,8 @@ export default function ProductPage() {
     const related = [];
 
     allProducts.forEach((prod) => {
-      if (prod.id === currentProduct.id) return; // Skip current product
+      if (prod.id === currentProduct.id) return;
 
-      // Check if product matches any of our patterns
       const prodItemName = prod.item_name || "";
       const matchesPattern = patterns.some((pattern) =>
         prodItemName.includes(pattern)
@@ -184,7 +167,6 @@ export default function ProductPage() {
           setProduct(found);
           setCounts(found.sizes ? Array(found.sizes.length).fill(0) : []);
 
-          // Find related products for available colors
           const relatedProducts = findRelatedProducts(data.products, found);
           setAvailableColors(relatedProducts);
         } else {
@@ -233,7 +215,6 @@ export default function ProductPage() {
   };
 
   const handleColorProductClick = (colorProduct) => {
-    // Navigate to the related product page
     router.push(`/ProductPage/${colorProduct.id || colorProduct.itemCode}`);
   };
 
@@ -245,7 +226,6 @@ export default function ProductPage() {
     0
   );
 
-  // Use product.image as the main image (same as collections)
   const mainImage =
     product.image ||
     (product.images && product.images[0]) ||
@@ -255,13 +235,11 @@ export default function ProductPage() {
       ? product.images
       : [product.image].filter(Boolean);
 
-  // Filter out XS and 6XL from sizes before rendering
   const filteredSizes = (product.sizes || []).filter(
     (size) => size.label !== "XS" && size.label !== "6XL"
   );
 
   const handleAddToCart = () => {
-    // Build selectedSizes: { S: 2, M: 1, ... } for all sizes with count > 0
     const selectedSizes = {};
     (product.sizes || []).forEach((size, idx) => {
       if (counts[idx] > 0) selectedSizes[size.label] = counts[idx];
@@ -269,10 +247,31 @@ export default function ProductPage() {
     if (Object.keys(selectedSizes).length > 0) {
       addToCart(product, selectedSizes);
       toast.success("Item added to cart successfully!");
-      // Optionally: show a confirmation or redirect to cart
     } else {
       toast.error("Please select a size before adding to cart.");
     }
+  };
+
+  // Status badge helper
+  const getStatusBadge = (status) => {
+    if (!status) return null;
+
+    const statusUpper = status.toUpperCase();
+
+    if (statusUpper === "READY") {
+      return (
+        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-800 border border-green-300">
+          ● READY
+        </span>
+      );
+    } else if (statusUpper === "PROCESS") {
+      return (
+        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300">
+          ● PROCESS
+        </span>
+      );
+    }
+    return null;
   };
 
   return (
@@ -298,7 +297,6 @@ export default function ProductPage() {
                 modules={[Navigation]}
                 style={{ width: "100%" }}
               >
-                {/* Main image first */}
                 <SwiperSlide>
                   <div
                     className="w-full h-[320px] rounded-[12px] bg-cover bg-center shadow-md cursor-pointer"
@@ -312,7 +310,6 @@ export default function ProductPage() {
                     }}
                   />
                 </SwiperSlide>
-                {/* Thumbnail images */}
                 {thumbnailImages.map((img, i) => (
                   <SwiperSlide key={i}>
                     <div
@@ -329,7 +326,6 @@ export default function ProductPage() {
                   </SwiperSlide>
                 ))}
               </Swiper>
-              {/* Custom small navigation arrows */}
               <button
                 className="swiper-button-prev-mobile absolute top-1/2 left-2 z-10 -translate-y-1/2 bg-white bg-opacity-80 rounded-full p-1 w-6 h-6 flex items-center justify-center shadow text-[#021137]"
                 style={{ fontSize: 16 }}
@@ -376,7 +372,6 @@ export default function ProductPage() {
           </div>
           {/* Desktop/Tablet Images */}
           <div className="hidden sm:flex flex-col items-center gap-4 sm:gap-6 xl:gap-8 w-full xl:w-auto">
-            {/* Main Image */}
             <div
               className="w-full max-w-[300px] h-[260px] sm:max-w-[400px] sm:h-[300px] md:max-w-[500px] md:h-[400px] xl:w-[560px] xl:h-[660px] xl:rounded-[20px] rounded-[14px] bg-cover bg-center shadow-md mx-0 cursor-pointer"
               style={{ backgroundImage: `url('${mainImage}')` }}
@@ -388,7 +383,6 @@ export default function ProductPage() {
                 if (e.key === "Enter") openLightbox(mainImage);
               }}
             />
-            {/* Thumbnails in one row */}
             <div className="flex gap-2 sm:gap-3 xl:gap-4 w-full xl:w-auto overflow-x-visible xl:overflow-visible justify-center max-w-[300px] sm:max-w-[400px] md:max-w-[500px]">
               {thumbnailImages.map((img, i) => (
                 <div
@@ -405,7 +399,6 @@ export default function ProductPage() {
                 />
               ))}
             </div>
-            {/* Lightbox Modal */}
             {lightboxOpen && selectedImage && (
               <div
                 className="fixed inset-0 z-50 flex items-center justify-center bg-[#F8F8F8] bg-opacity-80"
@@ -434,13 +427,19 @@ export default function ProductPage() {
 
           {/* Right: Product Info */}
           <div className="flex flex-col gap-6 xl:gap-8 flex-1 w-full xl:w-auto max-w-full xl:max-w-[800px] px-4 sm:px-6 md:px-8 xl:px-0">
-            {/* Title & SKU */}
+            {/* Title & SKU with Status Badge */}
             <div>
-              <h1 className="w-full text-[#021137] font-montserrat text-[22px] sm:text-[28px] md:text-[32px] xl:text-[38px] font-bold leading-tight xl:leading-[48px] tracking-[-0.5px] xl:tracking-[-1.1px] mb-1 xl:mb-2">
+              <h1 className="text-[#021137] font-montserrat text-[22px] sm:text-[28px] md:text-[32px] xl:text-[38px] font-bold leading-tight xl:leading-[48px] tracking-[-0.5px] xl:tracking-[-1.1px]">
                 {product.title || product.website}
               </h1>
-              <div className="text-[#7A7A7A] text-[14px] sm:text-[16px] md:text-[17px] font-medium">
-                ITEM CODE: {product.sku || product.itemCode || product.id || ""}
+
+              <div className="flex items-center justify-between mt-2 mb-2">
+                <div className="text-[#7A7A7A] text-[14px] sm:text-[16px] md:text-[17px] font-medium">
+                  ITEM CODE: {product.sku || product.itemCode || product.id || ""}
+                </div>
+                <div className="flex-shrink-0">
+                  {getStatusBadge(product.status)}
+                </div>
               </div>
             </div>
 
@@ -449,7 +448,6 @@ export default function ProductPage() {
               {filteredSizes.map((size, idx) => (
                 <React.Fragment key={size.label || size}>
                   <div className="flex items-center w-full h-auto min-h-[48px] sm:min-h-[54px] md:min-h-[60px] xl:h-[60px] px-1 sm:px-2 xl:px-2">
-                    {/* Size name */}
                     <div className="flex justify-center items-center rounded-[6px] bg-[#DEE2EB] mr-2 sm:mr-4 xl:mr-4 w-[38px] h-[36px] p-[6px] xl:w-[45px] xl:h-[43px] xl:p-[10px]">
                       <span
                         className="block text-center mx-auto font-medium xl:font-bold text-[#021137] text-[17px] xl:text-xl"
@@ -507,12 +505,10 @@ export default function ProductPage() {
                         <GoPlus />
                       </button>
                     </div>
-                    {/* Price: always right-aligned and in the same row */}
                     <div className="flex-1 flex justify-end items-center w-auto xl:w-[120px] text-right text-[#021137] font-semibold text-[14px] sm:text-xl xl:text-xl ml-1 whitespace-nowrap">
                       Rs. {(size.price || 0).toLocaleString()}
                     </div>
                   </div>
-                  {/* Border line between rows */}
                   {idx !== filteredSizes.length - 1 && (
                     <div className="w-full md:w-[634px] xl:w-[634px] h-[1px] bg-[#BEC9D8] my-0" />
                   )}
@@ -536,13 +532,12 @@ export default function ProductPage() {
               <span>Total price: Rs. {totalPrice.toLocaleString()}</span>
             </div>
 
-            {/* Available Colors Section - DYNAMIC */}
+            {/* Available Colors Section */}
             <div className="flex flex-col w-full min-h-[80px] sm:min-h-[100px] md:min-h-[120px] xl:min-h-[140px] p-4 sm:p-6 xl:p-8 rounded-[10px] xl:rounded-[14px] bg-[#FFF] gap-3 sm:gap-4 xl:gap-4">
               <h2 className="text-lg sm:text-xl xl:text-xl font-bold mb-2 sm:mb-3 xl:mb-3 text-[#021137]">
                 Available Colors
               </h2>
               <div className="flex gap-3 sm:gap-4 xl:gap-4 flex-wrap">
-                {/* Current product first */}
                 <div className="flex flex-col items-center gap-1 sm:gap-2">
                   <div
                     className="w-20 h-20 sm:w-24 sm:h-24 xl:w-28 xl:h-28 rounded-lg cursor-pointer overflow-hidden border-2 border-[#021137] transform transition-transform duration-300 ease-out will-change-transform"
@@ -555,7 +550,6 @@ export default function ProductPage() {
                   />
                 </div>
 
-                {/* Related products */}
                 {availableColors.map((colorProduct, idx) => (
                   <div
                     key={colorProduct.id || colorProduct.itemCode}
@@ -582,7 +576,6 @@ export default function ProductPage() {
                   </div>
                 ))}
 
-                {/* Show message if no related colors found */}
                 {availableColors.length === 0 && (
                   <div className="text-[#696969] text-sm">
                     {/* No other colors available for this style */}
@@ -591,12 +584,11 @@ export default function ProductPage() {
               </div>
             </div>
 
-            {/* Product Specifications (STATIC) */}
+            {/* Product Specifications */}
             <div className="flex flex-col w-full min-h-[120px] sm:min-h-[180px] md:min-h-[220px] xl:min-h-[240px] p-4 sm:p-6 xl:p-8 rounded-[10px] xl:rounded-[14px] bg-[#FFF] gap-2 sm:gap-3 xl:gap-3">
               <h2 className="text-lg sm:text-xl xl:text-xl font-bold mb-1 sm:mb-2 xl:mb-2 text-[#021137]">
                 Product Specifications
               </h2>
-              {/* STATIC SPECS - do not change */}
               {[
                 {
                   title: "Composition",
@@ -632,7 +624,7 @@ export default function ProductPage() {
               ))}
             </div>
 
-            {/* Buttons - vertical */}
+            {/* Buttons */}
             <div className="flex flex-col gap-3 sm:gap-4 xl:gap-4 w-full mt-1 xl:mt-2">
               <button
                 className="w-full h-[48px] sm:h-[54px] md:h-[60px] xl:h-[60px] rounded-[10px] xl:rounded-[14px] bg-[#021137] text-white flex items-center justify-center shadow hover:bg-[#010a22] transition"
@@ -656,13 +648,11 @@ export default function ProductPage() {
         category={product.category}
         excludeId={product.id || product.itemCode}
       />
-      {/* QuickEnquiry Section - appears at 5% scroll */}
       {isQuickEnquiryVisible && (
         <div ref={quickEnquiryRef}>
           <QuickEnquiry />
         </div>
       )}
-      {/* Floating Camera Button */}
       <FloatingCameraButton
         isQuickEnquiryVisible={isQuickEnquiryVisible}
         sectionRef={quickEnquiryRef}

@@ -36,7 +36,34 @@ const QuantityCounter = ({ quantity, onQuantityChange }) => {
 };
 
 const CartItem = ({ product, onQuantityChange, allProducts }) => {
-  const { markItemAsUnavailable } = useCart(); // Add this
+  const { markItemAsUnavailable, removeFromCart } = useCart(); // added removeFromCart
+  // small status badge renderer (keeps styling compact)
+  const renderStatusBadge = (status) => {
+    if (!status) return null;
+    const s = String(status).trim().toLowerCase();
+
+    if (s === "ready") {
+      return (
+        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E8FFF3] text-[#0B7A47] text-xs font-medium border border-[#DFF6E8]">
+          <span className="w-2 h-2 rounded-full bg-[#0B7A47]" /> READY
+        </span>
+      );
+    }
+
+    if (s === "process" || s === "processing" || s === "in process") {
+      return (
+        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF7E0] text-[#9A7D00] text-xs font-medium border border-[#FFE9B8]">
+          <span className="w-2 h-2 rounded-full bg-[#9A7D00]" /> PROCESS
+        </span>
+      );
+    }
+
+    return (
+      <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-medium">
+        <span className="w-2 h-2 rounded-full bg-gray-400" /> {String(status)}
+      </span>
+    );
+  };
   // Function to check stock availability for a size
   const checkSizeAvailability = (itemCode, size, requestedQuantity) => {
     const productData = allProducts.find(
@@ -82,6 +109,32 @@ const CartItem = ({ product, onQuantityChange, allProducts }) => {
 
   return (
     <div className="mb-4 relative">
+      {/* Individual delete buttons (mobile & desktop positions)
+          - Mobile: pinned top-right of item (keeps existing look)
+          - Desktop (sm and up): positioned above total unit bar on right */}
+      {/* Mobile delete button (visible only on small screens) */}
+      <button
+        onClick={() => removeFromCart(product.id)}
+        aria-label="Remove item"
+        className="absolute top-4 right-2 p-3 rounded-full hover:bg-red-50 transition-colors sm:hidden"
+      >
+        <MdDelete className="w-4 h-4" size={18} color="#021137" />
+      </button>
+      {/* Desktop delete button: placed above the totals bar on the right */}
+      <button
+        onClick={() => removeFromCart(product.id)}
+        aria-label="Remove item"
+        className="hidden sm:inline-flex absolute right-3 bottom-14 p-2 rounded-md hover:bg-red-50 transition-colors"
+      >
+        <MdDelete className="w-5 h-5" size={20} color="#021137" />
+      </button>
+      {/* Desktop: show product name + status above totals (one row) */}
+      <div className="hidden sm:flex justify-between items-center mt-0 mb-2">
+        <div className="text-[#252525] text-base font-medium">
+          {product.itemName || product.website}
+        </div>
+        <div className="flex-shrink-0">{renderStatusBadge(product.status)}</div>
+      </div>
       <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
         <div className="flex flex-row sm:flex-col gap-2 sm:gap-0 w-full sm:w-[220px]">
           <div className="w-[70px] h-[100px] sm:w-[195px] sm:h-[282px] flex-shrink-0 rounded-md overflow-hidden mx-0 sm:mx-0">
@@ -93,13 +146,19 @@ const CartItem = ({ product, onQuantityChange, allProducts }) => {
               className="w-full h-full object-cover"
             />
           </div>
-          <div className="flex flex-col justify-center sm:w-[185px] mt-0 sm:mt-2 ml-2 sm:ml-0">
-            <h3 className="text-[#252525] text-base sm:text-lg leading-normal tracking-[-0.72px] line-clamp-2">
-              {product.title || product.website}
-            </h3>
-            <p className="text-xs sm:text-sm text-gray-500 mt-1 sm:mt-0">
-              {product.sku}
-            </p>
+          <div className="flex flex-row sm:flex-col justify-center sm:w-[185px] mt-0 sm:mt-2 ml-2 sm:ml-0 items-center">
+            <div className="flex-1">
+              {/* Mobile-only: name on the top-right of image, status below it (mobile only) */}
+              <h3 className="text-sm font-medium text-[#252525] line-clamp-2 sm:hidden">
+                {product.itemName || product.website}
+              </h3>
+              <div className="sm:hidden mt-2">
+                {renderStatusBadge(product.status)}
+              </div>
+              <p className="text-xs sm:text-sm text-gray-500 mt-1 sm:mt-0">
+                {product.sku}
+              </p>
+            </div>
           </div>
         </div>
         {/* Mobile only: Size and Price headings below image and above size/price rows */}
@@ -403,24 +462,6 @@ export default function CartPage() {
           <h1 className="text-xl sm:text-3xl font-bold text-[#021137]">
             Ready Stock
           </h1>
-          {/* Mobile delete icon */}
-          <button
-            className="p-1 rounded-full hover:bg-red-100 hover:text-red-600 transition-colors duration-150 sm:hidden"
-            onClick={handleHeaderDelete}
-            aria-label="Delete one product"
-            disabled={cart.length === 0}
-          >
-            <MdDelete className="w-5 h-5" size={18} color="#021137" />
-          </button>
-          {/* Desktop delete icon */}
-          <button
-            className="p-1 rounded-full hover:bg-red-100 hover:text-red-600 transition-colors duration-150 hidden sm:inline-flex mt-2 ml-4"
-            onClick={handleHeaderDelete}
-            aria-label="Delete one product"
-            disabled={cart.length === 0}
-          >
-            <MdDelete className="w-5 h-5" size={22} color="#021137" />
-          </button>
         </div>
         {/* Remove the old icon row above the table */}
         <div className="flex flex-col lg:flex-row gap-4 sm:gap-8">

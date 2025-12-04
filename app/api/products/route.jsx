@@ -182,6 +182,7 @@ const enhanceProductData = (item) => {
   const fabric = getDynamoValue(item.fabric);
   const website = getDynamoValue(item.website);
   const createdAt = getDynamoValue(item.created_at);
+  const status = getDynamoValue(item.status);
 
   // Extract potential barcode - check if itemCode is a 12-15 digit number
   const barcode = /^\d{12,15}$/.test(itemCode) ? itemCode : null;
@@ -228,6 +229,7 @@ const enhanceProductData = (item) => {
     colors,
     company: company || "AEROMEN",
     fabric: fabric || "",
+    status: status || "",
     image: `/api/images/${itemCode}`,
     isNew: createdAt
       ? new Date(createdAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
@@ -442,6 +444,7 @@ export async function GET(request, context) {
         const minPrice = searchParams.get("minPrice");
         const maxPrice = searchParams.get("maxPrice");
         const sizes = searchParams.get("sizes");
+        const statusFilter = searchParams.get("status");
 
         if (category && category !== "all") {
           filteredProducts = filteredProducts.filter((p) =>
@@ -471,6 +474,13 @@ export async function GET(request, context) {
           const requestedSizes = Array.isArray(sizes) ? sizes : [sizes];
           filteredProducts = filteredProducts.filter((p) =>
             requestedSizes.some((size) => p.sizes.some((s) => s.label === size))
+          );
+        }
+
+        // NEW: Filter by status
+        if (statusFilter && statusFilter !== "all") {
+          filteredProducts = filteredProducts.filter(
+            (p) => p.status === statusFilter.toUpperCase()
           );
         }
 
@@ -509,6 +519,7 @@ const generateFilterMetadata = (products) => {
   const categories = {};
   const sleeves = {};
   const colors = new Set();
+  const statuses = {};
   let minPrice = Infinity;
   let maxPrice = 0;
 
@@ -519,6 +530,11 @@ const generateFilterMetadata = (products) => {
     // Sleeve counts
     if (product.sleeve) {
       sleeves[product.sleeve] = (sleeves[product.sleeve] || 0) + 1;
+    }
+
+    // Status counts
+    if (product.status) {
+      statuses[product.status] = (statuses[product.status] || 0) + 1;
     }
 
     // Color collection
@@ -534,6 +550,7 @@ const generateFilterMetadata = (products) => {
   return {
     categories,
     sleeves,
+    statuses,
     colors: Array.from(colors),
     priceRange:
       minPrice !== Infinity
