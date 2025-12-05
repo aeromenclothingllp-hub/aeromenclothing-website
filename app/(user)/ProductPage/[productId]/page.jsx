@@ -552,7 +552,7 @@ export default function ProductPage() {
 
                 {availableColors.map((colorProduct, idx) => (
                   <div
-                    key={colorProduct.id || colorProduct.itemCode}
+                    key={`${colorProduct.id || colorProduct.itemCode}-${idx}`}
                     className="flex flex-col items-center gap-1 sm:gap-2"
                   >
                     <div
