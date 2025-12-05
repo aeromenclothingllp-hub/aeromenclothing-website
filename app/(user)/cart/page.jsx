@@ -276,14 +276,22 @@ const CartItem = ({ product, onQuantityChange, productStockMap }) => {
 
 const OrderSummary = ({ subtotal, onProceed }) => {
   const { cart } = useCart();
+
+  // total units across all products and sizes
+  const totalUnits = cart.reduce((prodAcc, p) => {
+    const unitsPerProduct = Object.values(p.sizes).reduce(
+      (sizeAcc, sizeData) => sizeAcc + (sizeData.quantity || 0),
+      0
+    );
+    return prodAcc + unitsPerProduct;
+  }, 0);
+
   const productSubtotals = cart.map((p) =>
     Object.values(p.sizes).reduce(
       (acc, sizeData) => acc + sizeData.quantity * sizeData.price,
       0
     )
   );
-
-  const productCount = cart.length;
 
   return (
     <div className="w-full sm:w-[522px] h-fit flex-shrink-0 rounded-xl border border-[#021137] bg-white p-4 sm:p-6 mt-6 sm:mt-0">
@@ -292,7 +300,7 @@ const OrderSummary = ({ subtotal, onProceed }) => {
       </h2>
 
       <div className="text-sm sm:text-base text-[#021137] mb-2">
-        Products in cart: <span className="font-semibold">{productCount}</span>
+        Total units in cart: <span className="font-semibold">{totalUnits}</span>
       </div>
 
       <div className="space-y-3 sm:space-y-4 text-base sm:text-lg">
