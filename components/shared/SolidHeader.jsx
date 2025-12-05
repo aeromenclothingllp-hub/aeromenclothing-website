@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Search, User, ShoppingCart, Menu, X } from "lucide-react";
 import { Montserrat } from "next/font/google";
 import Link from "next/link";
+import { useCart } from "@/components/shared/CartContext";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -12,6 +13,8 @@ const montserrat = Montserrat({
 
 const SolidHeader = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { cart } = useCart();
+  const productCount = Array.isArray(cart) ? cart.length : 0;
 
   return (
     <header
@@ -34,10 +37,13 @@ const SolidHeader = () => {
             if (formElement) {
               const elementRect = formElement.getBoundingClientRect();
               const absoluteElementTop = elementRect.top + window.pageYOffset;
-              const middle = absoluteElementTop - (window.innerHeight / 2) + (elementRect.height / 2);
+              const middle =
+                absoluteElementTop -
+                window.innerHeight / 2 +
+                elementRect.height / 2;
               window.scrollTo({
                 top: middle,
-                behavior: "smooth"
+                behavior: "smooth",
               });
             }
           }}
@@ -46,8 +52,13 @@ const SolidHeader = () => {
         </div>
         <div className="flex items-center space-x-2 md:space-x-4">
           <Link href="/cart">
-            <button className="p-2 hover:bg-gray-50 rounded-full transition-colors hidden md:block">
+            <button className="p-2 hover:bg-gray-50 rounded-full transition-colors hidden md:block relative">
               <ShoppingCart className="w-5 h-5 text-[#021137]" />
+              {productCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-semibold">
+                  {productCount}
+                </span>
+              )}
             </button>
           </Link>
         </div>
@@ -70,8 +81,13 @@ const SolidHeader = () => {
           {/* Right-side icons: Cart and Menu */}
           <div className="flex items-center space-x-1 ml-auto">
             <Link href="/cart">
-              <button className="p-2 hover:bg-gray-50 rounded-full transition-colors ml-3">
+              <button className="p-2 hover:bg-gray-50 rounded-full transition-colors ml-3 relative">
                 <ShoppingCart className="w-5 h-5 text-[#021137]" />
+                {productCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-semibold">
+                    {productCount}
+                  </span>
+                )}
               </button>
             </Link>
             <button
@@ -93,7 +109,7 @@ const SolidHeader = () => {
               src="/aeromen-card-img2.png"
               alt="Aeromen Logo"
               className="h-12 object-contain cursor-pointer m-0 p-0"
-              style={{ marginTop: '-12px' }}
+              style={{ marginTop: "-12px" }}
             />
           </Link>
         </div>
@@ -238,7 +254,7 @@ const SolidHeader = () => {
                   color: "#021137",
                   fontSize: "16px",
                   fontWeight: 400,
-                  lineHeight: "22px", 
+                  lineHeight: "22px",
                   letterSpacing: "-0.7px",
                 }}
                 onClick={() => {
@@ -246,10 +262,13 @@ const SolidHeader = () => {
                   if (formElement) {
                     const elementRect = formElement.getBoundingClientRect();
                     const absoluteElementTop = elementRect.top + window.pageYOffset;
-                    const middle = absoluteElementTop - (window.innerHeight / 2) + (elementRect.height / 2);
+                    const middle =
+                      absoluteElementTop -
+                      window.innerHeight / 2 +
+                      elementRect.height / 2;
                     window.scrollTo({
                       top: middle,
-                      behavior: "smooth"
+                      behavior: "smooth",
                     });
                   }
                 }}

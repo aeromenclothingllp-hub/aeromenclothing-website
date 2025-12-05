@@ -1,9 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  DynamoDBClient,
-  ScanCommand,
-  QueryCommand,
-} from "@aws-sdk/client-dynamodb";
+import { DynamoDBClient, ScanCommand } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 
@@ -20,9 +16,10 @@ const initializeClient = () => {
       },
       maxAttempts: 3,
       requestHandler: new NodeHttpHandler({
-        connectionTimeout: 5000,
-        socketTimeout: 15000,
+        connectionTimeout: 3000,
+        socketTimeout: 10000,
         keepAlive: true,
+        maxSockets: 50, // Increased for better parallelization
       }),
     });
     docClient = DynamoDBDocumentClient.from(dynamoClient);
@@ -34,6 +31,11 @@ const initializeClient = () => {
 let productsCache = null;
 let cacheTimestamp = 0;
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+// Reusable caches to avoid repeated operations
+const categoryCache = new Map();
+const sleeveCache = new Map();
+const colorCache = new Map();
 
 // Helper to extract DynamoDB values (optimized)
 const getDynamoValue = (val) => {
@@ -51,11 +53,6 @@ const getDynamoValue = (val) => {
 
   return val;
 };
-
-// Optimized product enhancement with memoization
-const categoryCache = new Map();
-const sleeveCache = new Map();
-const colorCache = new Map();
 
 const determineCategoryFromName = (itemName) => {
   if (!itemName || typeof itemName !== "string") return "Casual Shirts";
@@ -186,8 +183,6 @@ const enhanceProductData = (item) => {
 
   // Extract potential barcode - check if itemCode is a 12-15 digit number
   const barcode = /^\d{12,15}$/.test(itemCode) ? itemCode : null;
-
-  // Look for barcode in other fields too
   const barcodeFromName = itemName
     ? itemName.match(/\b\d{12,15}\b/)?.[0]
     : null;
@@ -250,11 +245,9 @@ const enhanceProductData = (item) => {
   };
 };
 
-// Get ALL products (for Collections page and backwards compatibility)
+// OPTIMIZED: Parallel batch fetching with Promise.all
 const getAllProducts = async () => {
   const client = initializeClient();
-  let allItems = [];
-  let lastEvaluatedKey = null;
 
   try {
     // Check cache first
@@ -265,63 +258,92 @@ const getAllProducts = async () => {
     }
 
     console.log("🔄 Fetching fresh products from DynamoDB");
+    const startTime = Date.now();
 
-    // Fetch ALL products from DynamoDB
-    do {
-      const params = {
+    // Fetch first batch to get started
+    const firstBatch = await client.send(
+      new ScanCommand({
         TableName: process.env.AWS_DYNAMODB_PRODUCTS_TABLE,
-        Limit: 1000, // Increased batch size for efficiency
-      };
+        Limit: 1000,
+      })
+    );
 
-      if (lastEvaluatedKey) {
-        params.ExclusiveStartKey = lastEvaluatedKey;
+    let allItems = firstBatch.Items || [];
+    let lastEvaluatedKey = firstBatch.LastEvaluatedKey;
+
+    // If there are more items, fetch them in parallel batches
+    if (lastEvaluatedKey) {
+      const parallelPromises = [];
+      let currentKey = lastEvaluatedKey;
+
+      // Create up to 5 parallel scan operations
+      for (let i = 0; i < 5 && currentKey; i++) {
+        const promise = client
+          .send(
+            new ScanCommand({
+              TableName: process.env.AWS_DYNAMODB_PRODUCTS_TABLE,
+              Limit: 1000,
+              ExclusiveStartKey: currentKey,
+            })
+          )
+          .then((result) => {
+            currentKey = result.LastEvaluatedKey;
+            return result.Items || [];
+          });
+
+        parallelPromises.push(promise);
       }
 
-      const result = await client.send(new ScanCommand(params));
+      // Wait for all parallel scans to complete
+      const parallelResults = await Promise.all(parallelPromises);
+      parallelResults.forEach((items) => {
+        allItems = allItems.concat(items);
+      });
 
-      if (result.Items?.length > 0) {
-        allItems = allItems.concat(result.Items);
+      // If still more items, continue sequentially (unlikely for most databases)
+      while (currentKey) {
+        const result = await client.send(
+          new ScanCommand({
+            TableName: process.env.AWS_DYNAMODB_PRODUCTS_TABLE,
+            Limit: 1000,
+            ExclusiveStartKey: currentKey,
+          })
+        );
+
+        if (result.Items?.length > 0) {
+          allItems = allItems.concat(result.Items);
+        }
+
+        currentKey = result.LastEvaluatedKey;
       }
-
-      lastEvaluatedKey = result.LastEvaluatedKey;
-    } while (lastEvaluatedKey);
+    }
 
     console.log(`📦 Fetched ${allItems.length} raw items from DynamoDB`);
 
-    // Enhance all products
-    const enhancedProducts = allItems.map(enhanceProductData);
+    // Enhance all products in batches for better performance
+    const BATCH_SIZE = 100;
+    const enhancedProducts = [];
+
+    for (let i = 0; i < allItems.length; i += BATCH_SIZE) {
+      const batch = allItems.slice(i, i + BATCH_SIZE);
+      const enhancedBatch = batch.map(enhanceProductData);
+      enhancedProducts.push(...enhancedBatch);
+    }
 
     // Update cache
     productsCache = enhancedProducts;
     cacheTimestamp = now;
 
-    console.log(`✅ Enhanced and cached ${enhancedProducts.length} products`);
+    const fetchTime = Date.now() - startTime;
+    console.log(
+      `✅ Enhanced and cached ${enhancedProducts.length} products in ${fetchTime}ms`
+    );
+
     return enhancedProducts;
   } catch (error) {
     console.error("Error fetching all products:", error);
     throw error;
   }
-};
-
-// Paginated fetch function (for future use)
-const fetchPaginatedProducts = async (page = 1, limit = 50) => {
-  const allProducts = await getAllProducts();
-  const startIndex = (page - 1) * limit;
-  const endIndex = startIndex + limit;
-  const paginatedProducts = allProducts.slice(startIndex, endIndex);
-
-  return {
-    products: paginatedProducts,
-    pagination: {
-      currentPage: page,
-      totalPages: Math.ceil(allProducts.length / limit),
-      totalProducts: allProducts.length,
-      hasNext: endIndex < allProducts.length,
-      hasPrev: page > 1,
-      limit,
-    },
-    fromCache: productsCache && Date.now() - cacheTimestamp < CACHE_TTL,
-  };
 };
 
 // Enhanced product search function for barcode lookups
@@ -330,17 +352,11 @@ const findProductByBarcode = async (barcode) => {
 
   // Multiple search strategies for barcode matching
   const searchStrategies = [
-    // 1. Exact itemCode match
     (p) => p.itemCode === barcode,
-    // 2. Exact barcode field match
     (p) => p.barcode === barcode,
-    // 3. Exact id match
     (p) => p.id === barcode,
-    // 4. Contains in itemCode
     (p) => p.itemCode && p.itemCode.includes(barcode),
-    // 5. Contains in name
     (p) => p.itemName && p.itemName.includes(barcode),
-    // 6. Contains in any string field
     (p) => {
       const searchString = `${p.itemCode} ${p.itemName} ${p.name} ${
         p.barcode || ""
@@ -349,7 +365,6 @@ const findProductByBarcode = async (barcode) => {
     },
   ];
 
-  // Try each strategy until we find a match
   for (const strategy of searchStrategies) {
     const found = products.find(strategy);
     if (found) {
@@ -365,156 +380,6 @@ const findProductByBarcode = async (barcode) => {
   return null;
 };
 
-// Main GET handler - FIXED TO RETURN ALL PRODUCTS FOR COLLECTIONS PAGE
-export async function GET(request, context) {
-  try {
-    const { pathname, searchParams } = new URL(request.url);
-    const pathParts = pathname.split("/");
-    const itemCode = pathParts[pathParts.length - 1];
-
-    // Check if this is a specific product request
-    const isSpecificProduct =
-      itemCode && itemCode !== "products" && !pathname.endsWith("/products");
-
-    if (isSpecificProduct) {
-      console.log(`🔍 Looking up product with code/barcode: ${itemCode}`);
-
-      // Enhanced single product lookup with barcode support
-      const product = await findProductByBarcode(itemCode);
-
-      if (!product) {
-        console.log(`❌ Product not found for: ${itemCode}`);
-        return NextResponse.json(
-          {
-            found: false,
-            product: null,
-            error: `Product with code ${itemCode} not found`,
-            searchedFor: itemCode,
-          },
-          { status: 404 }
-        );
-      }
-
-      console.log(`✅ Product found: ${product.itemName}`);
-      return NextResponse.json({
-        found: true,
-        product,
-        success: true,
-        searchedFor: itemCode,
-      });
-    } else {
-      // FIXED: Always return ALL products for Collections page
-      console.log("📋 Collections page requesting all products");
-
-      // Check if pagination is specifically requested
-      const page = searchParams.get("page");
-      const limit = searchParams.get("limit");
-      const isPaginationRequested = page || limit;
-
-      if (isPaginationRequested) {
-        // Handle paginated request
-        const pageNum = parseInt(page) || 1;
-        const limitNum = parseInt(limit) || 50;
-        const paginatedResult = await fetchPaginatedProducts(pageNum, limitNum);
-
-        console.log(
-          `📄 Returning paginated results: page ${pageNum}, ${paginatedResult.products.length} products`
-        );
-
-        return NextResponse.json({
-          success: true,
-          products: paginatedResult.products,
-          count: paginatedResult.products.length,
-          pagination: paginatedResult.pagination,
-          filters: generateFilterMetadata(await getAllProducts()),
-          meta: {
-            fromCache: paginatedResult.fromCache,
-            isPaginated: true,
-          },
-        });
-      } else {
-        // Return ALL products for Collections page
-        const allProducts = await getAllProducts();
-
-        // Apply any filters if provided
-        let filteredProducts = allProducts;
-
-        const category = searchParams.get("category");
-        const sleeve = searchParams.get("sleeve");
-        const minPrice = searchParams.get("minPrice");
-        const maxPrice = searchParams.get("maxPrice");
-        const sizes = searchParams.get("sizes");
-        const statusFilter = searchParams.get("status");
-
-        if (category && category !== "all") {
-          filteredProducts = filteredProducts.filter((p) =>
-            p.category.toLowerCase().includes(category.toLowerCase())
-          );
-        }
-
-        if (sleeve && sleeve !== "all") {
-          filteredProducts = filteredProducts.filter(
-            (p) => p.sleeve === sleeve
-          );
-        }
-
-        if (minPrice) {
-          filteredProducts = filteredProducts.filter(
-            (p) => p.price >= parseFloat(minPrice)
-          );
-        }
-
-        if (maxPrice) {
-          filteredProducts = filteredProducts.filter(
-            (p) => p.price <= parseFloat(maxPrice)
-          );
-        }
-
-        if (sizes) {
-          const requestedSizes = Array.isArray(sizes) ? sizes : [sizes];
-          filteredProducts = filteredProducts.filter((p) =>
-            requestedSizes.some((size) => p.sizes.some((s) => s.label === size))
-          );
-        }
-
-        // NEW: Filter by status
-        if (statusFilter && statusFilter !== "all") {
-          filteredProducts = filteredProducts.filter(
-            (p) => p.status === statusFilter.toUpperCase()
-          );
-        }
-
-        console.log(
-          `📦 Returning ${filteredProducts.length} products out of ${allProducts.length} total`
-        );
-
-        return NextResponse.json({
-          success: true,
-          products: filteredProducts,
-          count: filteredProducts.length,
-          filters: generateFilterMetadata(allProducts),
-          meta: {
-            totalProducts: allProducts.length,
-            filteredProducts: filteredProducts.length,
-            fromCache: productsCache && Date.now() - cacheTimestamp < CACHE_TTL,
-            isPaginated: false,
-            cacheAge: Date.now() - cacheTimestamp,
-          },
-        });
-      }
-    }
-  } catch (error) {
-    console.error("API Error:", error);
-    return NextResponse.json(
-      {
-        error: "Failed to fetch products",
-        details: error.message,
-      },
-      { status: 500 }
-    );
-  }
-}
-
 const generateFilterMetadata = (products) => {
   const categories = {};
   const sleeves = {};
@@ -524,23 +389,18 @@ const generateFilterMetadata = (products) => {
   let maxPrice = 0;
 
   products.forEach((product) => {
-    // Category counts
     categories[product.category] = (categories[product.category] || 0) + 1;
 
-    // Sleeve counts
     if (product.sleeve) {
       sleeves[product.sleeve] = (sleeves[product.sleeve] || 0) + 1;
     }
 
-    // Status counts
     if (product.status) {
       statuses[product.status] = (statuses[product.status] || 0) + 1;
     }
 
-    // Color collection
     product.colors.forEach((color) => colors.add(color));
 
-    // Price range
     if (product.price > 0) {
       minPrice = Math.min(minPrice, product.price);
       maxPrice = Math.max(maxPrice, product.price);
@@ -559,3 +419,127 @@ const generateFilterMetadata = (products) => {
     totalProducts: products.length,
   };
 };
+
+export async function GET(request, context) {
+  try {
+    const { pathname, searchParams } = new URL(request.url);
+    const pathParts = pathname.split("/");
+    const itemCode = pathParts[pathParts.length - 1];
+
+    const isSpecificProduct =
+      itemCode && itemCode !== "products" && !pathname.endsWith("/products");
+
+    if (isSpecificProduct) {
+      console.log(`🔍 Looking up product with code/barcode: ${itemCode}`);
+
+      const product = await findProductByBarcode(itemCode);
+
+      if (!product) {
+        console.log(`❌ Product not found for: ${itemCode}`);
+        return NextResponse.json(
+          {
+            found: false,
+            product: null,
+            error: `Product with code ${itemCode} not found`,
+            searchedFor: itemCode,
+          },
+          { status: 404 }
+        );
+      }
+
+      console.log(`✅ Product found: ${product.itemName}`);
+      return NextResponse.json(
+        {
+          found: true,
+          product,
+          success: true,
+          searchedFor: itemCode,
+        },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+          },
+        }
+      );
+    } else {
+      const allProducts = await getAllProducts();
+      let filteredProducts = allProducts;
+
+      const category = searchParams.get("category");
+      const sleeve = searchParams.get("sleeve");
+      const minPrice = searchParams.get("minPrice");
+      const maxPrice = searchParams.get("maxPrice");
+      const sizes = searchParams.get("sizes");
+      const statusFilter = searchParams.get("status");
+
+      if (category && category !== "all") {
+        filteredProducts = filteredProducts.filter((p) =>
+          p.category.toLowerCase().includes(category.toLowerCase())
+        );
+      }
+
+      if (sleeve && sleeve !== "all") {
+        filteredProducts = filteredProducts.filter((p) => p.sleeve === sleeve);
+      }
+
+      if (minPrice) {
+        filteredProducts = filteredProducts.filter(
+          (p) => p.price >= parseFloat(minPrice)
+        );
+      }
+
+      if (maxPrice) {
+        filteredProducts = filteredProducts.filter(
+          (p) => p.price <= parseFloat(maxPrice)
+        );
+      }
+
+      if (sizes) {
+        const requestedSizes = Array.isArray(sizes) ? sizes : [sizes];
+        filteredProducts = filteredProducts.filter((p) =>
+          requestedSizes.some((size) => p.sizes.some((s) => s.label === size))
+        );
+      }
+
+      if (statusFilter && statusFilter !== "all") {
+        filteredProducts = filteredProducts.filter(
+          (p) => p.status === statusFilter.toUpperCase()
+        );
+      }
+
+      console.log(
+        `📦 Returning ${filteredProducts.length} products out of ${allProducts.length} total`
+      );
+
+      return NextResponse.json(
+        {
+          success: true,
+          products: filteredProducts,
+          count: filteredProducts.length,
+          filters: generateFilterMetadata(allProducts),
+          meta: {
+            totalProducts: allProducts.length,
+            filteredProducts: filteredProducts.length,
+            fromCache: productsCache && Date.now() - cacheTimestamp < CACHE_TTL,
+            isPaginated: false,
+            cacheAge: Date.now() - cacheTimestamp,
+          },
+        },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+          },
+        }
+      );
+    }
+  } catch (error) {
+    console.error("API Error:", error);
+    return NextResponse.json(
+      {
+        error: "Failed to fetch products",
+        details: error.message,
+      },
+      { status: 500 }
+    );
+  }
+}

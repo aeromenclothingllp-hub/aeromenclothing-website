@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { Search, User, ShoppingCart, Menu, X } from "lucide-react";
 import { Montserrat } from "next/font/google";
 import Link from "next/link";
+import { useCart } from "@/components/shared/CartContext";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -34,6 +35,10 @@ const GradientHeader = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
+
+  // NEW: get cart count for badge
+  const { cart } = useCart();
+  const productCount = Array.isArray(cart) ? cart.length : 0;
 
   // Detect mobile/desktop
   useEffect(() => {
@@ -116,8 +121,14 @@ const GradientHeader = () => {
           </div>
           <div className="flex items-center space-x-2 md:space-x-4">
             <Link href="/cart">
-              <button className="p-2 hover:bg-black/10 rounded-full transition-colors hidden md:block">
+              {/* Desktop cart button with badge */}
+              <button className="p-2 hover:bg-black/10 rounded-full transition-colors hidden md:block relative">
                 <ShoppingCart className="w-5 h-5 text-white" />
+                {productCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-semibold">
+                    {productCount}
+                  </span>
+                )}
               </button>
             </Link>
           </div>
@@ -141,8 +152,14 @@ const GradientHeader = () => {
             {/* Right-side icons: Cart and Menu */}
             <div className="flex items-center space-x-1 ml-auto">
               <Link href="/cart">
-                <button className="p-2 hover:bg-black/10 rounded-full transition-colors ml-3">
+                {/* Mobile cart button with badge */}
+                <button className="p-2 hover:bg-black/10 rounded-full transition-colors ml-3 relative">
                   <ShoppingCart className="w-5 h-5 text-white" />
+                  {productCount > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] w-5 h-5 rounded-full flex items-center justify-center font-semibold">
+                      {productCount}
+                    </span>
+                  )}
                 </button>
               </Link>
               <button

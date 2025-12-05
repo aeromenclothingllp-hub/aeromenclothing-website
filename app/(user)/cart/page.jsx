@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { Minus, Plus } from "lucide-react";
 import Footer from "@/components/shared/Footer";
@@ -11,6 +11,32 @@ import { useCart } from "@/components/shared/CartContext";
 import { useRouter } from "next/navigation";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+
+// Frontend cache for products (shared across all cart instances)
+let productsCache = null;
+let cacheTimestamp = 0;
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+// Optimized product fetcher with caching
+const fetchProductsWithCache = async () => {
+  const now = Date.now();
+
+  // Return cache if valid
+  if (productsCache && now - cacheTimestamp < CACHE_TTL) {
+    return productsCache;
+  }
+
+  // Fetch fresh data
+  const res = await fetch("/api/products");
+  const data = await res.json();
+  const products = data.products || [];
+
+  // Update cache
+  productsCache = products;
+  cacheTimestamp = now;
+
+  return products;
+};
 
 const QuantityCounter = ({ quantity, onQuantityChange }) => {
   return (
@@ -35,9 +61,9 @@ const QuantityCounter = ({ quantity, onQuantityChange }) => {
   );
 };
 
-const CartItem = ({ product, onQuantityChange, allProducts }) => {
-  const { markItemAsUnavailable, removeFromCart } = useCart(); // added removeFromCart
-  // small status badge renderer (keeps styling compact)
+const CartItem = ({ product, onQuantityChange, productStockMap }) => {
+  const { removeFromCart } = useCart();
+
   const renderStatusBadge = (status) => {
     if (!status) return null;
     const s = String(status).trim().toLowerCase();
@@ -64,32 +90,23 @@ const CartItem = ({ product, onQuantityChange, allProducts }) => {
       </span>
     );
   };
-  // Function to check stock availability for a size
-  const checkSizeAvailability = (itemCode, size, requestedQuantity) => {
-    const productData = allProducts.find(
-      (p) => (p.itemCode || p.id) === itemCode
-    );
 
-    if (!productData || !productData.sizes) {
-      return { available: false, stock: 0 };
-    }
+  // Check size availability using pre-built map
+  const checkSizeAvailability = useCallback(
+    (itemCode, size, requestedQuantity) => {
+      const stockInfo = productStockMap.get(`${itemCode}-${size}`);
 
-    const availableSize = productData.sizes.find(
-      (s) => s.label === size && s.label !== "XS" && s.label !== "6XL"
-    );
+      if (!stockInfo) {
+        return { available: false, stock: 0 };
+      }
 
-    if (!availableSize) {
-      markItemAsUnavailable(itemCode, size, "Size not available");
-      return { available: false, stock: 0 };
-    }
-
-    const currentStock = availableSize.stock || 0;
-    const isAvailable = requestedQuantity <= currentStock;
-    return {
-      available: requestedQuantity <= currentStock,
-      stock: currentStock,
-    };
-  };
+      return {
+        available: requestedQuantity <= stockInfo.stock,
+        stock: stockInfo.stock,
+      };
+    },
+    [productStockMap]
+  );
 
   const totalUnits = useMemo(
     () =>
@@ -109,10 +126,6 @@ const CartItem = ({ product, onQuantityChange, allProducts }) => {
 
   return (
     <div className="mb-4 relative">
-      {/* Individual delete buttons (mobile & desktop positions)
-          - Mobile: pinned top-right of item (keeps existing look)
-          - Desktop (sm and up): positioned above total unit bar on right */}
-      {/* Mobile delete button (visible only on small screens) */}
       <button
         onClick={() => removeFromCart(product.id)}
         aria-label="Remove item"
@@ -120,7 +133,6 @@ const CartItem = ({ product, onQuantityChange, allProducts }) => {
       >
         <MdDelete className="w-4 h-4" size={18} color="#021137" />
       </button>
-      {/* Desktop delete button: placed above the totals bar on the right */}
       <button
         onClick={() => removeFromCart(product.id)}
         aria-label="Remove item"
@@ -128,7 +140,6 @@ const CartItem = ({ product, onQuantityChange, allProducts }) => {
       >
         <MdDelete className="w-5 h-5" size={20} color="#021137" />
       </button>
-      {/* Desktop: show product name + status above totals (one row) */}
       <div className="hidden sm:flex justify-between items-center mt-0 mb-2">
         <div className="text-[#252525] text-base font-medium">
           {product.itemName || product.website}
@@ -148,7 +159,6 @@ const CartItem = ({ product, onQuantityChange, allProducts }) => {
           </div>
           <div className="flex flex-row sm:flex-col justify-center sm:w-[185px] mt-0 sm:mt-2 ml-2 sm:ml-0 items-center">
             <div className="flex-1">
-              {/* Mobile-only: name on the top-right of image, status below it (mobile only) */}
               <h3 className="text-sm font-medium text-[#252525] line-clamp-2 sm:hidden">
                 {product.itemName || product.website}
               </h3>
@@ -161,14 +171,11 @@ const CartItem = ({ product, onQuantityChange, allProducts }) => {
             </div>
           </div>
         </div>
-        {/* Mobile only: Size and Price headings below image and above size/price rows */}
         <div className="flex sm:hidden w-full px-2 pt-2 text-xs">
           <div className="w-1/3">
             <span className="text-[#021137] font-bold">Size</span>
           </div>
-          <div className="w-1/3 text-center">
-            {/* Counter column intentionally left blank for alignment */}
-          </div>
+          <div className="w-1/3 text-center"></div>
           <div className="w-1/3 text-right pr-2 flex flex-col items-end">
             <span className="text-[#021137] font-bold">Price</span>
           </div>
@@ -268,22 +275,27 @@ const CartItem = ({ product, onQuantityChange, allProducts }) => {
 };
 
 const OrderSummary = ({ subtotal, onProceed }) => {
-  // Get cart from context to show breakdown
   const { cart } = useCart();
-  // Calculate each product subtotal
   const productSubtotals = cart.map((p) =>
     Object.values(p.sizes).reduce(
       (acc, sizeData) => acc + sizeData.quantity * sizeData.price,
       0
     )
   );
+
+  const productCount = cart.length;
+
   return (
     <div className="w-full sm:w-[522px] h-fit flex-shrink-0 rounded-xl border border-[#021137] bg-white p-4 sm:p-6 mt-6 sm:mt-0">
       <h2 className="text-xl sm:text-2xl font-semibold mb-4 sm:mb-6 text-[#021137]">
         Order Summary
       </h2>
+
+      <div className="text-sm sm:text-base text-[#021137] mb-2">
+        Products in cart: <span className="font-semibold">{productCount}</span>
+      </div>
+
       <div className="space-y-3 sm:space-y-4 text-base sm:text-lg">
-        {/* Show addition breakdown in place of subtotal */}
         <div className="text-xs sm:text-sm text-[#021137] mb-1">
           Total ={" "}
           {productSubtotals
@@ -316,108 +328,88 @@ const OrderSummary = ({ subtotal, onProceed }) => {
 export default function CartPage() {
   const { cart, updateQuantity, removeFromCart } = useCart();
   const [isMounted, setIsMounted] = useState(false);
-  const [allProducts, setAllProducts] = useState([]); // Store all products for stock checking
+  const [isLoadingStock, setIsLoadingStock] = useState(true);
+  const [productStockMap, setProductStockMap] = useState(new Map());
   const router = useRouter();
+
+  // Build stock map only for cart items (super fast lookup)
+  const buildStockMapForCart = useCallback(
+    (products) => {
+      const map = new Map();
+      const cartItemCodes = new Set(
+        cart.map((item) => item.itemCode || item.id)
+      );
+
+      products.forEach((product) => {
+        // Only process products that are in the cart
+        if (!cartItemCodes.has(product.itemCode || product.id)) return;
+
+        if (product.sizes && Array.isArray(product.sizes)) {
+          product.sizes.forEach((size) => {
+            if (size.label !== "XS" && size.label !== "6XL") {
+              const key = `${product.itemCode || product.id}-${size.label}`;
+              map.set(key, {
+                stock: size.stock || 0,
+                price: size.price || 0,
+              });
+            }
+          });
+        }
+      });
+
+      return map;
+    },
+    [cart]
+  );
 
   useEffect(() => {
     setIsMounted(true);
 
-    // Fetch all products for stock checking
-    const fetchProducts = async () => {
+    const loadStockData = async () => {
       try {
-        const res = await fetch("/api/products");
-        const data = await res.json();
-        setAllProducts(data.products || []);
+        setIsLoadingStock(true);
+        const products = await fetchProductsWithCache();
+        const stockMap = buildStockMapForCart(products);
+        setProductStockMap(stockMap);
       } catch (error) {
-        console.error("Error fetching products:", error);
-        setAllProducts([]);
+        console.error("Error loading stock data:", error);
+        setProductStockMap(new Map());
+      } finally {
+        setIsLoadingStock(false);
       }
     };
-    fetchProducts();
-  }, []);
 
-  // Function to check if a product has any unavailable sizes
-  const hasUnavailableSizes = (product) => {
-    if (!allProducts.length) return false;
+    loadStockData();
+  }, [cart.length, buildStockMapForCart]);
 
-    const productData = allProducts.find(
-      (p) => (p.itemCode || p.id) === (product.itemCode || product.id)
-    );
-
-    if (!productData || !productData.sizes) return true;
-
-    return Object.entries(product.sizes).some(([size, { quantity }]) => {
-      const availableSize = productData.sizes.find(
-        (s) => s.label === size && s.label !== "XS" && s.label !== "6XL"
-      );
-
-      if (!availableSize) return true;
-
-      const currentStock = availableSize.stock || 0;
-      return quantity > currentStock;
-    });
-  };
-
-  const [unavailableItems, setUnavailableItems] = useState([]);
-
-  // Add function to mark items as unavailable
-  const markItemAsUnavailable = (
-    itemCode,
-    size,
-    reason = "Insufficient stock"
-  ) => {
-    setUnavailableItems((prev) => {
-      const existing = prev.find((item) => item.itemCode === itemCode);
-      if (existing) {
-        // Add size to existing item
-        const sizeExists = existing.unavailableSizes?.some(
-          (s) => s.size === size
-        );
-        if (!sizeExists) {
-          return prev.map((item) =>
-            item.itemCode === itemCode
-              ? {
-                  ...item,
-                  unavailableSizes: [
-                    ...(item.unavailableSizes || []),
-                    { size, reason },
-                  ],
-                }
-              : item
-          );
-        }
-        return prev;
-      } else {
-        // Add new unavailable item
-        return [
-          ...prev,
-          {
-            itemCode,
-            itemName:
-              cart.find((c) => (c.itemCode || c.id) === itemCode)?.title ||
-              "Unknown Item",
-            unavailableSizes: [{ size, reason }],
-          },
-        ];
-      }
-    });
-  };
-  // Sort cart to put products with unavailable sizes at the top
   const sortedCart = useMemo(() => {
-    if (!allProducts.length) return cart;
+    if (isLoadingStock) return cart;
 
     return [...cart].sort((a, b) => {
-      const aHasUnavailable = hasUnavailableSizes(a);
-      const bHasUnavailable = hasUnavailableSizes(b);
+      const aHasUnavailable = Object.entries(a.sizes).some(
+        ([size, { quantity }]) => {
+          const stockInfo = productStockMap.get(
+            `${a.itemCode || a.id}-${size}`
+          );
+          return !stockInfo || quantity > stockInfo.stock;
+        }
+      );
 
-      // Products with unavailable sizes come first
+      const bHasUnavailable = Object.entries(b.sizes).some(
+        ([size, { quantity }]) => {
+          const stockInfo = productStockMap.get(
+            `${b.itemCode || b.id}-${size}`
+          );
+          return !stockInfo || quantity > stockInfo.stock;
+        }
+      );
+
       if (aHasUnavailable && !bHasUnavailable) return -1;
       if (!aHasUnavailable && bHasUnavailable) return 1;
-      return 0; // Keep original order for products in the same category
+      return 0;
     });
-  }, [cart, allProducts]);
+  }, [cart, productStockMap, isLoadingStock]);
 
-  // Call all hooks at the top, even if not used before isMounted
   const { subtotal } = useMemo(() => {
     const sub = cart.reduce((productAcc, p) => {
       const productSubtotal = Object.values(p.sizes).reduce(
@@ -446,24 +438,15 @@ export default function CartPage() {
     router.push("/OrderSummary");
   };
 
-  // New: Handler for header delete icon
-  const handleHeaderDelete = () => {
-    if (cart.length > 0) {
-      removeFromCart(cart[0].id);
-    }
-  };
-
   return (
     <div className="bg-[#F8F8F8] min-h-screen">
       <SolidHeader />
       <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-8">
-        {/* Heading row with delete icon on mobile and desktop, desktop icon on left */}
         <div className="flex flex-row items-center justify-between sm:justify-start mb-4 sm:mb-6 gap-0 sm:gap-120">
           <h1 className="text-xl sm:text-3xl font-bold text-[#021137]">
             Ready Stock
           </h1>
         </div>
-        {/* Remove the old icon row above the table */}
         <div className="flex flex-col lg:flex-row gap-4 sm:gap-8">
           <div className="w-full lg:w-[741px]">
             <div className="w-full h-[28px] sm:h-[31px] rounded-md bg-[#021137] flex items-center px-2 sm:px-4 mb-3 sm:mb-4 text-xs sm:text-base relative">
@@ -478,8 +461,6 @@ export default function CartPage() {
                 </div>
                 <div className="ml-8 flex items-center"></div>
                 <div className="w-20 flex items-center ml-77 flex-col items-center justify-center relative">
-                  {/* Dustbin icon above Price heading for desktop */}
-                  {/* This button is now handled by the Ready Stock header */}
                   <span className="text-white font-bold">Price</span>
                 </div>
               </div>
@@ -489,7 +470,7 @@ export default function CartPage() {
                 key={product.id}
                 product={product}
                 onQuantityChange={handleQuantityChange}
-                allProducts={allProducts}
+                productStockMap={productStockMap}
               />
             ))}
           </div>
