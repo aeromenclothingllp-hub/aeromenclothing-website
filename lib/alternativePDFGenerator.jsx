@@ -421,7 +421,7 @@ export function generateOrderPDFBuffer(orderData) {
         "MRP",
         "Taxable Value",
       ];
-      const colWidths = [12, 35, 25, 8, 8, 8, 8, 9, 9, 9, 9, 12, 12, 22];
+      const colWidths = [12, 35, 25, 8, 8, 8, 8, 9, 9, 9, 9, 12, 12, 16];
 
       const tableStartY = reqY + reqHeight + 4;
       let finalTableY = drawBorderedTable(
