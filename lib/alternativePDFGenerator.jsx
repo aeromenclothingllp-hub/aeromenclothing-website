@@ -1,5 +1,7 @@
 // lib/alternativePDFGenerator.js
 import jsPDF from "jspdf";
+import fs from 'fs';
+import path from 'path';
 
 export function generateOrderPDFBuffer(orderData) {
   return new Promise((resolve, reject) => {
@@ -10,6 +12,11 @@ export function generateOrderPDFBuffer(orderData) {
       const pageHeight = 297; // A4 height in mm
       const marginBottom = 15; // Bottom margin
       const maxY = pageHeight - marginBottom;
+
+      // Load and convert logo to base64
+      const logoPath = path.join(process.cwd(), 'public', 'bwaeromenlogo.jpg');
+      const logoBase64 = fs.readFileSync(logoPath, { encoding: 'base64' });
+      const logoDataUrl = `data:image/jpeg;base64,${logoBase64}`;
 
       // Helper function to check if we need a new page
       const checkPageBreak = (currentY, requiredHeight) => {
@@ -147,12 +154,25 @@ export function generateOrderPDFBuffer(orderData) {
       // Header Section with border
       doc.rect(15, 10, 180, 45);
 
+      // Divide header into two sections with vertical line
+      // Left section for logo (60mm width)
+      // Right section for company details
+      doc.line(75, 10, 75, 55); // Vertical divider line
+
+      // Add logo in left section (centered within left box)
+      const logoWidth = 50;  // Increased width
+      const logoHeight = 20; // Reduced height to maintain aspect ratio
+      const logoX = 15 + (60 - logoWidth) / 2; // Center in left section
+      const logoY = 10 + (45 - logoHeight) / 2; // Center vertically
+      doc.addImage(logoDataUrl, "JPEG", logoX, logoY, logoWidth, logoHeight);
+
+      // Right section - Company details
       doc.setFontSize(14);
       doc.setFont("helvetica", "bold");
-      doc.text("|| SHREE GANESHAY NAMAH ||", 105, 20, { align: "center" });
+      doc.text("|| SHREE GANESHAY NAMAH ||", 135, 20, { align: "center" });
 
       doc.setFontSize(16);
-      doc.text("AEROMEN CLOTHING LLP.", 105, 28, { align: "center" });
+      doc.text("AEROMEN CLOTHING LLP.", 135, 28, { align: "center" });
 
       doc.setFontSize(8);
       doc.setFont("helvetica", "normal");
@@ -161,8 +181,8 @@ export function generateOrderPDFBuffer(orderData) {
       const address2 =
         "ROAD, DAHISAR EAST MUMBAI 400068 , Contact : 9892391088";
 
-      doc.text(address1, 105, 36, { align: "center" });
-      doc.text(address2, 105, 42, { align: "center" });
+      doc.text(address1, 135, 36, { align: "center", maxWidth: 115 });
+      doc.text(address2, 135, 42, { align: "center", maxWidth: 115 });
 
       // Title Section
       doc.rect(15, 55, 180, 12);
@@ -240,8 +260,40 @@ export function generateOrderPDFBuffer(orderData) {
         maxWidth: 55,
       });
 
-      // Customer requirement section
-      const reqY = 120;
+      // New section: Date and Scanner Image
+      const dateQRY = 120;
+      doc.rect(15, dateQRY, 180, 30);
+      
+      // Vertical divider line
+      doc.line(105, dateQRY, 105, dateQRY + 30);
+
+      // Left side - Bill Date
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "bold");
+      doc.text("Bill Generated Date:", 18, dateQRY + 10);
+      
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      const billDate = new Date().toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+      });
+      doc.text(billDate, 18, dateQRY + 18);
+
+      // Right side - Scanner QR Image
+      const scannerPath = path.join(process.cwd(), 'public', 'scanneraeromen.jpg');
+      const scannerBase64 = fs.readFileSync(scannerPath, { encoding: 'base64' });
+      const scannerDataUrl = `data:image/jpeg;base64,${scannerBase64}`;
+      
+      // Add scanner image (centered in right section)
+      const scannerSize = 25;
+      const scannerX = 105 + (90 - scannerSize) / 2;
+      const scannerY = dateQRY + 2.5;
+      doc.addImage(scannerDataUrl, "JPEG", scannerX, scannerY, scannerSize, scannerSize);
+
+      // Customer requirement section (adjusted Y position)
+      const reqY = dateQRY + 35;
       const requirements =
         orderData.requirements || orderData.additional_requirements || "";
       const reqHeight = requirements
