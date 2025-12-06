@@ -110,6 +110,7 @@ export async function POST(request) {
         itemCode: item.itemCode || item.id,
         title: item.title || item.website,
         website: item.website || item.title,
+        status: item.status || "Unknown",
       })),
       subtotal: parseFloat(subtotal) || 0,
       retailers_discount: parseFloat(retailersDiscount) || 0,
@@ -169,7 +170,7 @@ export async function POST(request) {
 
     // Fixed phone number that should always receive PDF
     const FIXED_PHONE_NUMBER = "+91 91373 14967";
-    
+
     // Track WhatsApp sending status for all numbers
     let whatsappResults = {
       phone1: { sent: false, messageId: null },
@@ -209,7 +210,10 @@ export async function POST(request) {
         if (whatsappResult1.success) {
           console.log("✅ WhatsApp sent to PRIMARY phone successfully");
         } else {
-          console.error("❌ Failed to send WhatsApp to PRIMARY phone:", whatsappResult1.error);
+          console.error(
+            "❌ Failed to send WhatsApp to PRIMARY phone:",
+            whatsappResult1.error
+          );
         }
 
         // 4. Send WhatsApp message with PDF to SECONDARY phone number (if provided)
@@ -232,7 +236,10 @@ export async function POST(request) {
           if (whatsappResult2.success) {
             console.log("✅ WhatsApp sent to SECONDARY phone successfully");
           } else {
-            console.error("❌ Failed to send WhatsApp to SECONDARY phone:", whatsappResult2.error);
+            console.error(
+              "❌ Failed to send WhatsApp to SECONDARY phone:",
+              whatsappResult2.error
+            );
           }
         }
 
@@ -255,7 +262,10 @@ export async function POST(request) {
         if (whatsappResultFixed.success) {
           console.log("✅ WhatsApp sent to FIXED phone successfully");
         } else {
-          console.error("❌ Failed to send WhatsApp to FIXED phone:", whatsappResultFixed.error);
+          console.error(
+            "❌ Failed to send WhatsApp to FIXED phone:",
+            whatsappResultFixed.error
+          );
         }
 
         // Update database with PDF URL and WhatsApp status
@@ -263,7 +273,8 @@ export async function POST(request) {
           .from("form_responses")
           .update({
             pdf_url: uploadResult.url,
-            whatsapp_sent: whatsappResults.phone1.sent || whatsappResults.phone2.sent,
+            whatsapp_sent:
+              whatsappResults.phone1.sent || whatsappResults.phone2.sent,
             whatsapp_message_id: whatsappResults.phone1.messageId,
             whatsapp_message_id_2: whatsappResults.phone2.messageId,
             pdf_file_name: fileName,
@@ -313,7 +324,11 @@ export async function POST(request) {
           messageId: whatsappResultFixed.messageId,
         };
 
-        if (whatsappResults.phone1.sent || whatsappResults.phone2.sent || whatsappResults.fixedPhone.sent) {
+        if (
+          whatsappResults.phone1.sent ||
+          whatsappResults.phone2.sent ||
+          whatsappResults.fixedPhone.sent
+        ) {
           console.log("✅ WhatsApp message(s) sent (without PDF)");
           await supabase
             .from("form_responses")
@@ -358,7 +373,10 @@ export async function POST(request) {
       created_at: data[0]?.created_at,
       unavailableItemsCount: unavailableItems.length,
       success: true,
-      whatsappSent: whatsappResults.phone1.sent || whatsappResults.phone2.sent || whatsappResults.fixedPhone.sent,
+      whatsappSent:
+        whatsappResults.phone1.sent ||
+        whatsappResults.phone2.sent ||
+        whatsappResults.fixedPhone.sent,
       whatsappSentToPrimary: whatsappResults.phone1.sent,
       whatsappSentToSecondary: whatsappResults.phone2.sent,
       whatsappSentToFixed: whatsappResults.fixedPhone.sent,
