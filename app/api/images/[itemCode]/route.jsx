@@ -33,12 +33,14 @@ export async function GET(request, context) {
     const cached = imageCache.get(cacheKey);
 
     if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+      // ALWAYS redirect to CloudFront if available
       if (CLOUDFRONT_DOMAIN) {
         const cloudfrontUrl = `https://${CLOUDFRONT_DOMAIN}/${cached.s3Key}`;
         return NextResponse.redirect(cloudfrontUrl, {
-          status: 301,
+          status: 302, // Use 302 for temporary redirect
           headers: {
             "Cache-Control": "public, max-age=31536000, immutable",
+            "CDN-Cache-Control": "max-age=31536000",
           },
         });
       }
@@ -91,19 +93,24 @@ export async function GET(request, context) {
       timestamp: Date.now(),
     });
 
-    // If CloudFront is configured, redirect to CloudFront
+    // PRIORITY: Always redirect to CloudFront if configured
     if (CLOUDFRONT_DOMAIN) {
       const cloudfrontUrl = `https://${CLOUDFRONT_DOMAIN}/${foundKey}`;
 
+      console.log(`🚀 Redirecting to CloudFront: ${cloudfrontUrl}`);
+
       return NextResponse.redirect(cloudfrontUrl, {
-        status: 301,
+        status: 302,
         headers: {
           "Cache-Control": "public, max-age=31536000, immutable",
+          "CDN-Cache-Control": "max-age=31536000",
         },
       });
     }
 
-    // Fallback: serve directly from S3
+    // Fallback: serve directly from S3 (only if CloudFront is not configured)
+    console.warn("⚠️ CloudFront not configured, serving from S3 directly");
+
     try {
       const command = new GetObjectCommand({
         Bucket:

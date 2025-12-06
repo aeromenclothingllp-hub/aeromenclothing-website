@@ -8,6 +8,16 @@ const nextConfig = {
       "randomuser.me",
       "d3smgio1mi5dqr.cloudfront.net", // <-- Add this line
     ],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "dntkaecqbn91f.cloudfront.net",
+      },
+      {
+        protocol: "https",
+        hostname: "d3smgio1mi5dqr.cloudfront.net",
+      },
+    ],
     formats: ["image/webp", "image/avif"], // Enable modern formats
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
@@ -33,7 +43,7 @@ const nextConfig = {
     if (!dev && !isServer) {
       config.optimization.splitChunks.chunks = "all";
     }
-    
+
     // Fix for Tesseract.js workers in Next.js
     if (!isServer) {
       config.resolve.fallback = {
@@ -43,7 +53,7 @@ const nextConfig = {
         crypto: false,
       };
     }
-    
+
     return config;
   },
 };

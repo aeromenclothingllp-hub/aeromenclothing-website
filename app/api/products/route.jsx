@@ -3,6 +3,9 @@ import { DynamoDBClient, ScanCommand } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 
+// CloudFront domain for images
+const CLOUDFRONT_DOMAIN = process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN;
+
 // Singleton pattern for database client
 let docClient = null;
 
@@ -19,7 +22,7 @@ const initializeClient = () => {
         connectionTimeout: 3000,
         socketTimeout: 10000,
         keepAlive: true,
-        maxSockets: 50, // Increased for better parallelization
+        maxSockets: 50,
       }),
     });
     docClient = DynamoDBDocumentClient.from(dynamoClient);
@@ -170,6 +173,17 @@ const extractSizesFromProduct = (item) => {
   });
 };
 
+// Helper function to generate CloudFront image URL
+const getImageUrl = (itemCode) => {
+  if (CLOUDFRONT_DOMAIN) {
+    // Return CloudFront URL directly for common extensions
+    // The CloudFront will handle the actual file
+    return `https://${CLOUDFRONT_DOMAIN}/${itemCode}.jpg`;
+  }
+  // Fallback to API route
+  return `/api/images/${itemCode}`;
+};
+
 const enhanceProductData = (item) => {
   const itemName = getDynamoValue(item.item_name);
   const itemCode = getDynamoValue(item.item_code);
@@ -225,7 +239,13 @@ const enhanceProductData = (item) => {
     company: company || "AEROMEN",
     fabric: fabric || "",
     status: status || "",
-    image: `/api/images/${itemCode}`,
+    // USE CLOUDFRONT FOR IMAGES
+    image: getImageUrl(itemCode),
+    // Also provide multiple image URLs for gallery
+    images: [
+      getImageUrl(itemCode),
+      // You can add more image variations if they exist
+    ],
     isNew: createdAt
       ? new Date(createdAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
       : false,
@@ -338,6 +358,9 @@ const getAllProducts = async () => {
     console.log(
       `✅ Enhanced and cached ${enhancedProducts.length} products in ${fetchTime}ms`
     );
+    console.log(
+      `🚀 All product images are served via CloudFront: ${CLOUDFRONT_DOMAIN}`
+    );
 
     return enhancedProducts;
   } catch (error) {
@@ -448,16 +471,23 @@ export async function GET(request, context) {
       }
 
       console.log(`✅ Product found: ${product.itemName}`);
+      console.log(`🖼️ Product image served via CloudFront: ${product.image}`);
+
       return NextResponse.json(
         {
           found: true,
           product,
           success: true,
           searchedFor: itemCode,
+          cdn: {
+            images: CLOUDFRONT_DOMAIN,
+            enabled: !!CLOUDFRONT_DOMAIN,
+          },
         },
         {
           headers: {
             "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+            "CDN-Cache-Control": "max-age=300",
           },
         }
       );
@@ -510,6 +540,7 @@ export async function GET(request, context) {
       console.log(
         `📦 Returning ${filteredProducts.length} products out of ${allProducts.length} total`
       );
+      console.log(`🚀 All images served via CloudFront: ${CLOUDFRONT_DOMAIN}`);
 
       return NextResponse.json(
         {
@@ -523,11 +554,16 @@ export async function GET(request, context) {
             fromCache: productsCache && Date.now() - cacheTimestamp < CACHE_TTL,
             isPaginated: false,
             cacheAge: Date.now() - cacheTimestamp,
-          },
+            cdn: {
+              images: CLOUDFRONT_DOMAIN,
+              enabled: !!CLOUDFRONT_DOMAIN,
+            },
+          },  
         },
         {
           headers: {
             "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+            "CDN-Cache-Control": "max-age=300",
           },
         }
       );
