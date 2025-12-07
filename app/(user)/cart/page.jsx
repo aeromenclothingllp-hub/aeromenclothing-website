@@ -286,6 +286,15 @@ const OrderSummary = ({ subtotal, onProceed }) => {
     return prodAcc + unitsPerProduct;
   }, 0);
 
+  // NEW: count products by status (case-insensitive, trimmed)
+  const readyCount = cart.filter(
+    (p) => (p.status || "").trim().toLowerCase() === "ready"
+  ).length;
+  const processCount = cart.filter((p) => {
+    const s = (p.status || "").trim().toLowerCase();
+    return s === "process" || s === "processing" || s === "in process";
+  }).length;
+
   const productSubtotals = cart.map((p) =>
     Object.values(p.sizes).reduce(
       (acc, sizeData) => acc + sizeData.quantity * sizeData.price,
@@ -301,6 +310,10 @@ const OrderSummary = ({ subtotal, onProceed }) => {
 
       <div className="text-sm sm:text-base text-[#021137] mb-2">
         Total units in cart: <span className="font-semibold">{totalUnits}</span>
+      </div>
+      <div className="text-xs sm:text-sm text-[#021137] mb-3 space-y-1">
+        <div>READY items: <span className="font-semibold">{readyCount}</span></div>
+        <div>PROCESS items: <span className="font-semibold">{processCount}</span></div>
       </div>
 
       <div className="space-y-3 sm:space-y-4 text-base sm:text-lg">

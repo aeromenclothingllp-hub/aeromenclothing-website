@@ -50,7 +50,7 @@ export function generateOrderPDFBuffer(orderData) {
           doc.rect(startX, yPos, totalWidth, headerHeight, "F");
 
           // Draw header borders
-          doc.setLineWidth(0.5);
+          doc.setLineWidth(0.3);
           doc.rect(startX, yPos, totalWidth, headerHeight);
 
           let currentX = startX;
@@ -97,7 +97,7 @@ export function generateOrderPDFBuffer(orderData) {
           let currentX = startX;
 
           // Draw the row border
-          doc.setLineWidth(0.5);
+          doc.setLineWidth(0.3);
           doc.rect(startX, currentY, totalWidth, rowHeight);
 
           row.forEach((cell, i) => {
@@ -151,54 +151,60 @@ export function generateOrderPDFBuffer(orderData) {
         return currentY;
       };
 
-      // Header Section with border
-      doc.rect(15, 10, 180, 45);
-
+      // Header Section - tighter height
+      const headerY = 10;
+      const headerH = 25;
+      doc.setLineWidth(0.3);
+      doc.rect(15, headerY, 180, headerH);
+      
       // Divide header into two sections with vertical line
-      // Left section for logo (60mm width)
-      // Right section for company details
-      doc.line(75, 10, 75, 55); // Vertical divider line
+      doc.line(75, headerY, 75, headerY + headerH); // Vertical divider line
 
-      // Add logo in left section (centered within left box)
-      const logoWidth = 50;  // Increased width
-      const logoHeight = 20; // Reduced height to maintain aspect ratio
-      const logoX = 15 + (60 - logoWidth) / 2; // Center in left section
-      const logoY = 10 + (45 - logoHeight) / 2; // Center vertically
+      // Add logo in left section - SMALLER SIZE
+      const logoWidth = 32;
+      const logoHeight = 10;
+      const logoX = 15 + (60 - logoWidth) / 2;
+      const logoY = headerY + (headerH - logoHeight) / 2;
       doc.addImage(logoDataUrl, "JPEG", logoX, logoY, logoWidth, logoHeight);
 
-      // Right section - Company details
-      doc.setFontSize(14);
+      // Right section - Company details - ADJUSTED POSITIONS
+      doc.setFontSize(12);
       doc.setFont("helvetica", "bold");
-      doc.text("|| SHREE GANESHAY NAMAH ||", 135, 20, { align: "center" });
+      doc.text("|| SHREE GANESHAY NAMAH ||", 135, headerY + 6, { align: "center" });
 
-      doc.setFontSize(16);
-      doc.text("AEROMEN CLOTHING LLP.", 135, 28, { align: "center" });
+      doc.setFontSize(14);
+      doc.text("AEROMEN CLOTHING LLP.", 135, headerY + 12, { align: "center" });
 
-      doc.setFontSize(8);
+      doc.setFontSize(7);
       doc.setFont("helvetica", "normal");
       const address1 =
         "C WING 17 & 18, 1ST FLOOR, SHREE BELLRAM INDUSTRIAL ESTATE, OPP. POLICE STATION, S.V.";
       const address2 =
         "ROAD, DAHISAR EAST MUMBAI 400068 , Contact : 9892391088";
 
-      doc.text(address1, 135, 36, { align: "center", maxWidth: 115 });
-      doc.text(address2, 135, 42, { align: "center", maxWidth: 115 });
+      doc.text(address1, 135, headerY + 18, { align: "center", maxWidth: 115 });
+      doc.text(address2, 135, headerY + 23, { align: "center", maxWidth: 115 });
 
-      // Title Section
-      doc.rect(15, 55, 180, 12);
+      // Title Section - flush to header
+      const titleY = headerY + headerH;
+      const titleH = 10;
+      doc.setLineWidth(0.3);
+      doc.rect(15, titleY, 180, titleH);
       doc.setFillColor(245, 245, 245);
-      doc.rect(15, 55, 180, 12, "F");
-      doc.setFontSize(14);
+      doc.rect(15, titleY, 180, titleH, "F");
+      doc.setFontSize(12);
       doc.setFont("helvetica", "bold");
-      doc.text("SALE ORDER", 105, 63, { align: "center" });
+      doc.text("SALE ORDER", 105, titleY + 7, { align: "center" });
 
-      // Customer Info Section - Left side
-      const leftBoxY = 70;
-      doc.rect(15, leftBoxY, 120, 45);
-
+      // Customer Info Section - flush to title, tighter lines
+      const leftBoxY = titleY + titleH;
+      const leftBoxH = 25;
+      doc.setLineWidth(0.3);
+      doc.rect(15, leftBoxY, 120, leftBoxH);
+      
       doc.setFontSize(9);
       doc.setFont("helvetica", "bold");
-      doc.text("Bill to :", 18, leftBoxY + 8);
+      doc.text("Bill to :", 18, leftBoxY + 6);
 
       const shopName = orderData.shop_name || orderData.business_name || "N/A";
       const ownerName = orderData.owner_name || orderData.name || "";
@@ -210,7 +216,8 @@ export function generateOrderPDFBuffer(orderData) {
       const phone = orderData.phone || "";
 
       doc.setFont("helvetica", "normal");
-      let leftY = leftBoxY + 15;
+      const lineGap = 3;
+      let leftY = leftBoxY + 10;
 
       doc.text(
         `${shopName.toUpperCase()} ${ownerName ? `(${ownerName})` : ""}`,
@@ -219,14 +226,14 @@ export function generateOrderPDFBuffer(orderData) {
       );
 
       if (address) {
-        leftY += 5;
+        leftY += lineGap;
         doc.text(`${address}${apartment ? `, ${apartment}` : ""}`, 18, leftY, {
           maxWidth: 115,
         });
       }
 
       if (city || pinCode) {
-        leftY += 5;
+        leftY += lineGap;
         doc.text(
           `${city}${
             city && pinCode
@@ -241,81 +248,59 @@ export function generateOrderPDFBuffer(orderData) {
       }
 
       if (gstNumber) {
-        leftY += 5;
+        leftY += lineGap;
         doc.text(`GSTIN No.: ${gstNumber}`, 18, leftY);
       }
 
       if (phone) {
-        leftY += 5;
+        leftY += lineGap;
         doc.text(`Mobile No: ${phone}`, 18, leftY);
       }
 
-      // Right side info box
-      doc.rect(135, leftBoxY, 60, 45);
-      doc.setFontSize(9);
+      // Right side info box - same height, flush
+      doc.setLineWidth(0.3);
+      doc.rect(135, leftBoxY, 60, leftBoxH);
+      doc.setFontSize(8);
 
-      doc.text(`Sales Order No:${orderData.bookingId}`, 138, leftBoxY + 8);
-      doc.text(`Transport Name :${orderData.transport}`, 138, leftBoxY + 15);
-      doc.text(`Reference :${orderData.reference_source}`, 138, leftBoxY + 22, {
+      doc.text(`Sales Order No:${orderData.bookingId}`, 138, leftBoxY + 6);
+      doc.text(`Transport Name :${orderData.transport}`, 138, leftBoxY + 11);
+      doc.text(`Reference :${orderData.reference_source}`, 138, leftBoxY + 16, {
         maxWidth: 55,
       });
-
-      // New section: Date and Scanner Image
-      const dateQRY = 120;
-      doc.rect(15, dateQRY, 180, 30);
       
-      // Vertical divider line
-      doc.line(105, dateQRY, 105, dateQRY + 30);
-
-      // Left side - Bill Date
-      doc.setFontSize(10);
-      doc.setFont("helvetica", "bold");
-      doc.text("Bill Generated Date:", 18, dateQRY + 10);
-      
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
+      // Add Bill Date below Reference
       const billDate = new Date().toLocaleDateString('en-IN', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric'
       });
-      doc.text(billDate, 18, dateQRY + 18);
+      doc.text(`Bill Date: ${billDate}`, 138, leftBoxY + 21);
 
-      // Right side - Scanner QR Image
-      const scannerPath = path.join(process.cwd(), 'public', 'scanneraeromen.jpg');
-      const scannerBase64 = fs.readFileSync(scannerPath, { encoding: 'base64' });
-      const scannerDataUrl = `data:image/jpeg;base64,${scannerBase64}`;
-      
-      // Add scanner image (centered in right section)
-      const scannerSize = 25;
-      const scannerX = 105 + (90 - scannerSize) / 2;
-      const scannerY = dateQRY + 2.5;
-      doc.addImage(scannerDataUrl, "JPEG", scannerX, scannerY, scannerSize, scannerSize);
-
-      // Customer requirement section (adjusted Y position)
-      const reqY = dateQRY + 35;
+      // Customer requirement section - flush to info boxes, dynamic height
+      const reqY = leftBoxY + leftBoxH;
       const requirements =
         orderData.requirements || orderData.additional_requirements || "";
+      const reqLines = requirements ? doc.splitTextToSize(requirements, 170) : [];
       const reqHeight = requirements
-        ? Math.max(20, Math.ceil(requirements.length / 100) * 8 + 12)
-        : 8;
+        ? Math.max(10, reqLines.length * 3 + 7)
+        : 7;
 
+      doc.setLineWidth(0.3);
       doc.rect(15, reqY, 180, reqHeight);
       doc.setFillColor(245, 245, 245);
-      doc.rect(15, reqY, 180, 8, "F");
-      doc.setFontSize(10);
+      doc.rect(15, reqY, 180, 6, "F");
+      doc.setFontSize(9);
       doc.setFont("helvetica", "bold");
-      doc.text("Customer requirement:", 18, reqY + 6);
+      doc.text("Customer requirement:", 18, reqY + 4.5);
 
       if (requirements) {
-        doc.setFontSize(9);
+        doc.setFontSize(8);
         doc.setFont("helvetica", "normal");
-        const lines = doc.splitTextToSize(requirements, 170);
-        let textY = reqY + 14;
-        lines.forEach((line) => {
-          if (textY < reqY + reqHeight - 2) {
+        let textY = reqY + 9.5;
+        reqLines.forEach((line) => {
+          if (textY < reqY + reqHeight - 1.5) {
             doc.text(line, 18, textY);
-            textY += 4;
+            textY += 3;
           }
         });
       }
@@ -475,7 +460,7 @@ export function generateOrderPDFBuffer(orderData) {
       ];
       const colWidths = [12, 35, 25, 8, 8, 8, 8, 9, 9, 9, 9, 12, 12, 16];
 
-      const tableStartY = reqY + reqHeight + 4;
+      const tableStartY = reqY + reqHeight; // no gap between requirement and table
       let finalTableY = drawBorderedTable(
         15,
         tableStartY,
@@ -487,53 +472,59 @@ export function generateOrderPDFBuffer(orderData) {
       );
 
       // Check if we need a new page for footer content
-      finalTableY = checkPageBreak(finalTableY, 60); // Estimate needed space for footer
+      finalTableY = checkPageBreak(finalTableY, 45);
+ 
+      // Combined footer section with Bank, Note, Terms & QR Code - minimal gap
+      const footerY = finalTableY + 1;
+      const footerH = 33;
+      doc.setLineWidth(0.3);
+      doc.rect(15, footerY, 180, footerH);
+      
+      // Vertical divider line
+      doc.line(130, footerY, 130, footerY + footerH);
 
-      // Bank details section
-      const bankY = finalTableY + 10;
-      doc.setFontSize(8);
+      // Left side - Bank, Note, and Terms
+      doc.setFontSize(7);
       doc.setFont("helvetica", "normal");
       doc.text(
         `Bank Name - Kotak Mahindra Bank, Account No -9321477780, IFSC- KKBK0001358`,
         18,
-        bankY
+        footerY + 6
       );
 
-      // Note section
-      doc.setFontSize(7);
+      doc.setFontSize(6);
       doc.text(
         "NOTE : This RATES are TENTATIVE. (For bulk rates you may receive the call within 24 hr)",
         18,
-        bankY + 8
+        footerY + 11
       );
 
-      // Check if we need a new page for terms & conditions
-      let termsY = bankY + 18;
-      termsY = checkPageBreak(termsY, 35); // Terms box height
-
-      // Terms & Conditions box
-      doc.rect(15, termsY, 180, 35);
-
-      doc.setFontSize(9);
-      doc.setFont("helvetica");
-      doc.text("Terms & Conditions :", 18, termsY + 8);
+      doc.setFontSize(8);
+      doc.setFont("helvetica", "bold");
+      doc.text("Terms & Conditions :", 18, footerY + 17);
 
       const terms = [
         "1.Interest@24% p.a. will be charged if bill is not paid within 30 days.",
         "2.Goods Once sold will not be taken back.",
-        "3.Once The Goods Are Despatched We are Not Responsible for any Claim of whatsoever Nature.",
-        "2.Subject to Mumbai Jurisdiction only.",
+        "3.Once The Goods Are Despatched We are Not Responsible for any Claim.",
+        "4.Subject to Mumbai Jurisdiction only.",
       ];
 
-      doc.setFontSize(7);
+      doc.setFontSize(6);
       doc.setFont("helvetica", "normal");
       terms.forEach((term, i) => {
-        const textY = termsY + 15 + i * 5;
-        if (textY < termsY + 30) {
-          // Make sure text fits within the terms box
-          doc.text(term, 18, textY, { maxWidth: 175 });
-        }
+        doc.text(term, 18, footerY + 22 + i * 3, { maxWidth: 110 });
       });
+
+      // Right side - Scanner QR Image
+      const scannerPath = path.join(process.cwd(), 'public', 'scanneraeromen.jpg');
+      const scannerBase64 = fs.readFileSync(scannerPath, { encoding: 'base64' });
+      const scannerDataUrl = `data:image/jpeg;base64,${scannerBase64}`;
+      
+      const scannerSize = 22;
+      const scannerX = 130 + (65 - scannerSize) / 2;
+      const scannerY = footerY + 3;
+      doc.addImage(scannerDataUrl, "JPEG", scannerX, scannerY, scannerSize, scannerSize);
 
       // Convert to buffer
       const pdfOutput = doc.output("arraybuffer");
