@@ -2,9 +2,16 @@ import { NextResponse } from "next/server";
 import { DynamoDBClient, ScanCommand } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
+import { Redis } from "@upstash/redis";
 
 // CloudFront domain for images
 const CLOUDFRONT_DOMAIN = process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN;
+
+// Initialize Upstash Redis client
+const redis = new Redis({
+  url: process.env.UPSTASH_REDIS_REST_URL,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN,
+});
 
 // Singleton pattern for database client
 let docClient = null;
@@ -30,10 +37,14 @@ const initializeClient = () => {
   return docClient;
 };
 
-// Cache for products (in-memory cache with TTL)
-let productsCache = null;
-let cacheTimestamp = 0;
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+// Redis cache keys
+const CACHE_KEYS = {
+  ALL_PRODUCTS: "products:all",
+  PRODUCT_BY_CODE: (code) => `product:${code}`,
+};
+
+// Cache TTL in seconds
+const CACHE_TTL = 300; // 5 minutes
 
 // Reusable caches to avoid repeated operations
 const categoryCache = new Map();
@@ -176,11 +187,8 @@ const extractSizesFromProduct = (item) => {
 // Helper function to generate CloudFront image URL
 const getImageUrl = (itemCode) => {
   if (CLOUDFRONT_DOMAIN) {
-    // Return CloudFront URL directly for common extensions
-    // The CloudFront will handle the actual file
     return `https://${CLOUDFRONT_DOMAIN}/${itemCode}.jpg`;
   }
-  // Fallback to API route
   return `/api/images/${itemCode}`;
 };
 
@@ -195,7 +203,7 @@ const enhanceProductData = (item) => {
   const createdAt = getDynamoValue(item.created_at);
   const status = getDynamoValue(item.status);
 
-  // Extract potential barcode - check if itemCode is a 12-15 digit number
+  // Extract potential barcode
   const barcode = /^\d{12,15}$/.test(itemCode) ? itemCode : null;
   const barcodeFromName = itemName
     ? itemName.match(/\b\d{12,15}\b/)?.[0]
@@ -239,13 +247,8 @@ const enhanceProductData = (item) => {
     company: company || "AEROMEN",
     fabric: fabric || "",
     status: status || "",
-    // USE CLOUDFRONT FOR IMAGES
     image: getImageUrl(itemCode),
-    // Also provide multiple image URLs for gallery
-    images: [
-      getImageUrl(itemCode),
-      // You can add more image variations if they exist
-    ],
+    images: [getImageUrl(itemCode)],
     isNew: createdAt
       ? new Date(createdAt) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
       : false,
@@ -265,22 +268,24 @@ const enhanceProductData = (item) => {
   };
 };
 
-// OPTIMIZED: Parallel batch fetching with Promise.all
+// Get all products with Redis caching
 const getAllProducts = async () => {
   const client = initializeClient();
 
   try {
-    // Check cache first
-    const now = Date.now();
-    if (productsCache && now - cacheTimestamp < CACHE_TTL) {
-      console.log("🎯 Returning cached products");
-      return productsCache;
+    // Try to get from Redis cache first
+    console.log("🔍 Checking Redis cache for all products...");
+    const cachedProducts = await redis.get(CACHE_KEYS.ALL_PRODUCTS);
+
+    if (cachedProducts) {
+      console.log("✅ Cache HIT - Returning cached products from Redis");
+      return cachedProducts;
     }
 
-    console.log("🔄 Fetching fresh products from DynamoDB");
+    console.log("❌ Cache MISS - Fetching from DynamoDB");
     const startTime = Date.now();
 
-    // Fetch first batch to get started
+    // Fetch first batch
     const firstBatch = await client.send(
       new ScanCommand({
         TableName: process.env.AWS_DYNAMODB_PRODUCTS_TABLE,
@@ -291,116 +296,97 @@ const getAllProducts = async () => {
     let allItems = firstBatch.Items || [];
     let lastEvaluatedKey = firstBatch.LastEvaluatedKey;
 
-    // If there are more items, fetch them in parallel batches
-    if (lastEvaluatedKey) {
-      const parallelPromises = [];
-      let currentKey = lastEvaluatedKey;
+    // Continue fetching if more items exist
+    while (lastEvaluatedKey) {
+      const result = await client.send(
+        new ScanCommand({
+          TableName: process.env.AWS_DYNAMODB_PRODUCTS_TABLE,
+          Limit: 1000,
+          ExclusiveStartKey: lastEvaluatedKey,
+        })
+      );
 
-      // Create up to 5 parallel scan operations
-      for (let i = 0; i < 5 && currentKey; i++) {
-        const promise = client
-          .send(
-            new ScanCommand({
-              TableName: process.env.AWS_DYNAMODB_PRODUCTS_TABLE,
-              Limit: 1000,
-              ExclusiveStartKey: currentKey,
-            })
-          )
-          .then((result) => {
-            currentKey = result.LastEvaluatedKey;
-            return result.Items || [];
-          });
-
-        parallelPromises.push(promise);
+      if (result.Items?.length > 0) {
+        allItems = allItems.concat(result.Items);
       }
 
-      // Wait for all parallel scans to complete
-      const parallelResults = await Promise.all(parallelPromises);
-      parallelResults.forEach((items) => {
-        allItems = allItems.concat(items);
-      });
-
-      // If still more items, continue sequentially (unlikely for most databases)
-      while (currentKey) {
-        const result = await client.send(
-          new ScanCommand({
-            TableName: process.env.AWS_DYNAMODB_PRODUCTS_TABLE,
-            Limit: 1000,
-            ExclusiveStartKey: currentKey,
-          })
-        );
-
-        if (result.Items?.length > 0) {
-          allItems = allItems.concat(result.Items);
-        }
-
-        currentKey = result.LastEvaluatedKey;
-      }
+      lastEvaluatedKey = result.LastEvaluatedKey;
     }
 
     console.log(`📦 Fetched ${allItems.length} raw items from DynamoDB`);
 
-    // Enhance all products in batches for better performance
-    const BATCH_SIZE = 100;
-    const enhancedProducts = [];
+    // Enhance all products
+    const enhancedProducts = allItems.map(enhanceProductData);
 
-    for (let i = 0; i < allItems.length; i += BATCH_SIZE) {
-      const batch = allItems.slice(i, i + BATCH_SIZE);
-      const enhancedBatch = batch.map(enhanceProductData);
-      enhancedProducts.push(...enhancedBatch);
-    }
-
-    // Update cache
-    productsCache = enhancedProducts;
-    cacheTimestamp = now;
+    // Store in Redis with TTL
+    console.log(`💾 Caching ${enhancedProducts.length} products in Redis...`);
+    await redis.setex(
+      CACHE_KEYS.ALL_PRODUCTS,
+      CACHE_TTL,
+      JSON.stringify(enhancedProducts)
+    );
 
     const fetchTime = Date.now() - startTime;
-    console.log(
-      `✅ Enhanced and cached ${enhancedProducts.length} products in ${fetchTime}ms`
-    );
-    console.log(
-      `🚀 All product images are served via CloudFront: ${CLOUDFRONT_DOMAIN}`
-    );
+    console.log(`✅ Cached products in Redis. Total time: ${fetchTime}ms`);
 
     return enhancedProducts;
   } catch (error) {
-    console.error("Error fetching all products:", error);
+    console.error("❌ Error fetching products:", error);
     throw error;
   }
 };
 
 // Enhanced product search function for barcode lookups
 const findProductByBarcode = async (barcode) => {
-  const products = await getAllProducts();
+  try {
+    // Try to get specific product from cache first
+    console.log(`🔍 Checking Redis cache for product: ${barcode}`);
+    const cachedProduct = await redis.get(CACHE_KEYS.PRODUCT_BY_CODE(barcode));
 
-  // Multiple search strategies for barcode matching
-  const searchStrategies = [
-    (p) => p.itemCode === barcode,
-    (p) => p.barcode === barcode,
-    (p) => p.id === barcode,
-    (p) => p.itemCode && p.itemCode.includes(barcode),
-    (p) => p.itemName && p.itemName.includes(barcode),
-    (p) => {
-      const searchString = `${p.itemCode} ${p.itemName} ${p.name} ${
-        p.barcode || ""
-      }`.toLowerCase();
-      return searchString.includes(barcode.toLowerCase());
-    },
-  ];
-
-  for (const strategy of searchStrategies) {
-    const found = products.find(strategy);
-    if (found) {
-      console.log(
-        `Found product using strategy: ${strategy
-          .toString()
-          .substring(0, 50)}...`
-      );
-      return found;
+    if (cachedProduct) {
+      console.log(`✅ Cache HIT - Found product in Redis: ${barcode}`);
+      return cachedProduct;
     }
-  }
 
-  return null;
+    console.log(`❌ Cache MISS - Searching all products for: ${barcode}`);
+    const products = await getAllProducts();
+
+    // Multiple search strategies for barcode matching
+    const searchStrategies = [
+      (p) => p.itemCode === barcode,
+      (p) => p.barcode === barcode,
+      (p) => p.id === barcode,
+      (p) => p.itemCode && p.itemCode.includes(barcode),
+      (p) => p.itemName && p.itemName.includes(barcode),
+      (p) => {
+        const searchString = `${p.itemCode} ${p.itemName} ${p.name} ${
+          p.barcode || ""
+        }`.toLowerCase();
+        return searchString.includes(barcode.toLowerCase());
+      },
+    ];
+
+    for (const strategy of searchStrategies) {
+      const found = products.find(strategy);
+      if (found) {
+        console.log(`✅ Found product using strategy for: ${barcode}`);
+
+        // Cache this specific product for faster future lookups
+        await redis.setex(
+          CACHE_KEYS.PRODUCT_BY_CODE(barcode),
+          CACHE_TTL,
+          JSON.stringify(found)
+        );
+
+        return found;
+      }
+    }
+
+    return null;
+  } catch (error) {
+    console.error("❌ Error in findProductByBarcode:", error);
+    return null;
+  }
 };
 
 const generateFilterMetadata = (products) => {
@@ -443,7 +429,7 @@ const generateFilterMetadata = (products) => {
   };
 };
 
-export async function GET(request, context) {
+export async function GET(request) {
   try {
     const { pathname, searchParams } = new URL(request.url);
     const pathParts = pathname.split("/");
@@ -471,7 +457,6 @@ export async function GET(request, context) {
       }
 
       console.log(`✅ Product found: ${product.itemName}`);
-      console.log(`🖼️ Product image served via CloudFront: ${product.image}`);
 
       return NextResponse.json(
         {
@@ -483,6 +468,7 @@ export async function GET(request, context) {
             images: CLOUDFRONT_DOMAIN,
             enabled: !!CLOUDFRONT_DOMAIN,
           },
+          cached: true,
         },
         {
           headers: {
@@ -492,15 +478,18 @@ export async function GET(request, context) {
         }
       );
     } else {
+      // Get all products (from Redis cache or DynamoDB)
       const allProducts = await getAllProducts();
       let filteredProducts = allProducts;
 
+      // Apply filters
       const category = searchParams.get("category");
       const sleeve = searchParams.get("sleeve");
       const minPrice = searchParams.get("minPrice");
       const maxPrice = searchParams.get("maxPrice");
       const sizes = searchParams.get("sizes");
       const statusFilter = searchParams.get("status");
+      const limit = searchParams.get("limit");
 
       if (category && category !== "all") {
         filteredProducts = filteredProducts.filter((p) =>
@@ -537,10 +526,15 @@ export async function GET(request, context) {
         );
       }
 
+      // Apply limit for carousel optimization
+      if (limit) {
+        const limitNum = parseInt(limit);
+        filteredProducts = filteredProducts.slice(0, limitNum);
+      }
+
       console.log(
         `📦 Returning ${filteredProducts.length} products out of ${allProducts.length} total`
       );
-      console.log(`🚀 All images served via CloudFront: ${CLOUDFRONT_DOMAIN}`);
 
       return NextResponse.json(
         {
@@ -551,14 +545,12 @@ export async function GET(request, context) {
           meta: {
             totalProducts: allProducts.length,
             filteredProducts: filteredProducts.length,
-            fromCache: productsCache && Date.now() - cacheTimestamp < CACHE_TTL,
-            isPaginated: false,
-            cacheAge: Date.now() - cacheTimestamp,
+            cached: true,
             cdn: {
               images: CLOUDFRONT_DOMAIN,
               enabled: !!CLOUDFRONT_DOMAIN,
             },
-          },  
+          },
         },
         {
           headers: {

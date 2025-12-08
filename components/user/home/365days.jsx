@@ -29,7 +29,7 @@ export default function Days365() {
   useEffect(() => {
     async function fetchProducts() {
       try {
-        const res = await fetch("/api/products");
+        const res = await fetch("/api/products?limit=50");
         if (!res.ok) throw new Error("Failed to fetch products");
         const data = await res.json();
         setCards(shuffleAndPick(data.products, 8));
@@ -53,7 +53,7 @@ export default function Days365() {
       title: p.title || p.website,
       price: p.price || (p.sizes && p.sizes[0]?.price),
       originalPrice: p.originalPrice,
-      discount: p.discount ,
+      discount: p.discount,
     }));
   }
 

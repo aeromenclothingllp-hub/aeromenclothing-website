@@ -2,9 +2,16 @@ import { NextResponse } from "next/server";
 import { DynamoDBClient, ScanCommand } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
+import { Redis } from "@upstash/redis";
 
 // CloudFront domain for images
 const CLOUDFRONT_DOMAIN = process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN;
+
+// Initialize Upstash Redis client
+const redis = new Redis({
+  url: process.env.UPSTASH_REDIS_REST_URL,
+  token: process.env.UPSTASH_REDIS_REST_TOKEN,
+});
 
 // Singleton pattern for database client
 let docClient = null;
@@ -30,10 +37,16 @@ const initializeClient = () => {
   return docClient;
 };
 
-// Cache for products (in-memory cache with TTL)
-let productsCache = null;
-let cacheTimestamp = 0;
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+// Redis cache keys
+const CACHE_KEYS = {
+  ALL_PRODUCTS: "products:all",
+  PRODUCT_BY_CODE: (code) => `product:${code}`,
+  PRODUCT_NOT_FOUND: (code) => `product:notfound:${code}`,
+};
+
+// Cache TTL in seconds
+const CACHE_TTL = 300; // 5 minutes
+const NOT_FOUND_TTL = 60; // 1 minute for not found items
 
 // Reusable caches to avoid repeated operations
 const categoryCache = new Map();
@@ -192,7 +205,7 @@ const enhanceProductData = (item) => {
   const createdAt = getDynamoValue(item.created_at);
   const status = getDynamoValue(item.status);
 
-  // Extract potential barcode - check if itemCode is a 12-15 digit number
+  // Extract potential barcode
   const barcode = /^\d{12,15}$/.test(itemCode) ? itemCode : null;
   const barcodeFromName = itemName
     ? itemName.match(/\b\d{12,15}\b/)?.[0]
@@ -257,19 +270,21 @@ const enhanceProductData = (item) => {
   };
 };
 
-// Get all products with caching
+// Get all products with Redis caching (shared function)
 const getAllProducts = async () => {
   const client = initializeClient();
 
   try {
-    // Check cache first
-    const now = Date.now();
-    if (productsCache && now - cacheTimestamp < CACHE_TTL) {
-      console.log("🎯 Returning cached products");
-      return productsCache;
+    // Try to get from Redis cache first
+    console.log("🔍 Checking Redis cache for all products...");
+    const cachedProducts = await redis.get(CACHE_KEYS.ALL_PRODUCTS);
+
+    if (cachedProducts) {
+      console.log("✅ Cache HIT - Returning cached products from Redis");
+      return cachedProducts;
     }
 
-    console.log("🔄 Fetching fresh products from DynamoDB");
+    console.log("❌ Cache MISS - Fetching from DynamoDB");
     const startTime = Date.now();
 
     // Fetch first batch
@@ -305,50 +320,102 @@ const getAllProducts = async () => {
     // Enhance all products
     const enhancedProducts = allItems.map(enhanceProductData);
 
-    // Update cache
-    productsCache = enhancedProducts;
-    cacheTimestamp = now;
+    // Store in Redis with TTL
+    console.log(`💾 Caching ${enhancedProducts.length} products in Redis...`);
+    await redis.setex(
+      CACHE_KEYS.ALL_PRODUCTS,
+      CACHE_TTL,
+      JSON.stringify(enhancedProducts)
+    );
 
     const fetchTime = Date.now() - startTime;
-    console.log(
-      `✅ Enhanced and cached ${enhancedProducts.length} products in ${fetchTime}ms`
-    );
+    console.log(`✅ Cached products in Redis. Total time: ${fetchTime}ms`);
 
     return enhancedProducts;
   } catch (error) {
-    console.error("Error fetching all products:", error);
+    console.error("❌ Error fetching products:", error);
     throw error;
   }
 };
 
-// Enhanced product search function for barcode lookups
+// OPTIMIZED: Enhanced product search with Redis caching
 const findProductByBarcode = async (barcode) => {
-  const products = await getAllProducts();
+  try {
+    // STRATEGY 1: Check if specific product is cached
+    console.log(`🔍 [Strategy 1] Checking Redis for product: ${barcode}`);
+    const cachedProduct = await redis.get(CACHE_KEYS.PRODUCT_BY_CODE(barcode));
 
-  // Multiple search strategies for barcode matching
-  const searchStrategies = [
-    (p) => p.itemCode === barcode,
-    (p) => p.barcode === barcode,
-    (p) => p.id === barcode,
-    (p) => p.itemCode && p.itemCode.includes(barcode),
-    (p) => p.itemName && p.itemName.includes(barcode),
-    (p) => {
-      const searchString = `${p.itemCode} ${p.itemName} ${p.name} ${
-        p.barcode || ""
-      }`.toLowerCase();
-      return searchString.includes(barcode.toLowerCase());
-    },
-  ];
-
-  for (const strategy of searchStrategies) {
-    const found = products.find(strategy);
-    if (found) {
-      console.log(`✅ Found product using strategy for: ${barcode}`);
-      return found;
+    if (cachedProduct) {
+      console.log(`✅ Cache HIT - Found product in Redis: ${barcode}`);
+      return cachedProduct;
     }
-  }
 
-  return null;
+    // STRATEGY 2: Check if we know this product doesn't exist (avoid repeated searches)
+    const notFoundCache = await redis.get(
+      CACHE_KEYS.PRODUCT_NOT_FOUND(barcode)
+    );
+    if (notFoundCache) {
+      console.log(`⚠️ Product ${barcode} is cached as NOT FOUND`);
+      return null;
+    }
+
+    // STRATEGY 3: Search through all products
+    console.log(`❌ Cache MISS - Searching all products for: ${barcode}`);
+    const products = await getAllProducts();
+
+    // Multiple search strategies for barcode matching
+    const searchStrategies = [
+      (p) => p.itemCode === barcode,
+      (p) => p.barcode === barcode,
+      (p) => p.id === barcode,
+      (p) => p.itemCode && p.itemCode.includes(barcode),
+      (p) => p.itemName && p.itemName.includes(barcode),
+      (p) => {
+        const searchString = `${p.itemCode} ${p.itemName} ${p.name} ${
+          p.barcode || ""
+        }`.toLowerCase();
+        return searchString.includes(barcode.toLowerCase());
+      },
+    ];
+
+    for (const strategy of searchStrategies) {
+      const found = products.find(strategy);
+      if (found) {
+        console.log(`✅ Found product using strategy for: ${barcode}`);
+
+        // Cache this specific product for 5 minutes
+        await redis.setex(
+          CACHE_KEYS.PRODUCT_BY_CODE(barcode),
+          CACHE_TTL,
+          JSON.stringify(found)
+        );
+
+        // Also cache by actual itemCode for faster future lookups
+        if (barcode !== found.itemCode) {
+          await redis.setex(
+            CACHE_KEYS.PRODUCT_BY_CODE(found.itemCode),
+            CACHE_TTL,
+            JSON.stringify(found)
+          );
+        }
+
+        return found;
+      }
+    }
+
+    // Product not found - cache the negative result for 1 minute
+    console.log(`❌ Product not found: ${barcode} - Caching negative result`);
+    await redis.setex(
+      CACHE_KEYS.PRODUCT_NOT_FOUND(barcode),
+      NOT_FOUND_TTL,
+      "not_found"
+    );
+
+    return null;
+  } catch (error) {
+    console.error("❌ Error in findProductByBarcode:", error);
+    return null;
+  }
 };
 
 // API Route Handler
@@ -382,6 +449,7 @@ export async function GET(request, { params }) {
         product,
         success: true,
         searchedFor: itemCode,
+        cached: true,
         cdn: {
           images: CLOUDFRONT_DOMAIN,
           enabled: !!CLOUDFRONT_DOMAIN,
@@ -398,7 +466,7 @@ export async function GET(request, { params }) {
     console.error("Error fetching product:", error);
     return NextResponse.json(
       { found: false, error: "Product not found" },
-      { status: 404 }
+      { status: 500 }
     );
   }
 }

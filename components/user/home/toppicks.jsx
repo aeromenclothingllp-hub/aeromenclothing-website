@@ -20,7 +20,7 @@ export default function TopPicks() {
   useEffect(() => {
     async function fetchProducts() {
       try {
-        const res = await fetch("/api/products");
+        const res = await fetch("/api/products?limit=50");
         if (!res.ok) throw new Error();
         const data = await res.json();
         setCards(shuffleAndPick(data.products, 8));
