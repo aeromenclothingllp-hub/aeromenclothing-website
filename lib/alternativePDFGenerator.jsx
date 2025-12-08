@@ -270,10 +270,24 @@ export function generateOrderPDFBuffer(orderData) {
       doc.rect(135, leftBoxY, 60, leftBoxH);
       doc.setFontSize(8);
 
-      doc.text(`Sales Order No:${orderData.bookingId}`, 138, leftBoxY + 6);
-      doc.text(`Transport Name :${orderData.transport}`, 138, leftBoxY + 11);
-      doc.text(`Reference :${orderData.reference_source}`, 138, leftBoxY + 16, {
-        maxWidth: 55,
+      // Sales Order No
+      const orderNoText = `Sales Order No:${orderData.bookingId}`;
+      doc.text(orderNoText, 138, leftBoxY + 6, { maxWidth: 55 });
+
+      // Transport Name with wrapping
+      const transportText = `Transport Name :${orderData.transport}`;
+      const transportLines = doc.splitTextToSize(transportText, 55);
+      let currentY = leftBoxY + 11;
+      transportLines.forEach((line, index) => {
+        doc.text(line, 138, currentY + (index * 4));
+      });
+
+      // Reference with wrapping
+      const referenceText = `Reference :${orderData.reference_source}`;
+      const referenceLines = doc.splitTextToSize(referenceText, 55);
+      currentY = leftBoxY + 11 + (transportLines.length * 4);
+      referenceLines.forEach((line, index) => {
+        doc.text(line, 138, currentY + (index * 4));
       });
 
       // Add Bill Date below Reference
@@ -282,7 +296,8 @@ export function generateOrderPDFBuffer(orderData) {
         month: "2-digit",
         year: "numeric",
       });
-      doc.text(`Order Date: ${billDate}`, 138, leftBoxY + 21);
+      currentY = currentY + (referenceLines.length * 4);
+      doc.text(`Order Date: ${billDate}`, 138, currentY);
 
       // Customer requirement section - flush to info boxes, dynamic height
       const reqY = leftBoxY + leftBoxH;
