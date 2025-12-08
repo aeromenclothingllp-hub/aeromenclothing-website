@@ -286,14 +286,34 @@ const OrderSummary = ({ subtotal, onProceed }) => {
     return prodAcc + unitsPerProduct;
   }, 0);
 
-  // NEW: count products by status (case-insensitive, trimmed)
-  const readyCount = cart.filter(
-    (p) => (p.status || "").trim().toLowerCase() === "ready"
-  ).length;
-  const processCount = cart.filter((p) => {
+  // Count READY units (by status, case-insensitive, trimmed)
+  const readyUnits = cart.reduce((acc, p) => {
+    if ((p.status || "").trim().toLowerCase() === "ready") {
+      return (
+        acc +
+        Object.values(p.sizes).reduce(
+          (sizeAcc, sizeData) => sizeAcc + (sizeData.quantity || 0),
+          0
+        )
+      );
+    }
+    return acc;
+  }, 0);
+
+  // Count PROCESS units
+  const processUnits = cart.reduce((acc, p) => {
     const s = (p.status || "").trim().toLowerCase();
-    return s === "process" || s === "processing" || s === "in process";
-  }).length;
+    if (s === "process" || s === "processing" || s === "in process") {
+      return (
+        acc +
+        Object.values(p.sizes).reduce(
+          (sizeAcc, sizeData) => sizeAcc + (sizeData.quantity || 0),
+          0
+        )
+      );
+    }
+    return acc;
+  }, 0);
 
   const productSubtotals = cart.map((p) =>
     Object.values(p.sizes).reduce(
@@ -312,8 +332,8 @@ const OrderSummary = ({ subtotal, onProceed }) => {
         Total units in cart: <span className="font-semibold">{totalUnits}</span>
       </div>
       <div className="text-xs sm:text-sm text-[#021137] mb-3 space-y-1">
-        <div>READY items: <span className="font-semibold">{readyCount}</span></div>
-        <div>PROCESS items: <span className="font-semibold">{processCount}</span></div>
+        <div>READY units: <span className="font-semibold">{readyUnits}</span></div>
+        <div>PROCESS units: <span className="font-semibold">{processUnits}</span></div>
       </div>
 
       <div className="space-y-3 sm:space-y-4 text-base sm:text-lg">
