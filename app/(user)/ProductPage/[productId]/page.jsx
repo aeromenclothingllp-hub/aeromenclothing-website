@@ -31,6 +31,7 @@ export default function ProductPage() {
   const [selectedImage, setSelectedImage] = useState(null);
   const [loading, setLoading] = useState(true);
   const [availableColors, setAvailableColors] = useState([]);
+  const [loadingRelated, setLoadingRelated] = useState(false);
   const { addToCart } = useCart();
 
   // Floating Camera Button & QuickEnquiry logic
@@ -157,18 +158,29 @@ export default function ProductPage() {
     async function fetchProduct() {
       setLoading(true);
       try {
-        const res = await fetch("/api/products");
+        // Fetch single product using new dedicated endpoint
+        const res = await fetch(`/api/products/${productId}`);
         const data = await res.json();
-        const found = data.products.find(
-          (p) => (p.itemCode || p.id) === productId
-        );
 
-        if (found) {
-          setProduct(found);
-          setCounts(found.sizes ? Array(found.sizes.length).fill(0) : []);
+        if (data.found && data.product) {
+          setProduct(data.product);
+          setCounts(
+            data.product.sizes ? Array(data.product.sizes.length).fill(0) : []
+          );
 
-          const relatedProducts = findRelatedProducts(data.products, found);
-          setAvailableColors(relatedProducts);
+          // Fetch all products for related items in background
+          setLoadingRelated(true);
+          const allRes = await fetch("/api/products");
+          const allData = await allRes.json();
+
+          if (allData.success && allData.products) {
+            const relatedProducts = findRelatedProducts(
+              allData.products,
+              data.product
+            );
+            setAvailableColors(relatedProducts);
+          }
+          setLoadingRelated(false);
         } else {
           setProduct(null);
         }
@@ -189,6 +201,7 @@ export default function ProductPage() {
         <div className="min-h-screen flex items-center justify-center bg-[#F8F8F8]">
           <div className="flex flex-col items-center">
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#021137] mb-4"></div>
+            <p className="text-[#021137] text-sm">Loading product...</p>
           </div>
         </div>
         <Footer />
@@ -435,7 +448,8 @@ export default function ProductPage() {
 
               <div className="flex items-center justify-between mt-2 mb-2">
                 <div className="text-[#7A7A7A] text-[14px] sm:text-[16px] md:text-[17px] font-medium">
-                  ITEM CODE: {product.sku || product.itemCode || product.id || ""}
+                  ITEM CODE:{" "}
+                  {product.sku || product.itemCode || product.id || ""}
                 </div>
                 <div className="flex-shrink-0">
                   {getStatusBadge(product.status)}
@@ -537,51 +551,61 @@ export default function ProductPage() {
               <h2 className="text-lg sm:text-xl xl:text-xl font-bold mb-2 sm:mb-3 xl:mb-3 text-[#021137]">
                 Available Colors
               </h2>
-              <div className="flex gap-3 sm:gap-4 xl:gap-4 flex-wrap">
-                <div className="flex flex-col items-center gap-1 sm:gap-2">
-                  <div
-                    className="w-20 h-20 sm:w-24 sm:h-24 xl:w-28 xl:h-28 rounded-lg cursor-pointer overflow-hidden border-2 border-[#021137] transform transition-transform duration-300 ease-out will-change-transform"
-                    style={{
-                      backgroundImage: `url('${product.image}')`,
-                      backgroundPosition: "center center",
-                      backgroundSize: "cover",
-                    }}
-                    aria-label="Current product"
-                  />
-                </div>
 
-                {availableColors.map((colorProduct, idx) => (
-                  <div
-                    key={`${colorProduct.id || colorProduct.itemCode}-${idx}`}
-                    className="flex flex-col items-center gap-1 sm:gap-2"
-                  >
+              {loadingRelated ? (
+                <div className="flex items-center gap-2">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-[#021137]"></div>
+                  <span className="text-sm text-[#696969]">
+                    Loading colors...
+                  </span>
+                </div>
+              ) : (
+                <div className="flex gap-3 sm:gap-4 xl:gap-4 flex-wrap">
+                  <div className="flex flex-col items-center gap-1 sm:gap-2">
                     <div
-                      className="w-20 h-20 sm:w-24 sm:h-24 xl:w-28 xl:h-28 rounded-lg cursor-pointer overflow-hidden border-2 border-[#E5E5E5] transform transition-all duration-300 ease-out hover:border-[#021137] hover:shadow-lg hover:scale-105 will-change-transform"
+                      className="w-20 h-20 sm:w-24 sm:h-24 xl:w-28 xl:h-28 rounded-lg cursor-pointer overflow-hidden border-2 border-[#021137] transform transition-transform duration-300 ease-out will-change-transform"
                       style={{
-                        backgroundImage: `url('${colorProduct.image}')`,
+                        backgroundImage: `url('${product.image}')`,
                         backgroundPosition: "center center",
                         backgroundSize: "cover",
                       }}
-                      onClick={() => handleColorProductClick(colorProduct)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter")
-                          handleColorProductClick(colorProduct);
-                      }}
-                      aria-label={`Switch to ${
-                        colorProduct.title || colorProduct.website
-                      }`}
+                      aria-label="Current product"
                     />
                   </div>
-                ))}
 
-                {availableColors.length === 0 && (
-                  <div className="text-[#696969] text-sm">
-                    {/* No other colors available for this style */}
-                  </div>
-                )}
-              </div>
+                  {availableColors.map((colorProduct, idx) => (
+                    <div
+                      key={`${colorProduct.id || colorProduct.itemCode}-${idx}`}
+                      className="flex flex-col items-center gap-1 sm:gap-2"
+                    >
+                      <div
+                        className="w-20 h-20 sm:w-24 sm:h-24 xl:w-28 xl:h-28 rounded-lg cursor-pointer overflow-hidden border-2 border-[#E5E5E5] transform transition-all duration-300 ease-out hover:border-[#021137] hover:shadow-lg hover:scale-105 will-change-transform"
+                        style={{
+                          backgroundImage: `url('${colorProduct.image}')`,
+                          backgroundPosition: "center center",
+                          backgroundSize: "cover",
+                        }}
+                        onClick={() => handleColorProductClick(colorProduct)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter")
+                            handleColorProductClick(colorProduct);
+                        }}
+                        aria-label={`Switch to ${
+                          colorProduct.title || colorProduct.website
+                        }`}
+                      />
+                    </div>
+                  ))}
+
+                  {availableColors.length === 0 && !loadingRelated && (
+                    <div className="text-[#696969] text-sm">
+                      No other colors available for this style
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Product Specifications */}
