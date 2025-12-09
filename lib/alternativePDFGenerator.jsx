@@ -94,21 +94,39 @@ export function generateOrderPDFBuffer(orderData) {
 
           let currentX = startX;
 
+          // Calculate row height based on Description of Goods text wrapping
+          let dynamicRowHeight = rowHeight;
+          if (row[1]) {
+            // Index 1 is "Description of Goods"
+            const descriptionLines = doc.splitTextToSize(row[1], colWidths[1] - 2);
+            dynamicRowHeight = Math.max(rowHeight, descriptionLines.length * 4.2 + 2);
+          }
+
+          // Check if this is the Grand Total row
+          const isGrandTotalRow = row[1] === "GRAND TOTAL";
+
           // Draw the row border
           doc.setLineWidth(0.3);
-          doc.rect(startX, currentY, totalWidth, rowHeight);
+          doc.rect(startX, currentY, totalWidth, dynamicRowHeight);
 
           row.forEach((cell, i) => {
             // Draw vertical lines for each column
             if (i > 0) {
               doc.setLineWidth(0.3);
-              doc.line(currentX, currentY, currentX, currentY + rowHeight);
+              doc.line(currentX, currentY, currentX, currentY + dynamicRowHeight);
             }
 
             const cellText = cell.toString();
             if (cellText) {
               let textX = currentX + 1;
               let align = "left";
+
+              // Set font for Grand Total row
+              if (isGrandTotalRow) {
+                doc.setFont("helvetica", "bold");
+              } else {
+                doc.setFont("helvetica", "normal");
+              }
 
               // Right align for numeric columns (Size columns, QTY, MRP, Taxable Value)
               if (i >= 3 && i <= 8) {
@@ -134,16 +152,32 @@ export function generateOrderPDFBuffer(orderData) {
                 align = "center";
               }
 
-              const maxChars = Math.floor(colWidths[i] / 1.5);
-              const displayText =
-                cellText.length > maxChars
-                  ? cellText.substring(0, maxChars - 1) + "..."
-                  : cellText;
-              doc.text(displayText, textX, currentY + 4, { align: align });
+              // Handle Description of Goods with text wrapping
+              if (i === 1) {
+                const descriptionLines = doc.splitTextToSize(
+                  cellText,
+                  colWidths[i] - 2
+                );
+                let textY = currentY + 4;
+                descriptionLines.forEach((line) => {
+                  doc.text(line, textX, textY, { align: align });
+                  textY += 3.5;
+                });
+              } else {
+                // For other cells, use default behavior
+                const maxChars = Math.floor(colWidths[i] / 1.5);
+                const displayText =
+                  cellText.length > maxChars
+                    ? cellText.substring(0, maxChars - 1) + "..."
+                    : cellText;
+                doc.text(displayText, textX, currentY + dynamicRowHeight / 2, {
+                  align: align,
+                });
+              }
             }
             currentX += colWidths[i];
           });
-          currentY += rowHeight;
+          currentY += dynamicRowHeight;
         });
 
         return currentY;
