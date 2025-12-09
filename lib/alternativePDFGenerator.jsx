@@ -45,13 +45,10 @@ export function generateOrderPDFBuffer(orderData) {
 
         // Draw table header
         const drawTableHeader = (yPos) => {
-          // Draw header background
-          doc.setFillColor(245, 245, 245);
-          doc.rect(startX, yPos, totalWidth, headerHeight, "F");
-
-          // Draw header borders
+          // Draw header background with light gray
+          doc.setFillColor(240, 240, 240);
           doc.setLineWidth(0.3);
-          doc.rect(startX, yPos, totalWidth, headerHeight);
+          doc.rect(startX, yPos, totalWidth, headerHeight, "FD"); // FD = Fill and Draw
 
           let currentX = startX;
           doc.setFontSize(8);
@@ -61,6 +58,7 @@ export function generateOrderPDFBuffer(orderData) {
           headers.forEach((header, i) => {
             // Draw vertical lines for each column
             if (i > 0) {
+              doc.setLineWidth(0.3);
               doc.line(currentX, yPos, currentX, yPos + headerHeight);
             }
 
@@ -103,6 +101,7 @@ export function generateOrderPDFBuffer(orderData) {
           row.forEach((cell, i) => {
             // Draw vertical lines for each column
             if (i > 0) {
+              doc.setLineWidth(0.3);
               doc.line(currentX, currentY, currentX, currentY + rowHeight);
             }
 
@@ -113,7 +112,6 @@ export function generateOrderPDFBuffer(orderData) {
 
               // Right align for numeric columns (Size columns, QTY, MRP, Taxable Value)
               if (i >= 3 && i <= 8) {
-                // Size columns and QTY
                 textX = currentX + colWidths[i] - 1;
                 align = "right";
               }
@@ -181,7 +179,7 @@ export function generateOrderPDFBuffer(orderData) {
       });
 
       doc.setFontSize(14);
-      doc.text("AEROMEN CLOTHING LLP.", centerX, headerY + 12, { align: "center" });
+      doc.text("AEROMEN CLOTHING LLP", centerX, headerY + 12, { align: "center" });
 
       doc.setFontSize(7);
       doc.setFont("helvetica", "normal");
