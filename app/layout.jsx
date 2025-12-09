@@ -6,8 +6,11 @@ import { CartProvider } from "@/components/shared/CartContext";
 // import CookieBanner from "@/components/CookieBanner"; // Optional if you want cookie consent
 
 export const metadata = {
-  title: "Aeromen",
-  description: "Your site description",
+  title: "Aeromen Clothing LLP",
+  description: "",
+  icons: {
+    icon: "/favicon.png",
+  },
 };
 
 export const viewport = {
