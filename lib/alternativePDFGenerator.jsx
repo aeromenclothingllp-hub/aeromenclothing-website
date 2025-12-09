@@ -307,17 +307,22 @@ export function generateOrderPDFBuffer(orderData) {
       doc.text(orderNoText, 138, leftBoxY + 6, { maxWidth: 55 });
 
       // Transport Name with wrapping
-      const transportText = `Transport Name :${orderData.transport}`;
-      const transportLines = doc.splitTextToSize(transportText, 55);
-      let currentY = leftBoxY + 11;
-      transportLines.forEach((line, index) => {
-        doc.text(line, 138, currentY + (index * 4));
+      doc.setFontSize(8);
+      doc.text("Transport Name :", 138, leftBoxY + 11);
+      
+      doc.setFontSize(7); // Smaller font for transport value only
+      const transportValue = orderData.transport || "";
+      const transportValueLines = doc.splitTextToSize(transportValue, 55);
+      let currentY = leftBoxY + 15;
+      transportValueLines.forEach((line, index) => {
+        doc.text(line, 138, currentY + (index * 3.5));
       });
 
       // Reference with wrapping
+      doc.setFontSize(8); // Reset to normal size
       const referenceText = `Reference :${orderData.reference_source}`;
       const referenceLines = doc.splitTextToSize(referenceText, 55);
-      currentY = leftBoxY + 11 + (transportLines.length * 4);
+      currentY = currentY + (transportValueLines.length * 3.5) + 1;
       referenceLines.forEach((line, index) => {
         doc.text(line, 138, currentY + (index * 4));
       });
