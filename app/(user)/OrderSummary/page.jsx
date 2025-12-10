@@ -1,17 +1,35 @@
 "use client";
 import Footer from "@/components/shared/Footer";
 import SolidHeader from "@/components/shared/SolidHeader";
-import React from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
 import { useCart } from "@/components/shared/CartContext";
-import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
+// Optimized: Only fetch cart items using individual endpoints (Redis cached)
 const checkCartAvailability = async (cart) => {
   try {
-    const res = await fetch("/api/products");
-    const data = await res.json();
-    const allProducts = data.products || [];
+    // Extract unique item codes
+    const cartItemCodes = [
+      ...new Set(cart.map((item) => item.itemCode || item.id)),
+    ];
+
+    if (cartItemCodes.length === 0) return [];
+
+    // Fetch products in parallel using per-product endpoints (Redis cache)
+    const productPromises = cartItemCodes.map(async (itemCode) => {
+      try {
+        const res = await fetch(`/api/products/${itemCode}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data.found ? data.product : null;
+      } catch (err) {
+        console.error(`Error fetching product ${itemCode}:`, err);
+        return null;
+      }
+    });
+
+    const allProducts = (await Promise.all(productPromises)).filter(Boolean);
 
     const unavailableItems = [];
 
@@ -75,20 +93,43 @@ const checkCartAvailability = async (cart) => {
 
     return unavailableItems;
   } catch (error) {
+    console.error("Error checking cart availability:", error);
     return [];
   }
 };
+
+// Memoized Shop Dropdown Item Component
+const ShopDropdownItem = React.memo(
+  ({ shop, onSelect, getShopDisplayInfo }) => {
+    const { name } = getShopDisplayInfo(shop);
+
+    return (
+      <div
+        onClick={() => onSelect(shop)}
+        className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-[13px] sm:text-[15px] border-b border-gray-100 last:border-b-0"
+      >
+        <div className="font-medium text-[#021137]">{name}</div>
+        {shop.city && <div className="text-xs text-gray-500">{shop.city}</div>}
+      </div>
+    );
+  }
+);
+
+ShopDropdownItem.displayName = "ShopDropdownItem";
 
 const OrderSummaryPage = () => {
   const { cart, clearCart } = useCart();
   const router = useRouter();
 
-  const total = cart.reduce(
-    (sum, p) =>
-      sum +
-      Object.values(p.sizes).reduce((s, sz) => s + sz.quantity * sz.price, 0),
-    0
-  );
+  // Memoized total calculation
+  const total = useMemo(() => {
+    return cart.reduce(
+      (sum, p) =>
+        sum +
+        Object.values(p.sizes).reduce((s, sz) => s + sz.quantity * sz.price, 0),
+      0
+    );
+  }, [cart]);
 
   const [form, setForm] = useState({
     reference: "",
@@ -100,15 +141,15 @@ const OrderSummaryPage = () => {
     city: "",
     pin: "",
     phone: "",
-    phone2: "", // Additional phone number
+    phone2: "",
     requirements: "",
     transport: "",
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
-  
-  // New state for shops
+
+  // Shop states
   const [shops, setShops] = useState([]);
   const [isLoadingShops, setIsLoadingShops] = useState(true);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -121,7 +162,7 @@ const OrderSummaryPage = () => {
         setIsLoadingShops(true);
         const response = await fetch("/api/shops");
         const data = await response.json();
-        
+
         if (data.success) {
           setShops(data.shops);
           console.log(`✅ Loaded ${data.shops.length} shops`);
@@ -138,70 +179,98 @@ const OrderSummaryPage = () => {
     fetchShops();
   }, []);
 
-  // Filter shops based on search term
-  const filteredShops = shops.filter(shop =>
-    shop.shopName?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Memoized filtered shops
+  const filteredShops = useMemo(() => {
+    if (!searchTerm.trim()) return shops;
 
-  // Handle shop selection from dropdown
-  const getShopDisplayInfo = (shop) => {
-    const [rawName = "", rawOwner = ""] =
-      (shop?.shopName || "").split("|").map((value) => value.trim());
+    const search = searchTerm.toLowerCase();
+    return shops.filter(
+      (shop) =>
+        shop.shopName?.toLowerCase().includes(search) ||
+        shop.city?.toLowerCase().includes(search)
+    );
+  }, [shops, searchTerm]);
+
+  // Memoized shop display info function
+  const getShopDisplayInfo = useCallback((shop) => {
+    const [rawName = "", rawOwner = ""] = (shop?.shopName || "")
+      .split("|")
+      .map((value) => value.trim());
 
     return {
       name: rawName || shop?.shopName || "",
       owner: shop?.ownerName || rawOwner,
     };
-  };
+  }, []);
 
-  const handleShopSelect = (shop) => {
-    const { name, owner } = getShopDisplayInfo(shop);
+  // Handle shop selection
+  const handleShopSelect = useCallback(
+    (shop) => {
+      const { name, owner } = getShopDisplayInfo(shop);
 
-    setForm({
-      ...form,
-      shop: name,
-      owner: owner || "",
-      gst: shop.gstNumber || "",
-      address: shop.address || "",
-      apartment: shop.apartment || "",
-      city: shop.city || "",
-      pin: shop.pinCode || "",
-      phone: shop.phone || "",
-      reference: shop.referenceSource || form.reference,
-      transport: shop.transport || "",
-    });
-    setSearchTerm(name);
-    setShowDropdown(false);
-  };
+      setForm((prevForm) => ({
+        ...prevForm,
+        shop: name,
+        owner: owner || "",
+        gst: shop.gstNumber || "",
+        address: shop.address || "",
+        apartment: shop.apartment || "",
+        city: shop.city || "",
+        pin: shop.pinCode || "",
+        phone: shop.phone || "",
+        reference: shop.referenceSource || prevForm.reference,
+        transport: shop.transport || "",
+      }));
+      setSearchTerm(name);
+      setShowDropdown(false);
+    },
+    [getShopDisplayInfo]
+  );
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    
-    // If shop name is being changed, update search term and show dropdown
-    if (name === "shop") {
-      setSearchTerm(value);
-      setShowDropdown(true);
-    }
-    
-    setForm((f) => ({ ...f, [name]: value }));
-  };
+  const handleChange = useCallback(
+    (e) => {
+      const { name, value } = e.target;
 
-  const validateForm = () => {
+      // If shop name is being changed, update search term and show dropdown
+      if (name === "shop") {
+        setSearchTerm(value);
+        setShowDropdown(true);
+      }
+
+      setForm((f) => ({ ...f, [name]: value }));
+
+      // Clear error for this field
+      if (errors[name]) {
+        setErrors((prev) => ({ ...prev, [name]: null }));
+      }
+    },
+    [errors]
+  );
+
+  const validateForm = useCallback(() => {
     const newErrors = {};
 
     if (!form.shop.trim()) newErrors.shop = "Shop name is required";
     if (!form.city.trim()) newErrors.city = "City is required";
     if (!form.phone.trim()) newErrors.phone = "Phone number is required";
+    else if (!/^\d{10}$/.test(form.phone.trim())) {
+      newErrors.phone = "Phone number must be 10 digits";
+    }
+
+    // Validate optional second phone
+    if (form.phone2.trim() && !/^\d{10}$/.test(form.phone2.trim())) {
+      newErrors.phone2 = "Phone number must be 10 digits";
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  };
+  }, [form]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validateForm()) {
-      alert("Please fill in all required fields");
+      alert("Please fill in all required fields correctly");
       return;
     }
 
@@ -213,6 +282,7 @@ const OrderSummaryPage = () => {
     setIsSubmitting(true);
 
     try {
+      // Optimized availability check (uses Redis-cached per-product endpoints)
       const unavailableItems = await checkCartAvailability(cart);
 
       const submitData = {
@@ -262,6 +332,11 @@ const OrderSummaryPage = () => {
     }
   };
 
+  // Close dropdown when clicking outside
+  const handleClickOutside = useCallback(() => {
+    setShowDropdown(false);
+  }, []);
+
   return (
     <div className="font-montserrat">
       <SolidHeader />
@@ -287,7 +362,7 @@ const OrderSummaryPage = () => {
             className="flex flex-col w-full lg:w-[784px] p-3 sm:p-6 lg:p-7 gap-3 sm:gap-4 rounded-[9px] border border-[#021137] bg-white"
             onSubmit={handleSubmit}
           >
-            {/* Account */}
+            {/* Reference */}
             <div className="mb-2">
               <label
                 className="font-semibold text-[15px] sm:text-[18px] text-[#021137]"
@@ -301,7 +376,7 @@ const OrderSummaryPage = () => {
                 value={form.reference}
                 onChange={handleChange}
                 placeholder="How did you get to know about Aeromen? (e.g. Instagram, Friend, Google, Clothing Retailer etc.)"
-                className="w-full min-h-[56px] sm:min-h-[40px] max-h-16 sm:max-h-24 rounded-[8px] border border-[#E0E0E0] px-2 py-2 mt-1 bg-[#F7F7F8] text-[13px] sm:text-[15px] focus:outline-none resize-none overflow-y-auto"
+                className="w-full min-h-[56px] sm:min-h-[40px] max-h-16 sm:max-h-24 rounded-[8px] border border-[#E0E0E0] px-2 py-2 mt-1 bg-[#F7F7F8] text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137] resize-none overflow-y-auto"
                 rows="3"
               />
             </div>
@@ -322,39 +397,31 @@ const OrderSummaryPage = () => {
                       value={searchTerm || form.shop}
                       onChange={handleChange}
                       onClick={() => setShowDropdown(true)}
-                      placeholder={isLoadingShops ? "Loading shops..." : "Select or type shop name"}
+                      placeholder={
+                        isLoadingShops
+                          ? "Loading shops..."
+                          : "Select or type shop name"
+                      }
                       className={`w-full h-8 sm:h-10 rounded-[8px] border ${
                         errors.shop ? "border-red-500" : "border-[#E0E0E0]"
-                      } px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none cursor-pointer`}
+                      } px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137] cursor-pointer`}
                       required
                       disabled={isLoadingShops}
                       autoComplete="off"
                     />
-                    
-                    {/* Dropdown - Show all shops or filtered shops */}
+
+                    {/* Dropdown */}
                     {showDropdown && !isLoadingShops && (
                       <div className="absolute z-50 w-full mt-1 bg-white border border-[#E0E0E0] rounded-[8px] shadow-lg max-h-60 overflow-y-auto">
                         {filteredShops.length > 0 ? (
-                          filteredShops.map((shop, index) => {  
-                            const { name, owner } = getShopDisplayInfo(shop);
-
-                            return (
-                              <div
-                                key={index}
-                                onClick={() => handleShopSelect(shop)}
-                                className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-[13px] sm:text-[15px] border-b border-gray-100 last:border-b-0"
-                              >
-                                <div className="font-medium text-[#021137]">
-                                  {name}
-                                </div>
-                                {shop.city && (
-                                  <div className="text-xs text-gray-500">
-                                    {shop.city}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })
+                          filteredShops.map((shop, index) => (
+                            <ShopDropdownItem
+                              key={shop.id || index}
+                              shop={shop}
+                              onSelect={handleShopSelect}
+                              getShopDisplayInfo={getShopDisplayInfo}
+                            />
+                          ))
                         ) : (
                           <div className="px-3 py-2 text-[13px] sm:text-[15px] text-gray-500">
                             No shops found
@@ -365,7 +432,7 @@ const OrderSummaryPage = () => {
                   </div>
                   <span className="text-red-600 text-base sm:text-lg">*</span>
                 </div>
-                
+
                 <div className="w-full sm:w-1/2 flex flex-col">
                   <input
                     type="text"
@@ -373,7 +440,7 @@ const OrderSummaryPage = () => {
                     value={form.owner}
                     onChange={handleChange}
                     placeholder="Owner's Name"
-                    className="w-full h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none"
+                    className="w-full h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137]"
                   />
                 </div>
               </div>
@@ -384,7 +451,7 @@ const OrderSummaryPage = () => {
                 value={form.gst}
                 onChange={handleChange}
                 placeholder="GST Number"
-                className="w-full h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 mb-2 sm:mb-3 text-[13px] sm:text-[15px] focus:outline-none"
+                className="w-full h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 mb-2 sm:mb-3 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137]"
               />
 
               <input
@@ -393,7 +460,7 @@ const OrderSummaryPage = () => {
                 value={form.address}
                 onChange={handleChange}
                 placeholder="Address"
-                className="w-full h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 mb-2 sm:mb-3 text-[13px] sm:text-[15px] focus:outline-none"
+                className="w-full h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 mb-2 sm:mb-3 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137]"
               />
 
               <input
@@ -402,7 +469,7 @@ const OrderSummaryPage = () => {
                 value={form.apartment}
                 onChange={handleChange}
                 placeholder="Apartment, suite, etc. (optional)"
-                className="w-full h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 mb-2 sm:mb-3 text-[13px] sm:text-[15px] focus:outline-none"
+                className="w-full h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 mb-2 sm:mb-3 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137]"
               />
 
               <input
@@ -411,7 +478,7 @@ const OrderSummaryPage = () => {
                 value={form.transport}
                 onChange={handleChange}
                 placeholder="Transport"
-                className="w-full h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 mb-2 sm:mb-3 text-[13px] sm:text-[15px] focus:outline-none"
+                className="w-full h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 mb-2 sm:mb-3 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137]"
               />
 
               <div className="flex flex-col sm:flex-row gap-2 mb-2 sm:mb-3">
@@ -424,7 +491,7 @@ const OrderSummaryPage = () => {
                     placeholder="City"
                     className={`w-full h-8 sm:h-10 rounded-[8px] border ${
                       errors.city ? "border-red-500" : "border-[#E0E0E0]"
-                    } px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none`}
+                    } px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137]`}
                     required
                   />
                   <span className="text-red-600 text-base sm:text-lg">*</span>
@@ -435,34 +502,51 @@ const OrderSummaryPage = () => {
                   value={form.pin}
                   onChange={handleChange}
                   placeholder="PIN code"
-                  className="w-full sm:w-1/2 h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none"
+                  maxLength="6"
+                  className="w-full sm:w-1/2 h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137]"
                 />
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2 mb-2 sm:mb-3">
-                <div className="w-full sm:w-1/2 flex items-center gap-1">
-                  <input
-                    type="text"
-                    name="phone"
-                    value={form.phone}
-                    onChange={handleChange}
-                    placeholder="Phone number"
-                    className={`w-full h-8 sm:h-10 rounded-[8px] border ${
-                      errors.phone ? "border-red-500" : "border-[#E0E0E0]"
-                    } px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none`}
-                    required
-                  />
-                  <span className="text-red-600 text-base sm:text-lg">*</span>
+                <div className="w-full sm:w-1/2 flex flex-col gap-1">
+                  <div className="flex items-center gap-1">
+                    <input
+                      type="tel"
+                      name="phone"
+                      value={form.phone}
+                      onChange={handleChange}
+                      placeholder="Phone number"
+                      maxLength="10"
+                      className={`w-full h-8 sm:h-10 rounded-[8px] border ${
+                        errors.phone ? "border-red-500" : "border-[#E0E0E0]"
+                      } px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137]`}
+                      required
+                    />
+                    <span className="text-red-600 text-base sm:text-lg">*</span>
+                  </div>
+                  {errors.phone && (
+                    <span className="text-red-500 text-xs">{errors.phone}</span>
+                  )}
                 </div>
-                {/* Optional secondary phone number */}
-                <input
-                  type="text"
-                  name="phone2"
-                  value={form.phone2}
-                  onChange={handleChange}
-                  placeholder="Additional phone number (optional)"
-                  className="w-full sm:w-1/2 h-8 sm:h-10 rounded-[8px] border border-[#E0E0E0] px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none"
-                />
+
+                <div className="w-full sm:w-1/2 flex flex-col gap-1">
+                  <input
+                    type="tel"
+                    name="phone2"
+                    value={form.phone2}
+                    onChange={handleChange}
+                    placeholder="Additional phone (optional)"
+                    maxLength="10"
+                    className={`w-full h-8 sm:h-10 rounded-[8px] border ${
+                      errors.phone2 ? "border-red-500" : "border-[#E0E0E0]"
+                    } px-2 sm:px-3 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137]`}
+                  />
+                  {errors.phone2 && (
+                    <span className="text-red-500 text-xs">
+                      {errors.phone2}
+                    </span>
+                  )}
+                </div>
               </div>
 
               {/* Custom Requirements (Mobile Only) */}
@@ -471,7 +555,7 @@ const OrderSummaryPage = () => {
                   Custom Requirements
                 </div>
                 <textarea
-                  className="w-full flex-1 text-[13px] sm:text-[15px] focus:outline-none resize-none rounded-[12px] border border-[#818181] p-1.5 sm:p-2.5"
+                  className="w-full flex-1 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137] resize-none rounded-[12px] border border-[#818181] p-1.5 sm:p-2.5"
                   name="requirements"
                   value={form.requirements}
                   onChange={handleChange}
@@ -484,11 +568,20 @@ const OrderSummaryPage = () => {
               type="submit"
               disabled={isSubmitting}
               className={`flex w-full h-[36px] sm:h-[44px] p-[8px] sm:p-[10px] justify-center items-center gap-2 rounded-[12px] ${
-                isSubmitting ? "bg-gray-400" : "bg-[#021137]"
+                isSubmitting
+                  ? "bg-gray-400 cursor-not-allowed"
+                  : "bg-[#021137] hover:bg-[#001122]"
               } text-white text-[16px] sm:text-[20px] lg:text-[22px] font-semibold mt-3 sm:mt-4 transition-colors`}
               style={{ letterSpacing: "-0.88px" }}
             >
-              {isSubmitting ? "Submitting..." : "Submit Order"}
+              {isSubmitting ? (
+                <>
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                  Submitting...
+                </>
+              ) : (
+                "Submit Order"
+              )}
             </button>
           </form>
 
@@ -526,7 +619,7 @@ const OrderSummaryPage = () => {
                 Custom Requirements
               </div>
               <textarea
-                className="w-full flex-1 text-[13px] sm:text-[15px] focus:outline-none resize-none rounded-[12px] border border-[#818181] p-1.5 sm:p-2.5"
+                className="w-full flex-1 text-[13px] sm:text-[15px] focus:outline-none focus:border-[#021137] resize-none rounded-[12px] border border-[#818181] p-1.5 sm:p-2.5"
                 name="requirements"
                 value={form.requirements}
                 onChange={handleChange}
@@ -538,13 +631,10 @@ const OrderSummaryPage = () => {
       </div>
       <Footer />
       <QuickEnquiry />
-      
+
       {/* Click outside to close dropdown */}
       {showDropdown && (
-        <div
-          className="fixed inset-0 z-40"
-          onClick={() => setShowDropdown(false)}
-        />
+        <div className="fixed inset-0 z-40" onClick={handleClickOutside} />
       )}
     </div>
   );

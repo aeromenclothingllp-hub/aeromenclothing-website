@@ -1,15 +1,15 @@
 "use client";
-import React, { useState, useEffect, Suspense, lazy, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  Suspense,
+  lazy,
+  useRef,
+  useMemo,
+} from "react";
 import { useParams, useRouter } from "next/navigation";
 import SolidHeader from "@/components/shared/SolidHeader";
-import {
-  FiGrid,
-  FiList,
-  FiFilter,
-  FiX,
-  FiChevronLeft,
-  FiChevronRight,
-} from "react-icons/fi";
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 
 const Footer = lazy(() => import("@/components/shared/Footer"));
 const QuickEnquiry = lazy(() => import("@/components/shared/QuickEnquiry"));
@@ -37,6 +37,75 @@ function ProductCardSkeleton() {
     </div>
   );
 }
+
+// Memoized Product Card Component
+const ProductCard = React.memo(({ product, index }) => {
+  const [imgError, setImgError] = useState(false);
+  const router = useRouter();
+
+  // Use product.image directly (already includes CloudFront URL from API)
+  const imageUrl =
+    product.image || `/api/images/${product.itemCode || product.id}`;
+
+  const handleClick = () => {
+    router.push(`/ProductPage/${product.itemCode || product.id}`);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter") handleClick();
+  };
+
+  return (
+    <div
+      className="product-card flex flex-col rounded-[12px] border border-[#9EAFC6] bg-white overflow-hidden w-full max-w-[180px] mx-auto min-w-0 md:rounded-[16px] md:max-w-[250px] md:mx-auto animate-fadeIn cursor-pointer hover:shadow-lg transition-shadow duration-200"
+      onClick={handleClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+    >
+      <div
+        className="w-full relative rounded-t-[12px] h-[160px] md:rounded-t-[16px] md:h-[270px] border-b-0 md:border md:border-[#9EAFC6] bg-gray-200 flex items-center justify-center"
+        style={{ aspectRatio: "1/1" }}
+      >
+        {!imgError ? (
+          <img
+            src={imageUrl}
+            alt={product.title || product.name || "Product image"}
+            className="w-full h-full object-contain rounded-t-[12px] md:rounded-t-[16px]"
+            style={{ objectFit: "contain", objectPosition: "center" }}
+            onError={() => setImgError(true)}
+            loading={index < 6 ? "eager" : "lazy"}
+          />
+        ) : (
+          <span className="text-[#818181] text-xs md:text-base font-semibold">
+            Image Unavailable
+          </span>
+        )}
+      </div>
+      <div className="flex flex-col px-2 pt-1 pb-2 gap-0.5 relative h-[80px] rounded-b-[12px] bg-white md:px-4 md:pt-2 md:pb-2 md:gap-1 md:h-[120px] md:rounded-b-[16px]">
+        <img
+          src="/aeromen-card-img.png"
+          alt="Aeromen Logo"
+          className="w-12 h-4 object-contain mb-0.5 md:w-20 md:h-7 md:mb-0"
+        />
+        <span
+          className="text-xs font-medium text-[#223C7C] mb-0.5 break-words leading-snug md:text-base md:mb-1 md:min-h-[28px]"
+          title={product.title || product.name}
+          style={{ wordBreak: "break-word" }}
+        >
+          {product.title || product.name}
+        </span>
+        <div className="flex items-center gap-0.5 flex-wrap md:gap-2">
+          <span className="text-sm font-bold text-[#223C7C] md:text-lg">
+            ₹{product.price}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+ProductCard.displayName = "ProductCard";
 
 export default function CategoryCollectionsPage() {
   const params = useParams();
@@ -79,27 +148,40 @@ export default function CategoryCollectionsPage() {
     };
   }, []);
 
-  const sleeves = [
-    "Full Sleeves",
-    "Half Sleeves",
-    "Chinese Collar",
-    "Button Down",
-    "Double Cuff",
-  ];
+  // Available sleeve types from API filters
+  const [availableSleeves, setAvailableSleeves] = useState([]);
 
+  // Optimized fetch with query parameters - leverages Redis cache from API
   useEffect(() => {
     async function fetchProducts() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(
-          `/api/products?category=${encodeURIComponent(backendCategory)}`
-        );
+        // Build query params - API will use Redis cache
+        const queryParams = new URLSearchParams({
+          category: backendCategory,
+        });
+
+        // Add sleeve filter if selected
+        if (selectedSleeves.length > 0) {
+          queryParams.append("sleeve", selectedSleeves[0]);
+        }
+
+        const res = await fetch(`/api/products?${queryParams.toString()}`);
+
         if (!res.ok) {
           throw new Error(`HTTP error! status: ${res.status}`);
         }
+
         const data = await res.json();
+
+        // Set products (already filtered by API)
         setProducts(data.products || []);
+
+        // Extract available sleeves from filter metadata
+        if (data.filters?.sleeves) {
+          setAvailableSleeves(Object.keys(data.filters.sleeves));
+        }
       } catch (err) {
         console.error("Error fetching products:", err);
         setError("Failed to load products");
@@ -108,21 +190,30 @@ export default function CategoryCollectionsPage() {
       }
     }
     fetchProducts();
-  }, [backendCategory]);
+  }, [backendCategory, selectedSleeves]);
 
-  // Filter and sort products
-  const filteredAndSortedProducts = products
-    .filter(
-      (product) =>
-        selectedSleeves.length === 0 || product.sleeve === selectedSleeves[0]
-    )
-    .sort((a, b) => {
-      if (sort === "Price: Low to High") return a.price - b.price;
-      if (sort === "Price: High to Low") return b.price - a.price;
-      if (sort === "Best Sellers") return (b.sales || 0) - (a.sales || 0);
-      if (sort === "Newest First") return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0);
-      return 0;
+  // Memoized sorting and filtering (client-side for sort only)
+  const filteredAndSortedProducts = useMemo(() => {
+    let sorted = [...products];
+
+    // Sort based on selection
+    sorted.sort((a, b) => {
+      switch (sort) {
+        case "Price: Low to High":
+          return a.price - b.price;
+        case "Price: High to Low":
+          return b.price - a.price;
+        case "Best Sellers":
+          return (b.sales || 0) - (a.sales || 0);
+        case "Newest First":
+          return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0);
+        default:
+          return 0;
+      }
     });
+
+    return sorted;
+  }, [products, sort]);
 
   // Calculate pagination values
   const totalPages = Math.ceil(
@@ -136,7 +227,6 @@ export default function CategoryCollectionsPage() {
   const goToNextPage = () => {
     if (currentPage < totalPages) {
       setCurrentPage(currentPage + 1);
-      // Scroll to top of product grid
       window.scrollTo({ top: 400, behavior: "smooth" });
     }
   };
@@ -144,7 +234,6 @@ export default function CategoryCollectionsPage() {
   const goToPrevPage = () => {
     if (currentPage > 1) {
       setCurrentPage(currentPage - 1);
-      // Scroll to top of product grid
       window.scrollTo({ top: 400, behavior: "smooth" });
     }
   };
@@ -152,7 +241,6 @@ export default function CategoryCollectionsPage() {
   const goToPage = (page) => {
     if (page >= 1 && page <= totalPages) {
       setCurrentPage(page);
-      // Scroll to top of product grid
       window.scrollTo({ top: 400, behavior: "smooth" });
     }
   };
@@ -162,7 +250,7 @@ export default function CategoryCollectionsPage() {
     setCurrentPage(1);
   }, [selectedSleeves, sort]);
 
-  // Inject styles for animations
+  // Inject styles for animations (only once)
   useEffect(() => {
     if (
       typeof document !== "undefined" &&
@@ -171,7 +259,6 @@ export default function CategoryCollectionsPage() {
       const styleSheet = document.createElement("style");
       styleSheet.id = "category-collections-styles";
       styleSheet.innerHTML = `
-        /* Pagination styles */
         .pagination-button {
           transition: all 0.2s ease-in-out;
         }
@@ -186,7 +273,6 @@ export default function CategoryCollectionsPage() {
           cursor: not-allowed;
         }
         
-        /* Product card animations */
         .product-card {
           transition: all 0.3s ease-in-out;
         }
@@ -196,7 +282,6 @@ export default function CategoryCollectionsPage() {
           box-shadow: 0 8px 25px rgba(34, 60, 124, 0.15);
         }
         
-        /* Responsive improvements */
         @media (max-width: 640px) {
           .mobile-product-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -208,75 +293,9 @@ export default function CategoryCollectionsPage() {
     }
   }, []);
 
-  function ProductCard({ product, index }) {
-    const [imgError, setImgError] = useState(false);
-    const router = useRouter();
-
-    // Create image URL with fallback
-    const getImageUrl = () => {
-      if (product.image) return product.image;
-      return `/api/images/${product.itemCode || product.id}`;
-    };
-
-    return (
-      <div
-        className="product-card flex flex-col rounded-[12px] border border-[#9EAFC6] bg-white overflow-hidden w-full max-w-[180px] mx-auto min-w-0 md:rounded-[16px] md:max-w-[250px] md:mx-auto animate-fadeIn cursor-pointer hover:shadow-lg transition-shadow duration-200"
-        onClick={() =>
-          router.push(`/ProductPage/${product.itemCode || product.id}`)
-        }
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "Enter")
-            router.push(`/ProductPage/${product.itemCode || product.id}`);
-        }}
-      >
-        <div
-          className="w-full relative rounded-t-[12px] h-[160px] md:rounded-t-[16px] md:h-[270px] border-b-0 md:border md:border-[#9EAFC6] bg-gray-200 flex items-center justify-center"
-          style={{ aspectRatio: "1/1" }}
-        >
-          {!imgError ? (
-            <img
-              src={getImageUrl()}
-              alt={product.title || product.name || "Product image"}
-              className="w-full h-full object-contain rounded-t-[12px] md:rounded-t-[16px]"
-              style={{ objectFit: "contain", objectPosition: "center" }}
-              onError={() => setImgError(true)}
-              loading={index < 6 ? "eager" : "lazy"}
-            />
-          ) : (
-            <span className="text-[#818181] text-xs md:text-base font-semibold">
-              Image Unavailable
-            </span>
-          )}
-        </div>
-        <div className="flex flex-col px-2 pt-1 pb-2 gap-0.5 relative h-[80px] rounded-b-[12px] bg-white md:px-4 md:pt-2 md:pb-2 md:gap-1 md:h-[120px] md:rounded-b-[16px]">
-          <img
-            src="/aeromen-card-img.png"
-            alt="Aeromen Logo"
-            className="w-12 h-4 object-contain mb-0.5 md:w-20 md:h-7 md:mb-0"
-          />
-          <span
-            className="text-xs font-medium text-[#223C7C] mb-0.5 break-words leading-snug md:text-base md:mb-1 md:min-h-[28px]"
-            title={product.title || product.name}
-            style={{ wordBreak: "break-word" }}
-          >
-            {product.title || product.name}
-          </span>
-          <div className="flex items-center gap-0.5 flex-wrap md:gap-2">
-            <span className="text-sm font-bold text-[#223C7C] md:text-lg">
-              ₹{product.price}
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div>
       <SolidHeader />
-      {/* Remove the DynamicHeroSection component usage */}
       <div className="min-h-screen w-full flex justify-center bg-[#F8F8F8] pt-3 pb-10 md:py-10">
         <main className="flex-1 flex flex-col pt-2 max-w-6xl mx-auto">
           <h1 className="text-lg md:text-[24px] font-semibold text-[#223C7C] font-montserrat leading-tight md:leading-normal md:tracking-tight mb-6 ml-2 md:ml-0">
@@ -313,7 +332,7 @@ export default function CategoryCollectionsPage() {
                 }
               >
                 <option value="">All Sleeves</option>
-                {sleeves.map((sleeve) => (
+                {availableSleeves.map((sleeve) => (
                   <option key={sleeve} value={sleeve}>
                     {sleeve}
                   </option>
@@ -373,6 +392,7 @@ export default function CategoryCollectionsPage() {
                   disabled={currentPage === 1}
                   className="pagination-button flex items-center justify-center gap-2 px-4 py-2 border border-[#223C7C] text-[#223C7C] rounded-lg font-medium hover:bg-[#223C7C] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-[40px] min-h-[40px]"
                   style={{ minWidth: 40, minHeight: 40 }}
+                  aria-label="Previous page"
                 >
                   <FiChevronLeft size={16} />
                   <span className="hidden sm:inline">Previous</span>
@@ -386,6 +406,7 @@ export default function CategoryCollectionsPage() {
                       <button
                         onClick={() => goToPage(1)}
                         className="pagination-button w-10 h-10 border border-[#223C7C] text-[#223C7C] rounded-lg font-medium hover:bg-[#223C7C] hover:text-white transition-colors"
+                        aria-label="Go to page 1"
                       >
                         1
                       </button>
@@ -422,6 +443,8 @@ export default function CategoryCollectionsPage() {
                             : "border-[#223C7C] text-[#223C7C] hover:bg-[#223C7C] hover:text-white"
                         }`}
                         style={{ minWidth: 40, minHeight: 40 }}
+                        aria-label={`Go to page ${page}`}
+                        aria-current={currentPage === page ? "page" : undefined}
                       >
                         {page}
                       </button>
@@ -440,6 +463,7 @@ export default function CategoryCollectionsPage() {
                         onClick={() => goToPage(totalPages)}
                         className="pagination-button w-10 h-10 border border-[#223C7C] text-[#223C7C] rounded-lg font-medium hover:bg-[#223C7C] hover:text-white transition-colors"
                         style={{ minWidth: 40, minHeight: 40 }}
+                        aria-label={`Go to page ${totalPages}`}
                       >
                         {totalPages}
                       </button>
@@ -453,6 +477,7 @@ export default function CategoryCollectionsPage() {
                   disabled={currentPage === totalPages}
                   className="pagination-button flex items-center justify-center gap-2 px-4 py-2 border border-[#223C7C] text-[#223C7C] rounded-lg font-medium hover:bg-[#223C7C] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-[40px] min-h-[40px]"
                   style={{ minWidth: 40, minHeight: 40 }}
+                  aria-label="Next page"
                 >
                   <span className="hidden sm:inline">Next</span>
                   <FiChevronRight size={16} />
@@ -468,6 +493,7 @@ export default function CategoryCollectionsPage() {
                 onClick={goToPrevPage}
                 disabled={currentPage === 1}
                 className="pagination-button flex items-center gap-1 px-3 py-2 bg-[#223C7C] text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Previous page"
               >
                 <FiChevronLeft size={16} />
                 Previous
@@ -481,6 +507,7 @@ export default function CategoryCollectionsPage() {
                 onClick={goToNextPage}
                 disabled={currentPage === totalPages}
                 className="pagination-button flex items-center gap-1 px-3 py-2 bg-[#223C7C] text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                aria-label="Next page"
               >
                 Next
                 <FiChevronRight size={16} />
