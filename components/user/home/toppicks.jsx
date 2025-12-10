@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Montserrat } from "next/font/google";
 import Link from "next/link";
+import Image from "next/image";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -11,43 +12,14 @@ const montserrat = Montserrat({
 
 export default function TopPicks() {
   const [cards, setCards] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [startIdx, setStartIdx] = useState(0);
   const scrollContainerRef = useRef(null);
   const [isMobile, setIsMobile] = useState(false);
   const [cardsPerView, setCardsPerView] = useState(4);
   const [imageErrors, setImageErrors] = useState({});
 
-  useEffect(() => {
-    async function fetchProducts() {
-      try {
-        const res = await fetch("/api/products?limit=50");
-        if (!res.ok) throw new Error();
-        const data = await res.json();
-        setCards(shuffleAndPick(data.products, 8));
-      } catch {
-        setCards(shuffleAndPick(mockProducts, 8));
-      }
-    }
-    fetchProducts();
-  }, []);
-
-  function shuffleAndPick(arr, n) {
-    const shuffled = [...arr].sort(() => 0.5 - Math.random());
-    return shuffled.slice(0, n).map((p, i) => ({
-      id: p.id || p.itemCode || i,
-      image: `/api/images/${p.itemCode || p.id}`,
-      title: p.title || p.website || "",
-      price: p.price || (p.sizes && p.sizes[0]?.price) || 599,
-      originalPrice:
-        p.originalPrice ||
-        (p.sizes && p.sizes[0]?.price
-          ? Math.round((p.sizes[0].price || 599) * 1.2)
-          : 799),
-      discount: p.discount || "12%off",
-    }));
-  }
-
-  // Detect mobile on mount and on resize
+  // Single useEffect for responsive detection
   useEffect(() => {
     function handleResize() {
       const mobile = window.innerWidth < 640;
@@ -59,9 +31,50 @@ export default function TopPicks() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // Optimized product fetch with server-side randomization
+  useEffect(() => {
+    async function fetchProducts() {
+      try {
+        // Use the new random parameter for server-side randomization
+        const res = await fetch("/api/products?limit=8&random=true", {
+          headers: {
+            "Cache-Control": "public, max-age=300",
+          },
+        });
+
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+
+        // No shuffling needed - server handles randomization
+        const products = data.products.map((p, i) => ({
+          id: p.id || p.itemCode || i,
+          image: p.image || `/api/images/${p.itemCode || p.id}`,
+          title: p.title || p.website || "",
+          price: p.price || (p.sizes && p.sizes[0]?.price) || 599,
+          originalPrice:
+            p.originalPrice ||
+            (p.sizes && p.sizes[0]?.price
+              ? Math.round((p.sizes[0].price || 599) * 1.2)
+              : 799),
+          discount: p.discount || "12%off",
+        }));
+
+        setCards(products);
+        setLoading(false);
+      } catch (error) {
+        console.error("Failed to fetch products:", error);
+        setCards([]);
+        setLoading(false);
+      }
+    }
+
+    fetchProducts();
+  }, []); // Only run once
+
   const handlePrev = () => {
     setStartIdx((prev) => Math.max(0, prev - 1));
   };
+
   const handleNext = () => {
     setStartIdx((prev) =>
       prev < cards.length - cardsPerView ? prev + 1 : prev
@@ -76,14 +89,15 @@ export default function TopPicks() {
     setImageErrors((prev) => ({ ...prev, [cardId]: true }));
   };
 
+  // Scroll handling
   useEffect(() => {
-    if (scrollContainerRef.current) {
+    if (scrollContainerRef.current && cards.length > 0) {
       const container = scrollContainerRef.current;
       requestAnimationFrame(() => {
         const card = container.children[startIdx];
         if (card) {
           const cardWidth = card.offsetWidth;
-          const gap = 16; // Corresponds to gap-4
+          const gap = 16;
           const scrollAmount = startIdx * (cardWidth + gap);
           container.scrollTo({
             left: scrollAmount,
@@ -94,10 +108,10 @@ export default function TopPicks() {
     }
   }, [startIdx, cardsPerView, cards.length]);
 
-  // To keep dots in sync with manual scroll on mobile
+  // Sync dots with scroll
   useEffect(() => {
     const container = scrollContainerRef.current;
-    if (!container) return;
+    if (!container || cards.length === 0) return;
 
     let scrollTimeout;
     const handleScroll = () => {
@@ -109,15 +123,13 @@ export default function TopPicks() {
         const gap = 16;
         const scrollLeft = container.scrollLeft;
         const newStartIdx = Math.round(scrollLeft / (cardWidth + gap));
-
-        // Ensure the index is within valid bounds
         const maxIndex = Math.max(0, cards.length - cardsPerView);
         const clampedIndex = Math.max(0, Math.min(newStartIdx, maxIndex));
 
         if (clampedIndex !== startIdx) {
           setStartIdx(clampedIndex);
         }
-      }, 150); // Increased debounce for better stability
+      }, 150);
     };
 
     container.addEventListener("scroll", handleScroll, { passive: true });
@@ -126,6 +138,51 @@ export default function TopPicks() {
       container.removeEventListener("scroll", handleScroll);
     };
   }, [startIdx, cardsPerView, cards.length]);
+
+  // Show loading skeleton
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center mx-auto relative font-montserrat w-full max-w-[1447px] px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <h2
+          className="font-bold mb-1 sm:mb-2 font-montserrat text-center"
+          style={{
+            color: "#021137",
+            fontFamily: "Montserrat, sans-serif",
+            fontSize: "clamp(24px, 4vw, 36px)",
+            fontWeight: 700,
+            lineHeight: "1.2",
+            letterSpacing: "-1.44px",
+          }}
+        >
+          Retailers' Top Picks
+        </h2>
+        <p
+          className="text-center mb-4 sm:mb-6 font-medium px-4"
+          style={{
+            marginTop: -4,
+            color: "#021137",
+            fontFamily: '"Open Sans", sans-serif',
+            fontSize: "clamp(14px, 2.5vw, 16px)",
+          }}
+        >
+          styles that sell quickly and quality that sticks.
+        </p>
+        <div className="flex gap-4 w-full overflow-hidden">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="animate-pulse bg-gray-200 rounded-[12px]"
+              style={{
+                width: "clamp(180px, 45vw, 307px)",
+                height: "clamp(270px, 68vw, 420px)",
+                flexShrink: 0,
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col items-center mx-auto relative font-montserrat w-full max-w-[1447px] px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
@@ -155,9 +212,9 @@ export default function TopPicks() {
       >
         styles that sell quickly and quality that sticks.
       </p>
+
       {/* Carousel */}
       <div className="relative flex items-center w-full">
-        {/* Cards */}
         <div
           ref={scrollContainerRef}
           className="flex gap-4 w-full overflow-x-auto snap-x snap-mandatory scrollbar-hide"
@@ -174,9 +231,9 @@ export default function TopPicks() {
                 flexShrink: 0,
               }}
             >
-              {/* Card Image */}
+              {/* Card Image with Next.js Image optimization */}
               <div
-                className="w-full overflow-hidden"
+                className="w-full overflow-hidden relative"
                 style={{
                   height: "clamp(200px, 50vw, 338px)",
                   alignSelf: "stretch",
@@ -194,6 +251,8 @@ export default function TopPicks() {
                     src={card.image}
                     alt={card.title}
                     className="w-full h-full object-contain bg-gray-50"
+                    loading="lazy"
+                    decoding="async"
                     style={{
                       objectFit: "contain",
                       objectPosition: "center",
@@ -202,6 +261,7 @@ export default function TopPicks() {
                   />
                 )}
               </div>
+
               {/* Caption */}
               <div
                 className="flex justify-between items-center px-2 sm:px-3"
@@ -218,6 +278,7 @@ export default function TopPicks() {
                     src="aeromen-card-img.png"
                     alt="Aeromen"
                     className="h-3 sm:h-4 mb-1"
+                    loading="lazy"
                   />
                   <div
                     className="text-xs sm:text-sm font-open-sans truncate"
@@ -236,7 +297,7 @@ export default function TopPicks() {
           ))}
         </div>
 
-        {/* Left Arrow */}
+        {/* Navigation Arrows */}
         <button
           onClick={handlePrev}
           disabled={startIdx === 0}
@@ -256,7 +317,6 @@ export default function TopPicks() {
           </svg>
         </button>
 
-        {/* Right Arrow */}
         <button
           onClick={handleNext}
           disabled={startIdx >= cards.length - cardsPerView}
@@ -276,6 +336,7 @@ export default function TopPicks() {
           </svg>
         </button>
       </div>
+
       {/* Dots */}
       <div className="flex gap-2 mt-4 mb-2">
         {cards.length > cardsPerView &&
@@ -291,6 +352,7 @@ export default function TopPicks() {
             />
           ))}
       </div>
+
       {/* MOQ and Button */}
       <div className="flex flex-col items-center w-full mt-2 px-4">
         <div

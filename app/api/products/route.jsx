@@ -41,6 +41,7 @@ const initializeClient = () => {
 const CACHE_KEYS = {
   ALL_PRODUCTS: "products:all",
   PRODUCT_BY_CODE: (code) => `product:${code}`,
+  RANDOM_PRODUCTS: (count) => `products:random:${count}`,
 };
 
 // Cache TTL in seconds
@@ -478,11 +479,7 @@ export async function GET(request) {
         }
       );
     } else {
-      // Get all products (from Redis cache or DynamoDB)
-      const allProducts = await getAllProducts();
-      let filteredProducts = allProducts;
-
-      // Apply filters
+      // Get query parameters
       const category = searchParams.get("category");
       const sleeve = searchParams.get("sleeve");
       const minPrice = searchParams.get("minPrice");
@@ -490,7 +487,89 @@ export async function GET(request) {
       const sizes = searchParams.get("sizes");
       const statusFilter = searchParams.get("status");
       const limit = searchParams.get("limit");
+      const random = searchParams.get("random");
 
+      // Handle random products request
+      if (random === "true" && limit) {
+        const limitNum = parseInt(limit);
+        const cacheKey = CACHE_KEYS.RANDOM_PRODUCTS(limitNum);
+        
+        console.log(`🎲 Checking cache for ${limitNum} random products...`);
+        const cachedRandom = await redis.get(cacheKey);
+        
+        if (cachedRandom) {
+          console.log("✅ Cache HIT - Returning cached random products");
+          return NextResponse.json(
+            {
+              success: true,
+              products: cachedRandom,
+              count: cachedRandom.length,
+              meta: {
+                totalProducts: cachedRandom.length,
+                filteredProducts: cachedRandom.length,
+                cached: true,
+                randomized: true,
+                cdn: {
+                  images: CLOUDFRONT_DOMAIN,
+                  enabled: !!CLOUDFRONT_DOMAIN,
+                },
+              },
+            },
+            {
+              headers: {
+                "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+                "CDN-Cache-Control": "max-age=300",
+              },
+            }
+          );
+        }
+
+        console.log("❌ Cache MISS - Generating random products");
+        const allProducts = await getAllProducts();
+        
+        // Fisher-Yates shuffle for better randomization
+        const shuffled = [...allProducts];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        
+        const randomProducts = shuffled.slice(0, limitNum);
+        
+        // Cache random selection for 5 minutes
+        console.log(`💾 Caching ${randomProducts.length} random products...`);
+        await redis.setex(cacheKey, CACHE_TTL, JSON.stringify(randomProducts));
+        
+        return NextResponse.json(
+          {
+            success: true,
+            products: randomProducts,
+            count: randomProducts.length,
+            meta: {
+              totalProducts: allProducts.length,
+              filteredProducts: randomProducts.length,
+              cached: false,
+              randomized: true,
+              cdn: {
+                images: CLOUDFRONT_DOMAIN,
+                enabled: !!CLOUDFRONT_DOMAIN,
+              },
+            },
+          },
+          {
+            headers: {
+              "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+              "CDN-Cache-Control": "max-age=300",
+            },
+          }
+        );
+      }
+
+      // Get all products (from Redis cache or DynamoDB)
+      const allProducts = await getAllProducts();
+      let filteredProducts = allProducts;
+
+      // Apply filters
       if (category && category !== "all") {
         filteredProducts = filteredProducts.filter((p) =>
           p.category.toLowerCase().includes(category.toLowerCase())
@@ -526,10 +605,22 @@ export async function GET(request) {
         );
       }
 
-      // Apply limit for carousel optimization
+      // Apply limit with optional randomization
       if (limit) {
         const limitNum = parseInt(limit);
-        filteredProducts = filteredProducts.slice(0, limitNum);
+        
+        // If random is not specified or false, just slice
+        if (random !== "true") {
+          filteredProducts = filteredProducts.slice(0, limitNum);
+        } else {
+          // Shuffle filtered products using Fisher-Yates
+          const shuffled = [...filteredProducts];
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          filteredProducts = shuffled.slice(0, limitNum);
+        }
       }
 
       console.log(
@@ -546,6 +637,7 @@ export async function GET(request) {
             totalProducts: allProducts.length,
             filteredProducts: filteredProducts.length,
             cached: true,
+            randomized: random === "true",
             cdn: {
               images: CLOUDFRONT_DOMAIN,
               enabled: !!CLOUDFRONT_DOMAIN,
