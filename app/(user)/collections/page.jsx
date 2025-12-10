@@ -134,55 +134,39 @@ export default function CollectionsPage() {
   const debouncedSizes = useDebouncedValue(selectedSizes, 150);
   const debouncedSort = useDebouncedValue(sort, 100);
 
-  // Filter products based on selected filters
-  useEffect(() => {
+  // Memoize the entire filtered+sorted result
+  const processedProducts = useMemo(() => {
     let filtered = [...products];
 
-    // Filter by categories
     if (debouncedCategories.length > 0) {
       filtered = filtered.filter((product) =>
         debouncedCategories.includes(product.category)
       );
     }
 
-    // Filter by sleeves
     if (debouncedSleeves.length > 0) {
       filtered = filtered.filter((product) =>
         debouncedSleeves.includes(product.sleeve)
       );
     }
 
-    // Filter by sizes - only show products that have the selected sizes in stock
     if (debouncedSizes.length > 0) {
       filtered = filtered.filter((product) => {
-        // Check if product has sizes array and if any selected size is available
-        if (!product.sizes || !Array.isArray(product.sizes)) {
-          return false;
+        if (!product.sizes || !Array.isArray(product.sizes)) return false;
+        if (typeof product.sizes[0] === "string") {
+          return product.sizes.includes(debouncedSizes[0]);
         }
-
-        // Check if any of the selected sizes are available in the product
-        return debouncedSizes.some((selectedSize) => {
-          // If sizes is an array of strings, check direct inclusion
-          if (typeof product.sizes[0] === "string") {
-            return product.sizes.includes(selectedSize);
-          }
-
-          // If sizes is an array of objects (which is the case based on API)
-          if (typeof product.sizes[0] === "object") {
-            return product.sizes.some(
-              (sizeObj) =>
-                sizeObj.label === selectedSize &&
-                sizeObj.stock !== undefined &&
-                sizeObj.stock > 0
-            );
-          }
-
-          return false;
-        });
+        if (typeof product.sizes[0] === "object") {
+          return product.sizes.some(
+            (sizeObj) =>
+              debouncedSizes.includes(sizeObj.label) &&
+              sizeObj.stock > 0
+          );
+        }
+        return false;
       });
     }
 
-    // Sort products
     switch (debouncedSort) {
       case "Price: Low to High":
         filtered.sort((a, b) => a.price - b.price);
@@ -191,14 +175,17 @@ export default function CollectionsPage() {
         filtered.sort((a, b) => b.price - a.price);
         break;
       default:
-        // No sorting for default case
         break;
     }
 
-    setFilteredProducts(filtered);
-    // Reset to page 1 when filters change
-    setCurrentPage(1);
+    return filtered;
   }, [products, debouncedCategories, debouncedSleeves, debouncedSizes, debouncedSort]);
+
+  // Use processedProducts instead of filteredProducts
+  useEffect(() => {
+    setFilteredProducts(processedProducts);
+    setCurrentPage(1);
+  }, [processedProducts]);
 
   // Calculate pagination values
   const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);

@@ -4,6 +4,8 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 
 const CARDS_PER_VIEW = 4;
+const FALLBACK_IMAGE = "/home-image1.jpg";
+const RANDOM_LIMIT = 8;
 
 // Responsive cards per view
 function getCardsPerView() {
@@ -17,103 +19,111 @@ function getCardsPerView() {
 export default function YouMayLike({ category, excludeId }) {
   const [cards, setCards] = useState([]);
   const [startIdx, setStartIdx] = useState(0);
-  const [cardsPerView, setCardsPerView] = useState(CARDS_PER_VIEW);
+  const [cardsPerView, setCardsPerView] = useState(getCardsPerView());
   const [imageErrors, setImageErrors] = useState({});
   const scrollContainerRef = useRef(null);
 
+  // Fetch recommended products (cached by API)
   useEffect(() => {
-    async function fetchProducts() {
+    const controller = new AbortController();
+
+    async function load() {
       try {
-        const res = await fetch("/api/products");
-        if (!res.ok) throw new Error();
+        const res = await fetch(
+          `/api/products?random=1&limit=${RANDOM_LIMIT}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) throw new Error("fetch failed");
         const data = await res.json();
-        setCards(pickYouMayLike(data.products));
+        const products = data.products || [];
+        setCards(pickYouMayLike(products));
       } catch {
-        setCards(pickYouMayLike(mockProducts));
+        setCards([]); // silent fail -> empty list
       }
     }
-    fetchProducts();
+
+    load();
+    return () => controller.abort();
   }, [category, excludeId]);
 
   function pickYouMayLike(arr) {
-    let filtered = arr.filter(p => (category ? (p.category === category || p.category === category?.toLowerCase()) : true) && (excludeId ? (p.id !== excludeId && p.itemCode !== excludeId) : true));
-    if (filtered.length < 8) {
-      // Fill with randoms if not enough
-      const others = arr.filter(p => !filtered.includes(p) && (excludeId ? (p.id !== excludeId && p.itemCode !== excludeId) : true));
-      filtered = filtered.concat([...others].sort(() => 0.5 - Math.random()).slice(0, 8 - filtered.length));
-    }
-    return filtered.slice(0, 8).map((p, i) => ({
-      id: p.id || p.itemCode || i,
-      image: p.image || p.mainImage || (p.images && p.images[0]) || "/home-image1.jpg",
-      title: p.title || p.website || "",
-      price: p.price || (p.sizes && p.sizes[0]?.price) || 599,
-      originalPrice: p.originalPrice || (p.sizes && p.sizes[0]?.price ? Math.round((p.sizes[0].price || 599) * 1.2) : 799),
-      discount: p.discount || "12%off",
-    }));
+    const filtered = arr.filter((p) => {
+      const inCategory = category
+        ? p.category === category || p.category === category?.toLowerCase()
+        : true;
+      const notExcluded = excludeId
+        ? p.id !== excludeId && p.itemCode !== excludeId
+        : true;
+      return inCategory && notExcluded;
+    });
+
+    const pool = filtered.length ? filtered : arr;
+    return (pool || []).slice(0, RANDOM_LIMIT).map((p, i) => {
+      const price =
+        p.price || (p.sizes && p.sizes[0]?.price) || 599;
+      return {
+        id: p.id || p.itemCode || i,
+        image: p.image || p.mainImage || (p.images && p.images[0]) || FALLBACK_IMAGE,
+        title: p.title || p.website || "",
+        price,
+      };
+    });
   }
 
+  // Responsive cards-per-view
   useEffect(() => {
-    function handleResize() {
-      setCardsPerView(getCardsPerView());
-    }
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    const handler = () => setCardsPerView(getCardsPerView());
+    handler();
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
   }, []);
 
-  const handlePrev = () => {
-    setStartIdx((prev) => Math.max(0, prev - 1));
-  };
-
-  const handleNext = () => {
+  const handlePrev = () => setStartIdx((prev) => Math.max(0, prev - 1));
+  const handleNext = () =>
     setStartIdx((prev) =>
-      prev < cards.length - cardsPerView ? prev + 1 : prev
+      prev < Math.max(0, cards.length - cardsPerView) ? prev + 1 : prev
     );
-  };
 
-  const handleDotClick = (idx) => {
-    setStartIdx(idx);
-  };
+  const handleDotClick = (idx) => setStartIdx(idx);
 
-  const handleImageError = (cardId) => {
-    setImageErrors(prev => ({ ...prev, [cardId]: true }));
-  };
+  const handleImageError = (cardId) =>
+    setImageErrors((prev) => ({ ...prev, [cardId]: true }));
 
-  useEffect(() => {
-    if (scrollContainerRef.current) {
-      const container = scrollContainerRef.current;
-      const card = container.children[startIdx];
-      if (card) {
-        const cardWidth = card.offsetWidth;
-        const gap = 16; // Corresponds to gap-4
-        const scrollAmount = startIdx * (cardWidth + gap);
-        container.scrollTo({ left: scrollAmount, behavior: "smooth" });
-      }
-    }
-  }, [startIdx, cardsPerView]);
-
-  // To keep dots in sync with manual scroll on mobile
+  // Scroll to active card
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
+    const card = container.children[startIdx];
+    if (!card) return;
+    const cardWidth = card.offsetWidth;
+    const gap = 16;
+    container.scrollTo({
+      left: startIdx * (cardWidth + gap),
+      behavior: "smooth",
+    });
+  }, [startIdx, cardsPerView]);
 
-    let scrollTimeout;
+  // Sync dots on manual scroll (mobile)
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    let t;
     const handleScroll = () => {
-      clearTimeout(scrollTimeout);
-      scrollTimeout = setTimeout(() => {
-        const cardWidth = container.children[0].offsetWidth;
+      clearTimeout(t);
+      t = setTimeout(() => {
+        const first = container.children[0];
+        if (!first) return;
+        const cardWidth = first.offsetWidth;
         const gap = 16;
-        const scrollLeft = container.scrollLeft;
-        const newStartIdx = Math.round(scrollLeft / (cardWidth + gap));
-        if (newStartIdx !== startIdx) {
-          setStartIdx(newStartIdx);
-        }
-      }, 150);
+        const newIdx = Math.round(container.scrollLeft / (cardWidth + gap));
+        if (newIdx !== startIdx) setStartIdx(newIdx);
+      }, 120);
     };
-
     container.addEventListener("scroll", handleScroll);
     return () => container.removeEventListener("scroll", handleScroll);
   }, [startIdx, cardsPerView]);
+
+  const dotCount = Math.max(1, cards.length - cardsPerView + 1);
 
   return (
     <div className="flex flex-col items-center mx-auto relative font-montserrat w-full max-w-[1447px] px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
@@ -171,11 +181,7 @@ export default function YouMayLike({ category, excludeId }) {
           className="flex gap-4 w-full overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-hide"
         >
           {cards.map((card) => (
-            <Link
-              key={card.id}
-              href={`/ProductPage/${card.id}`}
-              tabIndex={0}
-            >
+            <Link key={card.id} href={`/ProductPage/${card.id}`} tabIndex={0}>
               <div className="flex-shrink-0 snap-start" style={{ width: "clamp(200px, 20vw, 280px)" }}>
                 {/* Card Image */}
                 <div
@@ -192,7 +198,7 @@ export default function YouMayLike({ category, excludeId }) {
                   ) : (
                     <img
                       src={card.image}
-                      alt={card.title}
+                      alt={card.title || "Product"}
                       className="w-full h-full object-cover"
                       style={{ objectPosition: "center" }}
                       onError={() => handleImageError(card.id)}
@@ -210,24 +216,23 @@ export default function YouMayLike({ category, excludeId }) {
                     alignSelf: "stretch",
                   }}
                 >
-                <div className="flex-1 min-w-0">
-                  <img
-                    src="/aeromen-card-img.png"
-                    alt="Aeromen"
-                    className="h-3 sm:h-4 mb-1"
-                  />
-                  <div 
-                    className="text-xs sm:text-sm font-open-sans truncate" 
-                    style={{ color: "#696969" }}
-                  >
-                    {card.title}
-                  </div>
-                  <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm mt-1">
-                    <span className="font-bold text-black">₹{card.price}</span>
+                  <div className="flex-1 min-w-0">
+                    <img
+                      src="/aeromen-card-img.png"
+                      alt="Aeromen"
+                      className="h-3 sm:h-4 mb-1"
+                    />
+                    <div
+                      className="text-xs sm:text-sm font-open-sans truncate"
+                      style={{ color: "#696969" }}
+                    >
+                      {card.title}
+                    </div>
+                    <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm mt-1">
+                      <span className="font-bold text-black">₹{card.price}</span>
+                    </div>
                   </div>
                 </div>
-
-              </div>
               </div>
             </Link>
           ))}
@@ -257,19 +262,16 @@ export default function YouMayLike({ category, excludeId }) {
 
       {/* Dots */}
       <div className="flex justify-center mt-4 sm:mt-6 gap-2">
-        {Array.from(
-          { length: cards.length - cardsPerView + 1 },
-          (_, i) => (
-            <span
-              key={i}
-              onClick={() => handleDotClick(i)}
-              className={`w-2 h-2 rounded-full cursor-pointer transition-colors ${
-                startIdx === i ? "bg-[#223C7C]" : "bg-gray-300"
-              }`}
-              aria-label={`Go to slide ${i + 1}`}
-            />
-          )
-        )}
+        {Array.from({ length: dotCount }, (_, i) => (
+          <span
+            key={i}
+            onClick={() => handleDotClick(i)}
+            className={`w-2 h-2 rounded-full cursor-pointer transition-colors ${
+              startIdx === i ? "bg-[#223C7C]" : "bg-gray-300"
+            }`}
+            aria-label={`Go to slide ${i + 1}`}
+          />
+        ))}
       </div>
     </div>
   );

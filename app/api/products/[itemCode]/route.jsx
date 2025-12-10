@@ -281,7 +281,9 @@ const getAllProducts = async () => {
 
     if (cachedProducts) {
       console.log("✅ Cache HIT - Returning cached products from Redis");
-      return cachedProducts;
+      return typeof cachedProducts === "string"
+        ? JSON.parse(cachedProducts)
+        : cachedProducts;
     }
 
     console.log("❌ Cache MISS - Fetching from DynamoDB");
@@ -347,7 +349,9 @@ const findProductByBarcode = async (barcode) => {
 
     if (cachedProduct) {
       console.log(`✅ Cache HIT - Found product in Redis: ${barcode}`);
-      return cachedProduct;
+      return typeof cachedProduct === "string"
+        ? JSON.parse(cachedProduct)
+        : cachedProduct;
     }
 
     // STRATEGY 2: Check if we know this product doesn't exist (avoid repeated searches)

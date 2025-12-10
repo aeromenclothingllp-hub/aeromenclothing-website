@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, memo } from "react";
 import Image from "next/image";
 import { Minus, Plus } from "lucide-react";
 import Footer from "@/components/shared/Footer";
@@ -38,7 +38,8 @@ const fetchProductsWithCache = async () => {
   return products;
 };
 
-const QuantityCounter = ({ quantity, onQuantityChange }) => {
+// Memoize QuantityCounter to prevent re-renders on parent updates
+const QuantityCounter = memo(({ quantity, onQuantityChange }) => {
   return (
     <div className="flex items-center gap-1 sm:gap-2">
       <button
@@ -59,12 +60,13 @@ const QuantityCounter = ({ quantity, onQuantityChange }) => {
       </button>
     </div>
   );
-};
+});
 
-const CartItem = ({ product, onQuantityChange, productStockMap }) => {
+// Memoize CartItem to prevent re-renders unless props change
+const CartItem = memo(({ product, onQuantityChange, productStockMap }) => {
   const { removeFromCart } = useCart();
 
-  const renderStatusBadge = (status) => {
+  const renderStatusBadge = useCallback((status) => {
     if (!status) return null;
     const s = String(status).trim().toLowerCase();
 
@@ -89,7 +91,7 @@ const CartItem = ({ product, onQuantityChange, productStockMap }) => {
         <span className="w-2 h-2 rounded-full bg-gray-400" /> {String(status)}
       </span>
     );
-  };
+  }, []);
 
   // Check size availability using pre-built map
   const checkSizeAvailability = useCallback(
@@ -108,6 +110,7 @@ const CartItem = ({ product, onQuantityChange, productStockMap }) => {
     [productStockMap]
   );
 
+  // Memoize computed values
   const totalUnits = useMemo(
     () =>
       Object.values(product.sizes).reduce(
@@ -272,55 +275,50 @@ const CartItem = ({ product, onQuantityChange, productStockMap }) => {
       <div className="w-full sm:w-[741px] h-[1px] bg-[#696969] mt-2 sm:mt-4"></div>
     </div>
   );
-};
+});
 
-const OrderSummary = ({ subtotal, onProceed }) => {
+// Memoize OrderSummary
+const OrderSummary = memo(({ subtotal, onProceed }) => {
   const { cart } = useCart();
 
-  // total units across all products and sizes
-  const totalUnits = cart.reduce((prodAcc, p) => {
-    const unitsPerProduct = Object.values(p.sizes).reduce(
-      (sizeAcc, sizeData) => sizeAcc + (sizeData.quantity || 0),
-      0
-    );
-    return prodAcc + unitsPerProduct;
-  }, 0);
+  const { totalUnits, readyUnits, processUnits, productSubtotals } = useMemo(() => {
+    const subtotals = [];
+    let total = 0;
+    let ready = 0;
+    let process = 0;
 
-  // Count READY units (by status, case-insensitive, trimmed)
-  const readyUnits = cart.reduce((acc, p) => {
-    if ((p.status || "").trim().toLowerCase() === "ready") {
-      return (
-        acc +
-        Object.values(p.sizes).reduce(
+    cart.forEach((p) => {
+      const pSubtotal = Object.values(p.sizes).reduce(
+        (sizeAcc, sizeData) => sizeAcc + sizeData.quantity * sizeData.price,
+        0
+      );
+      subtotals.push(pSubtotal);
+      total += Object.values(p.sizes).reduce(
+        (sizeAcc, sizeData) => sizeAcc + (sizeData.quantity || 0),
+        0
+      );
+
+      const s = (p.status || "").trim().toLowerCase();
+      if (s === "ready") {
+        ready += Object.values(p.sizes).reduce(
           (sizeAcc, sizeData) => sizeAcc + (sizeData.quantity || 0),
           0
-        )
-      );
-    }
-    return acc;
-  }, 0);
-
-  // Count PROCESS units
-  const processUnits = cart.reduce((acc, p) => {
-    const s = (p.status || "").trim().toLowerCase();
-    if (s === "process" || s === "processing" || s === "in process") {
-      return (
-        acc +
-        Object.values(p.sizes).reduce(
+        );
+      } else if (s === "process" || s === "processing" || s === "in process") {
+        process += Object.values(p.sizes).reduce(
           (sizeAcc, sizeData) => sizeAcc + (sizeData.quantity || 0),
           0
-        )
-      );
-    }
-    return acc;
-  }, 0);
+        );
+      }
+    });
 
-  const productSubtotals = cart.map((p) =>
-    Object.values(p.sizes).reduce(
-      (acc, sizeData) => acc + sizeData.quantity * sizeData.price,
-      0
-    )
-  );
+    return {
+      totalUnits: total,
+      readyUnits: ready,
+      processUnits: process,
+      productSubtotals: subtotals,
+    };
+  }, [cart]);
 
   return (
     <div className="w-full sm:w-[522px] h-fit flex-shrink-0 rounded-xl border border-[#021137] bg-white p-4 sm:p-6 mt-6 sm:mt-0">
@@ -340,7 +338,7 @@ const OrderSummary = ({ subtotal, onProceed }) => {
         <div className="text-xs sm:text-sm text-[#021137] mb-1">
           Total ={" "}
           {productSubtotals
-            .map((amt, i) => `₹${amt.toLocaleString("en-IN")}`)
+            .map((amt) => `₹${amt.toLocaleString("en-IN")}`)
             .join(" + ")}{" "}
           = ₹{subtotal.toLocaleString("en-IN")}
         </div>
@@ -364,7 +362,7 @@ const OrderSummary = ({ subtotal, onProceed }) => {
       </button>
     </div>
   );
-};
+});
 
 export default function CartPage() {
   const { cart, updateQuantity, removeFromCart } = useCart();

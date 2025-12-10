@@ -634,7 +634,11 @@ const OrderSummaryPage = () => {
 
       {/* Click outside to close dropdown */}
       {showDropdown && (
-        <div className="fixed inset-0 z-40" onClick={handleClickOutside} />
+        <div
+          className="fixed inset-0 z-40"
+          onClick={handleClickOutside}
+          role="presentation"
+        />
       )}
     </div>
   );

@@ -158,7 +158,7 @@ export default function ProductPage() {
     async function fetchProduct() {
       setLoading(true);
       try {
-        // Fetch single product using new dedicated endpoint
+        // Fetch single product
         const res = await fetch(`/api/products/${productId}`);
         const data = await res.json();
 
@@ -168,19 +168,8 @@ export default function ProductPage() {
             data.product.sizes ? Array(data.product.sizes.length).fill(0) : []
           );
 
-          // Fetch all products for related items in background
-          setLoadingRelated(true);
-          const allRes = await fetch("/api/products");
-          const allData = await allRes.json();
-
-          if (allData.success && allData.products) {
-            const relatedProducts = findRelatedProducts(
-              allData.products,
-              data.product
-            );
-            setAvailableColors(relatedProducts);
-          }
-          setLoadingRelated(false);
+          // Fetch related products in parallel (non-blocking)
+          fetchRelatedProducts(productId);
         } else {
           setProduct(null);
         }
@@ -191,6 +180,27 @@ export default function ProductPage() {
         setLoading(false);
       }
     }
+
+    // Separate function for related products (runs in background)
+    async function fetchRelatedProducts(itemCode) {
+      setLoadingRelated(true);
+      try {
+        const relatedRes = await fetch(`/api/products/${itemCode}/related`);
+        const relatedData = await relatedRes.json();
+
+        if (relatedData.success && relatedData.relatedProducts) {
+          setAvailableColors(relatedData.relatedProducts);
+        } else {
+          setAvailableColors([]);
+        }
+      } catch (error) {
+        console.error("Error fetching related products:", error);
+        setAvailableColors([]);
+      } finally {
+        setLoadingRelated(false);
+      }
+    }
+
     if (productId) fetchProduct();
   }, [productId]);
 

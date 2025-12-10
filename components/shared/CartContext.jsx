@@ -1,5 +1,5 @@
 "use client";
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useMemo } from "react";
 
 const CartContext = createContext();
 
@@ -138,10 +138,13 @@ export function CartProvider({ children }) {
     });
   };
 
+  const value = useMemo(
+    () => ({ cart, addToCart, updateQuantity, removeFromCart, clearCart }),
+    [cart]
+  );
+
   return (
-    <CartContext.Provider
-      value={{ cart, addToCart, updateQuantity, removeFromCart, clearCart }}
-    >
+    <CartContext.Provider value={value}>
       {children}
     </CartContext.Provider>
   );

@@ -215,17 +215,22 @@ export default function CategoryCollectionsPage() {
     return sorted;
   }, [products, sort]);
 
-  // Calculate pagination values
-  const totalPages = Math.ceil(
-    filteredAndSortedProducts.length / PRODUCTS_PER_PAGE
-  );
-  const startIndex = (currentPage - 1) * PRODUCTS_PER_PAGE;
-  const endIndex = startIndex + PRODUCTS_PER_PAGE;
-  const currentProducts = filteredAndSortedProducts.slice(startIndex, endIndex);
+  // Memoize pagination calculations
+  const paginationData = useMemo(() => {
+    const total = Math.ceil(filteredAndSortedProducts.length / PRODUCTS_PER_PAGE);
+    const start = (currentPage - 1) * PRODUCTS_PER_PAGE;
+    const end = start + PRODUCTS_PER_PAGE;
+    return {
+      totalPages: total,
+      startIndex: start,
+      endIndex: end,
+      currentProducts: filteredAndSortedProducts.slice(start, end),
+    };
+  }, [filteredAndSortedProducts, currentPage]);
 
   // Pagination handlers
   const goToNextPage = () => {
-    if (currentPage < totalPages) {
+    if (currentPage < paginationData.totalPages) {
       setCurrentPage(currentPage + 1);
       window.scrollTo({ top: 400, behavior: "smooth" });
     }
@@ -239,7 +244,7 @@ export default function CategoryCollectionsPage() {
   };
 
   const goToPage = (page) => {
-    if (page >= 1 && page <= totalPages) {
+    if (page >= 1 && page <= paginationData.totalPages) {
       setCurrentPage(page);
       window.scrollTo({ top: 400, behavior: "smooth" });
     }
@@ -345,12 +350,15 @@ export default function CategoryCollectionsPage() {
           {filteredAndSortedProducts.length > 0 && (
             <div className="flex items-center justify-between mb-4 px-3 md:px-0">
               <div className="text-sm text-[#223C7C]">
-                Showing {startIndex + 1}-
-                {Math.min(endIndex, filteredAndSortedProducts.length)} of{" "}
-                {filteredAndSortedProducts.length} products
+                Showing {paginationData.startIndex + 1}-
+                {Math.min(
+                  paginationData.endIndex,
+                  filteredAndSortedProducts.length
+                )}{" "}
+                of {filteredAndSortedProducts.length} products
               </div>
               <div className="text-sm text-[#223C7C]">
-                Page {currentPage} of {totalPages}
+                Page {currentPage} of {paginationData.totalPages}
               </div>
             </div>
           )}
@@ -372,7 +380,7 @@ export default function CategoryCollectionsPage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 px-3 md:gap-5 md:px-0 w-full max-w-full mobile-product-grid">
-              {currentProducts.map((product, idx) => (
+              {paginationData.currentProducts.map((product, idx) => (
                 <ProductCard
                   key={product.id || product.itemCode || idx}
                   product={product}
@@ -383,7 +391,7 @@ export default function CategoryCollectionsPage() {
           )}
 
           {/* Desktop Pagination Controls */}
-          {filteredAndSortedProducts.length > 0 && totalPages > 1 && (
+          {filteredAndSortedProducts.length > 0 && paginationData.totalPages > 1 && (
             <div className="hidden md:block w-full">
               <div className="flex flex-wrap items-center justify-center mt-12 mb-8 gap-2 md:gap-2">
                 {/* Previous Button */}
@@ -419,19 +427,19 @@ export default function CategoryCollectionsPage() {
                   )}
 
                   {/* Current page and surrounding pages */}
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  {Array.from({ length: Math.min(5, paginationData.totalPages) }, (_, i) => {
                     let page;
-                    if (totalPages <= 5) {
+                    if (paginationData.totalPages <= 5) {
                       page = i + 1;
                     } else if (currentPage <= 3) {
                       page = i + 1;
-                    } else if (currentPage >= totalPages - 2) {
-                      page = totalPages - 4 + i;
+                    } else if (currentPage >= paginationData.totalPages - 2) {
+                      page = paginationData.totalPages - 4 + i;
                     } else {
                       page = currentPage - 2 + i;
                     }
 
-                    if (page < 1 || page > totalPages) return null;
+                    if (page < 1 || page > paginationData.totalPages) return null;
 
                     return (
                       <button
@@ -452,20 +460,20 @@ export default function CategoryCollectionsPage() {
                   })}
 
                   {/* Last page */}
-                  {currentPage < totalPages - 2 && (
+                  {currentPage < paginationData.totalPages - 2 && (
                     <>
-                      {currentPage < totalPages - 3 && (
+                      {currentPage < paginationData.totalPages - 3 && (
                         <span className="px-2 text-[#223C7C] flex items-center justify-center h-10">
                           ...
                         </span>
                       )}
                       <button
-                        onClick={() => goToPage(totalPages)}
+                        onClick={() => goToPage(paginationData.totalPages)}
                         className="pagination-button w-10 h-10 border border-[#223C7C] text-[#223C7C] rounded-lg font-medium hover:bg-[#223C7C] hover:text-white transition-colors"
                         style={{ minWidth: 40, minHeight: 40 }}
-                        aria-label={`Go to page ${totalPages}`}
+                        aria-label={`Go to page ${paginationData.totalPages}`}
                       >
-                        {totalPages}
+                        {paginationData.totalPages}
                       </button>
                     </>
                   )}
@@ -474,7 +482,7 @@ export default function CategoryCollectionsPage() {
                 {/* Next Button */}
                 <button
                   onClick={goToNextPage}
-                  disabled={currentPage === totalPages}
+                  disabled={currentPage === paginationData.totalPages}
                   className="pagination-button flex items-center justify-center gap-2 px-4 py-2 border border-[#223C7C] text-[#223C7C] rounded-lg font-medium hover:bg-[#223C7C] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-w-[40px] min-h-[40px]"
                   style={{ minWidth: 40, minHeight: 40 }}
                   aria-label="Next page"
@@ -487,7 +495,7 @@ export default function CategoryCollectionsPage() {
           )}
 
           {/* Mobile Pagination - Simplified */}
-          {filteredAndSortedProducts.length > 0 && totalPages > 1 && (
+          {filteredAndSortedProducts.length > 0 && paginationData.totalPages > 1 && (
             <div className="flex md:hidden items-center justify-center mt-8 mb-4 gap-4">
               <button
                 onClick={goToPrevPage}
@@ -500,12 +508,12 @@ export default function CategoryCollectionsPage() {
               </button>
 
               <span className="text-[#223C7C] font-medium">
-                {currentPage} / {totalPages}
+                {currentPage} / {paginationData.totalPages}
               </span>
 
               <button
                 onClick={goToNextPage}
-                disabled={currentPage === totalPages}
+                disabled={currentPage === paginationData.totalPages}
                 className="pagination-button flex items-center gap-1 px-3 py-2 bg-[#223C7C] text-white rounded-lg font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 aria-label="Next page"
               >

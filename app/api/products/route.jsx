@@ -280,7 +280,9 @@ const getAllProducts = async () => {
 
     if (cachedProducts) {
       console.log("✅ Cache HIT - Returning cached products from Redis");
-      return cachedProducts;
+      return typeof cachedProducts === "string"
+        ? JSON.parse(cachedProducts)
+        : cachedProducts;
     }
 
     console.log("❌ Cache MISS - Fetching from DynamoDB");
@@ -346,7 +348,9 @@ const findProductByBarcode = async (barcode) => {
 
     if (cachedProduct) {
       console.log(`✅ Cache HIT - Found product in Redis: ${barcode}`);
-      return cachedProduct;
+      return typeof cachedProduct === "string"
+        ? JSON.parse(cachedProduct)
+        : cachedProduct;
     }
 
     console.log(`❌ Cache MISS - Searching all products for: ${barcode}`);
@@ -486,83 +490,26 @@ export async function GET(request) {
       const maxPrice = searchParams.get("maxPrice");
       const sizes = searchParams.get("sizes");
       const statusFilter = searchParams.get("status");
-      const limit = searchParams.get("limit");
       const random = searchParams.get("random");
+      const limit = searchParams.get("limit");
 
-      // Handle random products request
-      if (random === "true" && limit) {
-        const limitNum = parseInt(limit);
-        const cacheKey = CACHE_KEYS.RANDOM_PRODUCTS(limitNum);
-        
-        console.log(`🎲 Checking cache for ${limitNum} random products...`);
-        const cachedRandom = await redis.get(cacheKey);
-        
-        if (cachedRandom) {
-          console.log("✅ Cache HIT - Returning cached random products");
-          return NextResponse.json(
-            {
-              success: true,
-              products: cachedRandom,
-              count: cachedRandom.length,
-              meta: {
-                totalProducts: cachedRandom.length,
-                filteredProducts: cachedRandom.length,
-                cached: true,
-                randomized: true,
-                cdn: {
-                  images: CLOUDFRONT_DOMAIN,
-                  enabled: !!CLOUDFRONT_DOMAIN,
-                },
-              },
-            },
-            {
-              headers: {
-                "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
-                "CDN-Cache-Control": "max-age=300",
-              },
-            }
-          );
+      // Handle random products request (simple cache)
+      if (random && limit) {
+        const cacheKey = `products:random:${limit}`;
+        const cached = await redis.get(cacheKey);
+
+        if (cached) {
+          const parsed = typeof cached === "string" ? JSON.parse(cached) : cached;
+          return NextResponse.json({ products: parsed });
         }
 
-        console.log("❌ Cache MISS - Generating random products");
         const allProducts = await getAllProducts();
-        
-        // Fisher-Yates shuffle for better randomization
-        const shuffled = [...allProducts];
-        for (let i = shuffled.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-        }
-        
-        const randomProducts = shuffled.slice(0, limitNum);
-        
-        // Cache random selection for 5 minutes
-        console.log(`💾 Caching ${randomProducts.length} random products...`);
-        await redis.setex(cacheKey, CACHE_TTL, JSON.stringify(randomProducts));
-        
-        return NextResponse.json(
-          {
-            success: true,
-            products: randomProducts,
-            count: randomProducts.length,
-            meta: {
-              totalProducts: allProducts.length,
-              filteredProducts: randomProducts.length,
-              cached: false,
-              randomized: true,
-              cdn: {
-                images: CLOUDFRONT_DOMAIN,
-                enabled: !!CLOUDFRONT_DOMAIN,
-              },
-            },
-          },
-          {
-            headers: {
-              "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
-              "CDN-Cache-Control": "max-age=300",
-            },
-          }
-        );
+        const shuffled = [...allProducts]
+          .sort(() => 0.5 - Math.random())
+          .slice(0, parseInt(limit));
+
+        await redis.setex(cacheKey, CACHE_TTL, JSON.stringify(shuffled));
+        return NextResponse.json({ products: shuffled });
       }
 
       // Get all products (from Redis cache or DynamoDB)
