@@ -45,9 +45,11 @@ export function generateOrderPDFBuffer(orderData) {
 
         // Draw table header
         const drawTableHeader = (yPos) => {
+          // Reset line width to ensure consistency
+          doc.setLineWidth(0.3);
+
           // Draw header background with light gray
           doc.setFillColor(240, 240, 240);
-          doc.setLineWidth(0.3);
           doc.rect(startX, yPos, totalWidth, headerHeight, "FD"); // FD = Fill and Draw
 
           let currentX = startX;
@@ -90,6 +92,9 @@ export function generateOrderPDFBuffer(orderData) {
             currentY = 15; // Top margin on new page
             // Redraw header on new page
             currentY = drawTableHeader(currentY);
+            // Reset font after header redraw
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8);
           }
 
           let currentX = startX;
@@ -98,22 +103,34 @@ export function generateOrderPDFBuffer(orderData) {
           let dynamicRowHeight = rowHeight;
           if (row[1]) {
             // Index 1 is "Description of Goods"
-            const descriptionLines = doc.splitTextToSize(row[1], colWidths[1] - 2);
-            dynamicRowHeight = Math.max(rowHeight, descriptionLines.length * 4.2 + 2);
+            const descriptionLines = doc.splitTextToSize(
+              row[1],
+              colWidths[1] - 2
+            );
+            dynamicRowHeight = Math.max(
+              rowHeight,
+              descriptionLines.length * 4.2 + 2
+            );
           }
 
           // Check if this is the Grand Total row
           const isGrandTotalRow = row[1] === "GRAND TOTAL";
 
-          // Draw the row border
+          // Reset line width before drawing row border
           doc.setLineWidth(0.3);
+          // Draw the row border
           doc.rect(startX, currentY, totalWidth, dynamicRowHeight);
 
           row.forEach((cell, i) => {
             // Draw vertical lines for each column
             if (i > 0) {
               doc.setLineWidth(0.3);
-              doc.line(currentX, currentY, currentX, currentY + dynamicRowHeight);
+              doc.line(
+                currentX,
+                currentY,
+                currentX,
+                currentY + dynamicRowHeight
+              );
             }
 
             const cellText = cell.toString();
@@ -213,7 +230,9 @@ export function generateOrderPDFBuffer(orderData) {
       });
 
       doc.setFontSize(14);
-      doc.text("AEROMEN CLOTHING LLP", centerX, headerY + 12, { align: "center" });
+      doc.text("AEROMEN CLOTHING LLP", centerX, headerY + 12, {
+        align: "center",
+      });
 
       doc.setFontSize(7);
       doc.setFont("helvetica", "normal");
@@ -222,8 +241,14 @@ export function generateOrderPDFBuffer(orderData) {
       const address2 =
         " S.V.ROAD, DAHISAR EAST MUMBAI 400068 , Contact : 9892391088";
 
-      doc.text(address1, centerX, headerY + 18, { align: "center", maxWidth: 110 });
-      doc.text(address2, centerX, headerY + 23, { align: "center", maxWidth: 110 });
+      doc.text(address1, centerX, headerY + 18, {
+        align: "center",
+        maxWidth: 110,
+      });
+      doc.text(address2, centerX, headerY + 23, {
+        align: "center",
+        maxWidth: 110,
+      });
 
       // Title Section - flush to header
       const titleY = headerY + headerH;
@@ -259,11 +284,7 @@ export function generateOrderPDFBuffer(orderData) {
       const lineGap = 4;
       let leftY = leftBoxY + 11;
 
-      doc.text(
-        `${shopName} ${ownerName ? `(${ownerName})` : ""}`,
-        18,
-        leftY
-      );
+      doc.text(`${shopName} ${ownerName ? `(${ownerName})` : ""}`, 18, leftY);
 
       if (address) {
         leftY += lineGap;
@@ -309,22 +330,22 @@ export function generateOrderPDFBuffer(orderData) {
       // Transport Name with wrapping
       doc.setFontSize(8);
       doc.text("Transport Name :", 138, leftBoxY + 11);
-      
+
       doc.setFontSize(7); // Smaller font for transport value only
       const transportValue = orderData.transport || "";
       const transportValueLines = doc.splitTextToSize(transportValue, 55);
       let currentY = leftBoxY + 15;
       transportValueLines.forEach((line, index) => {
-        doc.text(line, 138, currentY + (index * 3.5));
+        doc.text(line, 138, currentY + index * 3.5);
       });
 
       // Reference with wrapping
       doc.setFontSize(8); // Reset to normal size
       const referenceText = `Reference :${orderData.reference_source}`;
       const referenceLines = doc.splitTextToSize(referenceText, 55);
-      currentY = currentY + (transportValueLines.length * 3.5) + 1;
+      currentY = currentY + transportValueLines.length * 3.5 + 1;
       referenceLines.forEach((line, index) => {
-        doc.text(line, 138, currentY + (index * 4));
+        doc.text(line, 138, currentY + index * 4);
       });
 
       // Add Bill Date below Reference
@@ -333,39 +354,51 @@ export function generateOrderPDFBuffer(orderData) {
         month: "2-digit",
         year: "numeric",
       });
-      currentY = currentY + (referenceLines.length * 4);
+      currentY = currentY + referenceLines.length * 4;
       doc.text(`Order Date: ${billDate}`, 138, currentY);
 
       // Customer requirement section - flush to info boxes, dynamic height
+      // FIXED FOR PRINTING ISSUES
       const reqY = leftBoxY + leftBoxH;
       const requirements =
         orderData.requirements || orderData.additional_requirements || "";
       const reqLines = requirements
-        ? doc.splitTextToSize(requirements, 170)
+        ? doc.splitTextToSize(requirements, 175)
         : [];
       const reqHeight = requirements
-        ? Math.max(10, reqLines.length * 3 + 7)
+        ? Math.max(12, reqLines.length * 5 + 8)
         : 7;
 
+      // Draw outer border
       doc.setLineWidth(0.3);
       doc.rect(15, reqY, 180, reqHeight);
+
+      // Draw header background - shorter to not overlap text
       doc.setFillColor(245, 245, 245);
-      doc.rect(15, reqY, 180, 6, "F");
+      doc.rect(15, reqY, 180, 7, "F");
+
+      // Draw header text
       doc.setFontSize(9);
       doc.setFont("helvetica", "bold");
-      doc.text("Customer requirement:", 18, reqY + 4.5);
+      doc.setTextColor(0, 0, 0);
+      doc.text("Customer requirement:", 18, reqY + 5);
 
+      // Draw requirements content with proper spacing
       if (requirements) {
-        doc.setFontSize(8);
-        doc.setFont("helvetica", "normal");
-        let textY = reqY + 9.5;
-        reqLines.forEach((line) => {
-          if (textY < reqY + reqHeight - 1.5) {
+        doc.setFontSize(9);
+        doc.setFont("helvetica", "normal"); // Normal weight for content
+        doc.setTextColor(0, 0, 0);
+        let textY = reqY + 11; // Start after header background
+        reqLines.forEach((line, index) => {
+          if (textY < reqY + reqHeight - 2) {
             doc.text(line, 18, textY);
-            textY += 3;
+            textY += 5;
           }
         });
       }
+
+      // Reset text color for rest of document
+      doc.setTextColor(0, 0, 0);
 
       // Table data preparation
       const cartItems = orderData.cart_items || [];
