@@ -215,6 +215,9 @@ export async function POST(request) {
           );
         }
 
+        // ADD DELAY HERE (1-1.5 seconds)
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
         // 4. Send WhatsApp message with PDF to SECONDARY phone number (if provided)
         if (form.phone2 && form.phone2.trim()) {
           console.log("📱 Sending WhatsApp to SECONDARY phone:", form.phone2);
@@ -241,6 +244,9 @@ export async function POST(request) {
             );
           }
         }
+
+        // ADD ANOTHER DELAY HERE
+        await new Promise(resolve => setTimeout(resolve, 1500));
 
         // 5. Always send WhatsApp message with PDF to FIXED phone number
         console.log("📱 Sending WhatsApp to FIXED phone:", ADMIN_PHONE_NUMBER);
