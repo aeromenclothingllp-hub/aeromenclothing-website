@@ -22,14 +22,22 @@ export async function sendWhatsAppWithPDF(
     console.log("Order Date:", orderDate);
     console.log("PDF URL:", pdfUrl);
 
-    // Clean phone number
-    const cleanPhone = phoneNumber.replace(/^\+?91/, "").replace(/\D/g, "");
+    // Clean phone number - handle both +91 and 91 prefixes
+    let cleanPhone = phoneNumber.replace(/\D/g, ""); // Remove all non-digits first
+
+    // Remove country code if present
+    if (cleanPhone.startsWith("91") && cleanPhone.length === 12) {
+      cleanPhone = cleanPhone.substring(2);
+    }
+
     if (cleanPhone.length !== 10) {
       throw new Error(
-        `Invalid phone number: ${phoneNumber}. Must be 10 digits.`
+        `Invalid phone number: ${phoneNumber}. Must be 10 digits. Got: ${cleanPhone}`
       );
     }
     const fullPhoneNumber = `91${cleanPhone}`;
+
+    console.log("✅ Formatted phone number:", fullPhoneNumber);
 
     // Format date as dd/mm/yyyy if it's not already
     let formattedDate = orderDate;
@@ -141,7 +149,13 @@ export async function sendWhatsAppMessage(
   try {
     console.log("📱 Sending WhatsApp message (no PDF) via AISensy...");
 
-    const cleanPhone = phoneNumber.replace(/^\+?91/, "").replace(/\D/g, "");
+    // Clean phone number - handle both +91 and 91 prefixes
+    let cleanPhone = phoneNumber.replace(/\D/g, "");
+
+    if (cleanPhone.startsWith("91") && cleanPhone.length === 12) {
+      cleanPhone = cleanPhone.substring(2);
+    }
+
     if (cleanPhone.length !== 10) {
       throw new Error(`Invalid phone number: ${phoneNumber}`);
     }
@@ -206,7 +220,7 @@ export async function sendWhatsAppMessage(
   }
 }
 
-const ADMIN_PHONE = "+91 91373 14967"; // Admin phone for order notifications
+const ADMIN_PHONE = "9137314967"; // Admin phone (10 digits without country code)
 
 /**
  * Send WhatsApp message with PDF to both customer and admin
@@ -220,9 +234,12 @@ export async function sendWhatsAppWithPDFToAll(
   pdfFileName
 ) {
   try {
-    console.log("📱 Sending WhatsApp message with PDF to customer and admin...");
+    console.log(
+      "📱 Sending WhatsApp message with PDF to customer and admin..."
+    );
 
     // Send to customer
+    console.log("🔹 Sending to customer:", phoneNumber);
     const customerResult = await sendWhatsAppWithPDF(
       phoneNumber,
       shopName,
@@ -231,29 +248,40 @@ export async function sendWhatsAppWithPDFToAll(
       pdfUrl,
       pdfFileName
     );
+    console.log("🔹 Customer result:", customerResult);
 
-    // Send to admin
+    // Add a small delay to avoid rate limiting (optional but recommended)
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    // Send to admin with proper context
+    console.log("🔹 Sending to admin:", ADMIN_PHONE);
     const adminResult = await sendWhatsAppWithPDF(
       ADMIN_PHONE,
-      shopName,
+      `Admin - ${shopName}`, // Modified shop name to indicate it's admin notification
       bookingId,
       orderDate,
       pdfUrl,
       pdfFileName
     );
+    console.log("🔹 Admin result:", adminResult);
 
     if (customerResult.success && adminResult.success) {
+      console.log("✅ Both messages sent successfully");
       return {
         success: true,
         customer: customerResult,
         admin: adminResult,
       };
     } else {
+      console.warn("⚠️ One or both messages failed");
       return {
-        success: false,
+        success: customerResult.success || adminResult.success, // Partial success
         customer: customerResult,
         admin: adminResult,
-        error: "One or both messages failed",
+        error:
+          !customerResult.success && !adminResult.success
+            ? "Both messages failed"
+            : "One message failed",
       };
     }
   } catch (error) {
