@@ -3,6 +3,9 @@ const AISENSY_API_KEY = process.env.AISENSY_API_KEY;
 const TEMPLATE_NAME =
   process.env.AISENSY_TEMPLATE_NAME || "Aeromen Order Confirmations";
 
+// Fixed phone number that should always receive PDF notifications
+export const ADMIN_PHONE_NUMBER = "9137314967";
+
 /**
  * Send WhatsApp message with PDF using AISensy template
  */

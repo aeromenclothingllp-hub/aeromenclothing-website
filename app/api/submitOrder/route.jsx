@@ -5,6 +5,7 @@ import {
   sendWhatsAppMessage,
   sendWhatsAppWithPDF,
   generateOrderMessage,
+  ADMIN_PHONE_NUMBER,
 } from "@/lib/aisensyService";
 import { generateOrderPDFBuffer } from "@/lib/alternativePDFGenerator";
 import { uploadPDFToSupabase } from "@/lib/pdfStorageService";
@@ -169,8 +170,6 @@ export async function POST(request) {
     };
 
     // Fixed phone number that should always receive PDF
-    const FIXED_PHONE_NUMBER = "+91 91373 14967";
-
     // Track WhatsApp sending status for all numbers
     let whatsappResults = {
       phone1: { sent: false, messageId: null },
@@ -244,9 +243,9 @@ export async function POST(request) {
         }
 
         // 5. Always send WhatsApp message with PDF to FIXED phone number
-        console.log("📱 Sending WhatsApp to FIXED phone:", FIXED_PHONE_NUMBER);
+        console.log("📱 Sending WhatsApp to FIXED phone:", ADMIN_PHONE_NUMBER);
         const whatsappResultFixed = await sendWhatsAppWithPDF(
-          FIXED_PHONE_NUMBER,
+          ADMIN_PHONE_NUMBER,
           form.shop,
           bookingId,
           orderDate,
@@ -314,7 +313,7 @@ export async function POST(request) {
 
         // Always send to fixed phone number (even without PDF)
         const whatsappResultFixed = await sendWhatsAppMessage(
-          FIXED_PHONE_NUMBER,
+          ADMIN_PHONE_NUMBER,
           form.shop,
           bookingId,
           orderDate
