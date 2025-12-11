@@ -6,6 +6,7 @@ import Link from "next/link";
 const CARDS_PER_VIEW = 4;
 const FALLBACK_IMAGE = "/home-image1.jpg";
 const RANDOM_LIMIT = 8;
+const FETCH_LIMIT = 30; // Fetch more to account for filtering
 
 // Responsive cards per view
 function getCardsPerView() {
@@ -30,7 +31,7 @@ export default function YouMayLike({ category, excludeId }) {
     async function load() {
       try {
         const res = await fetch(
-          `/api/products?random=1&limit=${RANDOM_LIMIT}`,
+          `/api/products?random=1&limit=${FETCH_LIMIT}`,
           { signal: controller.signal }
         );
         if (!res.ok) throw new Error("fetch failed");
@@ -58,7 +59,10 @@ export default function YouMayLike({ category, excludeId }) {
     });
 
     const pool = filtered.length ? filtered : arr;
-    return (pool || []).slice(0, RANDOM_LIMIT).map((p, i) => {
+    // Always return exactly RANDOM_LIMIT products, or fewer if not available
+    const finalProducts = (pool || []).slice(0, RANDOM_LIMIT);
+    
+    return finalProducts.map((p, i) => {
       const price =
         p.price || (p.sizes && p.sizes[0]?.price) || 599;
       return {
