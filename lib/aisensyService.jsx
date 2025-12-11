@@ -4,7 +4,7 @@ const TEMPLATE_NAME =
   process.env.AISENSY_TEMPLATE_NAME || "Aeromen Order Confirmations";
 
 // Fixed phone number that should always receive PDF notifications
-export const ADMIN_PHONE_NUMBER = "9137314967";
+export const ADMIN_PHONE_NUMBER = "8169657994";
 
 /**
  * Send WhatsApp message with PDF using AISensy template
