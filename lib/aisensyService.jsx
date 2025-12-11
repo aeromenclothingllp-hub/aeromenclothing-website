@@ -206,6 +206,65 @@ export async function sendWhatsAppMessage(
   }
 }
 
+const ADMIN_PHONE = "+91 91373 14967"; // Admin phone for order notifications
+
+/**
+ * Send WhatsApp message with PDF to both customer and admin
+ */
+export async function sendWhatsAppWithPDFToAll(
+  phoneNumber,
+  shopName,
+  bookingId,
+  orderDate,
+  pdfUrl,
+  pdfFileName
+) {
+  try {
+    console.log("📱 Sending WhatsApp message with PDF to customer and admin...");
+
+    // Send to customer
+    const customerResult = await sendWhatsAppWithPDF(
+      phoneNumber,
+      shopName,
+      bookingId,
+      orderDate,
+      pdfUrl,
+      pdfFileName
+    );
+
+    // Send to admin
+    const adminResult = await sendWhatsAppWithPDF(
+      ADMIN_PHONE,
+      shopName,
+      bookingId,
+      orderDate,
+      pdfUrl,
+      pdfFileName
+    );
+
+    if (customerResult.success && adminResult.success) {
+      return {
+        success: true,
+        customer: customerResult,
+        admin: adminResult,
+      };
+    } else {
+      return {
+        success: false,
+        customer: customerResult,
+        admin: adminResult,
+        error: "One or both messages failed",
+      };
+    }
+  } catch (error) {
+    console.error("❌ Error sending WhatsApp messages:", error);
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+}
+
 /**
  * Generate order message (for logging/backup)
  */
