@@ -9,7 +9,8 @@ export const metadata = {
   title: "Aeromen Clothing LLP",
   description: "",
   icons: {
-    icon: "/favicon.png",
+    icon: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
   },
 };
 
