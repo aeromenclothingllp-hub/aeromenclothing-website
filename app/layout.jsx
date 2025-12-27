@@ -4,6 +4,7 @@ import Script from "next/script";
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
 import { CartProvider } from "@/components/shared/CartContext";
 import { Analytics } from "@vercel/analytics/next";
+import AnalyticsTracker from "@/components/shared/AnalyticsTracker";
 // import CookieBanner from "@/components/CookieBanner"; // Optional if you want cookie consent
 
 export const metadata = {
@@ -48,19 +49,36 @@ export default function RootLayout({ children }) {
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
+
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${montserrat.variable} ${openSans.variable} antialiased`}
       >
         <CartProvider>
           {children}
-          {/* QuickEnquiry component - appears on all pages */}
           <QuickEnquiry />
+          <AnalyticsTracker />
         </CartProvider>
-        {/* Cookie Banner if required */}
-        {/* <CookieBanner /> */}
-        {/* Meta Pixel Script - fires only in production */}
+
+        {/* ===== TRACKING SCRIPTS (PRODUCTION ONLY) ===== */}
         {process.env.NODE_ENV === "production" && (
           <>
+            {/* -------- Google Analytics (GA4) -------- */}
+            <Script
+              src="https://www.googletagmanager.com/gtag/js?id=G-JBGE8C38J6"
+              strategy="afterInteractive"
+            />
+            <Script id="ga-init" strategy="afterInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', 'G-JBGE8C38J6', {
+                  page_path: window.location.pathname,
+                });
+              `}
+            </Script>
+
+            {/* -------- Meta Pixel -------- */}
             <Script id="meta-pixel" strategy="afterInteractive">
               {`
                 !function(f,b,e,v,n,t,s)
@@ -75,7 +93,7 @@ export default function RootLayout({ children }) {
                 fbq('track', 'PageView');
               `}
             </Script>
-            {/* Noscript fallback */}
+
             <noscript>
               <img
                 height="1"
@@ -86,6 +104,8 @@ export default function RootLayout({ children }) {
             </noscript>
           </>
         )}
+
+        {/* -------- Vercel Analytics -------- */}
         <Analytics />
       </body>
     </html>
