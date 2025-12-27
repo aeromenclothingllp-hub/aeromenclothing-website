@@ -304,6 +304,33 @@ const OrderSummaryPage = () => {
       const result = await response.json();
 
       if (response.ok) {
+        // 🔥 GOOGLE ANALYTICS PURCHASE
+        if (typeof window !== "undefined" && window.gtag) {
+          window.gtag("event", "purchase", {
+            transaction_id: result.bookingId,
+            value: total,
+            currency: "INR",
+            items: cart.map((item) => ({
+              item_id: item.itemCode || item.id,
+              item_name:
+                item.title || item.website || item.name || "Unknown Item",
+              quantity: Object.values(item.sizes || {}).reduce(
+                (sum, sz) => sum + sz.quantity,
+                0
+              ),
+            })),
+          });
+        }
+
+        // 🔥 META PIXEL PURCHASE
+        if (typeof window !== "undefined" && window.fbq) {
+          window.fbq("track", "Purchase", {
+            value: total,
+            currency: "INR",
+          });
+        }
+
+        // Save order details
         localStorage.setItem("bookingId", result.bookingId);
         localStorage.setItem(
           "orderDetails",
