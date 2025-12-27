@@ -3,6 +3,7 @@ import "./globals.css";
 import Script from "next/script";
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
 import { CartProvider } from "@/components/shared/CartContext";
+import { Analytics } from "@vercel/analytics/next";
 // import CookieBanner from "@/components/CookieBanner"; // Optional if you want cookie consent
 
 export const metadata = {
@@ -85,6 +86,7 @@ export default function RootLayout({ children }) {
             </noscript>
           </>
         )}
+        <Analytics />
       </body>
     </html>
   );
