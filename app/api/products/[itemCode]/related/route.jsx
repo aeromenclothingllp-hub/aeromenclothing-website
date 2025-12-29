@@ -8,9 +8,36 @@ const redis = new Redis({
   token: process.env.UPSTASH_REDIS_REST_TOKEN,
 });
 
+// Safe Redis operations with timeout handling
+async function safeRedisGet(key, timeoutMs = 1000) {
+  try {
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("Redis timeout")), timeoutMs)
+    );
+    const result = await Promise.race([redis.get(key), timeoutPromise]);
+    return result;
+  } catch (error) {
+    console.error(`Redis GET error for ${key}:`, error.message);
+    return null;
+  }
+}
+
+async function safeRedisSet(key, value, ttl, timeoutMs = 1000) {
+  try {
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("Redis timeout")), timeoutMs)
+    );
+    await Promise.race([redis.setex(key, ttl, value), timeoutPromise]);
+    return true;
+  } catch (error) {
+    console.error(`Redis SET error for ${key}:`, error.message);
+    return false;
+  }
+}
+
 // Cache configuration
 const CACHE_KEY = (itemCode) => `related:${itemCode}`;
-const CACHE_TTL = 600; // 10 minutes
+const CACHE_TTL = 3600; // 1 hour
 
 // CloudFront domain
 const CLOUDFRONT_DOMAIN = process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN;
@@ -159,7 +186,7 @@ export async function GET(request, { params }) {
 
     // Check Redis cache first
     const cacheKey = CACHE_KEY(itemCode);
-    const cached = await redis.get(cacheKey);
+    const cached = await safeRedisGet(cacheKey);
 
     if (cached) {
       console.log(
@@ -234,7 +261,7 @@ export async function GET(request, { params }) {
 
     // Cache the results
     if (relatedProducts.length > 0) {
-      await redis.setex(cacheKey, CACHE_TTL, JSON.stringify(relatedProducts));
+      await safeRedisSet(cacheKey, relatedProducts, CACHE_TTL);
       console.log(`💾 Cached related products for ${itemCode}`);
     }
 

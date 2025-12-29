@@ -37,6 +37,33 @@ const initializeClient = () => {
   return docClient;
 };
 
+// Safe Redis operations with timeout handling
+async function safeRedisGet(key, timeoutMs = 1000) {
+  try {
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("Redis timeout")), timeoutMs)
+    );
+    const result = await Promise.race([redis.get(key), timeoutPromise]);
+    return result;
+  } catch (error) {
+    console.error(`Redis GET error for ${key}:`, error.message);
+    return null;
+  }
+}
+
+async function safeRedisSet(key, value, ttl, timeoutMs = 1000) {
+  try {
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("Redis timeout")), timeoutMs)
+    );
+    await Promise.race([redis.setex(key, ttl, value), timeoutPromise]);
+    return true;
+  } catch (error) {
+    console.error(`Redis SET error for ${key}:`, error.message);
+    return false;
+  }
+}
+
 // Redis cache keys
 const CACHE_KEYS = {
   ALL_PRODUCTS: "products:all",
@@ -45,7 +72,7 @@ const CACHE_KEYS = {
 };
 
 // Cache TTL in seconds
-const CACHE_TTL = 300; // 5 minutes
+const CACHE_TTL = 604800; // 7 days
 const NOT_FOUND_TTL = 60; // 1 minute for not found items
 
 // Reusable caches to avoid repeated operations
@@ -277,13 +304,11 @@ const getAllProducts = async () => {
   try {
     // Try to get from Redis cache first
     console.log("🔍 Checking Redis cache for all products...");
-    const cachedProducts = await redis.get(CACHE_KEYS.ALL_PRODUCTS);
+    const cachedProducts = await safeRedisGet(CACHE_KEYS.ALL_PRODUCTS);
 
     if (cachedProducts) {
       console.log("✅ Cache HIT - Returning cached products from Redis");
-      return typeof cachedProducts === "string"
-        ? JSON.parse(cachedProducts)
-        : cachedProducts;
+      return cachedProducts;
     }
 
     console.log("❌ Cache MISS - Fetching from DynamoDB");
@@ -324,10 +349,10 @@ const getAllProducts = async () => {
 
     // Store in Redis with TTL
     console.log(`💾 Caching ${enhancedProducts.length} products in Redis...`);
-    await redis.setex(
+    await safeRedisSet(
       CACHE_KEYS.ALL_PRODUCTS,
-      CACHE_TTL,
-      JSON.stringify(enhancedProducts)
+      enhancedProducts,
+      1800 // 30 minutes for all products
     );
 
     const fetchTime = Date.now() - startTime;
@@ -345,17 +370,15 @@ const findProductByBarcode = async (barcode) => {
   try {
     // STRATEGY 1: Check if specific product is cached
     console.log(`🔍 [Strategy 1] Checking Redis for product: ${barcode}`);
-    const cachedProduct = await redis.get(CACHE_KEYS.PRODUCT_BY_CODE(barcode));
+    const cachedProduct = await safeRedisGet(CACHE_KEYS.PRODUCT_BY_CODE(barcode));
 
     if (cachedProduct) {
       console.log(`✅ Cache HIT - Found product in Redis: ${barcode}`);
-      return typeof cachedProduct === "string"
-        ? JSON.parse(cachedProduct)
-        : cachedProduct;
+      return cachedProduct;
     }
 
     // STRATEGY 2: Check if we know this product doesn't exist (avoid repeated searches)
-    const notFoundCache = await redis.get(
+    const notFoundCache = await safeRedisGet(
       CACHE_KEYS.PRODUCT_NOT_FOUND(barcode)
     );
     if (notFoundCache) {
@@ -387,19 +410,19 @@ const findProductByBarcode = async (barcode) => {
       if (found) {
         console.log(`✅ Found product using strategy for: ${barcode}`);
 
-        // Cache this specific product for 5 minutes
-        await redis.setex(
+        // Cache this specific product for 7 days
+        await safeRedisSet(
           CACHE_KEYS.PRODUCT_BY_CODE(barcode),
-          CACHE_TTL,
-          JSON.stringify(found)
+          found,
+          CACHE_TTL
         );
 
         // Also cache by actual itemCode for faster future lookups
         if (barcode !== found.itemCode) {
-          await redis.setex(
+          await safeRedisSet(
             CACHE_KEYS.PRODUCT_BY_CODE(found.itemCode),
-            CACHE_TTL,
-            JSON.stringify(found)
+            found,
+            CACHE_TTL
           );
         }
 
@@ -409,10 +432,10 @@ const findProductByBarcode = async (barcode) => {
 
     // Product not found - cache the negative result for 1 minute
     console.log(`❌ Product not found: ${barcode} - Caching negative result`);
-    await redis.setex(
+    await safeRedisSet(
       CACHE_KEYS.PRODUCT_NOT_FOUND(barcode),
-      NOT_FOUND_TTL,
-      "not_found"
+      "not_found",
+      NOT_FOUND_TTL
     );
 
     return null;

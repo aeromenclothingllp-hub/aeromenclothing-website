@@ -12,9 +12,8 @@ import React, {
 import SolidHeader from "@/components/shared/SolidHeader";
 import HeroSection from "@/components/user/collections/hero-section";
 import { FiFilter, FiX, FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { FaSearch } from "react-icons/fa";
 import { useRouter } from "next/navigation";
-// Remove this line:
-import Image from "next/image";
 import Link from "next/link";
 const Footer = React.lazy(() => import("@/components/shared/Footer"));
 const QuickEnquiry = React.lazy(() =>
@@ -61,6 +60,13 @@ export default function CollectionsPage() {
   const [isQuickEnquiryVisible, setIsQuickEnquiryVisible] = useState(false);
   const [isPageLoaded, setIsPageLoaded] = useState(false);
   const quickEnquiryRef = useRef(null);
+  const searchInputRef = useRef(null);
+
+  // Search state (aligned with scan page behavior)
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setIsPageLoaded(true), 100);
@@ -133,6 +139,7 @@ export default function CollectionsPage() {
   const debouncedSleeves = useDebouncedValue(selectedSleeves, 150);
   const debouncedSizes = useDebouncedValue(selectedSizes, 150);
   const debouncedSort = useDebouncedValue(sort, 100);
+  const debouncedSearch = useDebouncedValue(searchQuery, 300);
 
   // Memoize the entire filtered+sorted result
   const processedProducts = useMemo(() => {
@@ -186,6 +193,58 @@ export default function CollectionsPage() {
     setFilteredProducts(processedProducts);
     setCurrentPage(1);
   }, [processedProducts]);
+
+  // Search products by name/code/title with debouncing (similar to scan page)
+  useEffect(() => {
+    const q = (debouncedSearch || "").trim().toLowerCase();
+    if (!q) {
+      setSearchResults([]);
+      setShowSearchDropdown(false);
+      return;
+    }
+
+    setIsSearching(true);
+    try {
+      const results = products
+        .filter((product) => {
+          const itemName = (
+            product.item_name || product.itemName || product.name || product.title || ""
+          ).toLowerCase();
+          const itemCode = String(product.itemCode || product.id || "").toLowerCase();
+          const title = (product.title || product.website || "").toLowerCase();
+          return (
+            itemName.includes(q) || itemCode.includes(q) || title.includes(q)
+          );
+        })
+        .slice(0, 10);
+
+      setSearchResults(results);
+      setShowSearchDropdown(results.length > 0);
+    } finally {
+      setIsSearching(false);
+    }
+  }, [debouncedSearch, products]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchInputRef.current && !searchInputRef.current.contains(event.target)) {
+        setShowSearchDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const router = useRouter();
+  const handleSelectProduct = (product) => {
+    const itemCode = product.itemCode || product.id;
+    if (itemCode) {
+      router.push(`/ProductPage/${itemCode}`);
+      setSearchQuery("");
+      setShowSearchDropdown(false);
+    }
+  };
 
   // Calculate pagination values
   const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
@@ -472,6 +531,75 @@ export default function CollectionsPage() {
         </button>
       </div>
 
+      {/* Mobile Search Bar */}
+      <div className="md:hidden w-full px-4 mb-2" ref={searchInputRef}>
+        <div className="relative">
+          <div className="flex items-center border-2 border-[#021137] rounded-lg overflow-hidden bg-white">
+            <FaSearch className="ml-3 text-[#021137] w-4 h-4" />
+            <input
+              type="text"
+              placeholder="Search products"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onFocus={() => searchResults.length > 0 && setShowSearchDropdown(true)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  if (searchResults.length > 0) {
+                    handleSelectProduct(searchResults[0]);
+                  } else {
+                    const exact = products.find(
+                      (p) => String(p.itemCode || p.id || "").toLowerCase() === searchQuery.trim().toLowerCase()
+                    );
+                    if (exact) handleSelectProduct(exact);
+                  }
+                }
+              }}
+              className="flex-1 px-3 py-2 text-sm outline-none"
+            />
+            {isSearching && (
+              <div className="mr-3">
+                <div className="animate-spin w-4 h-4 border-2 border-[#021137] border-t-transparent rounded-full"></div>
+              </div>
+            )}
+          </div>
+
+          {showSearchDropdown && searchResults.length > 0 && (
+            <div className="absolute z-50 w-full mt-1 bg-white border-2 border-[#021137] rounded-lg shadow-lg max-h-64 overflow-y-auto">
+              {searchResults.map((product) => (
+                <div
+                  key={product.itemCode || product.id}
+                  onClick={() => handleSelectProduct(product)}
+                  className="px-4 py-3 hover:bg-gray-100 cursor-pointer border-b border-gray-200 last:border-b-0 transition-colors"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <p className="font-medium text-[#021137] text-sm">
+                        {product.item_name || product.itemName || product.name || product.title}
+                      </p>
+                      <p className="text-xs text-gray-600 mt-1">
+                        Code: {product.itemCode || product.id}
+                      </p>
+                      {product.price && (
+                        <p className="text-xs text-green-600 mt-1 font-semibold">₹{product.price}</p>
+                      )}
+                    </div>
+                    <button className="ml-3 text-[#021137] text-xs font-medium px-3 py-1 border border-[#021137] rounded hover:bg-[#021137] hover:text-white transition-colors">
+                      View
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {showSearchDropdown && searchQuery && searchResults.length === 0 && !isSearching && (
+            <div className="absolute z-50 w-full mt-1 bg-white border-2 border-gray-300 rounded-lg shadow-lg p-3 text-center text-gray-500 text-sm">
+              No products found for "{searchQuery}"
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Mobile Filter Modal/Drawer */}
       {mobileFilterOpen && (
         <div className="fixed inset-0 z-50 flex items-end md:hidden">
@@ -724,8 +852,75 @@ export default function CollectionsPage() {
                 Men's Shirts Collection ({filteredProducts.length})
               </h1>
 
-              {/* Desktop: Sort, Mobile: hidden */}
-              <div className="hidden md:flex items-center gap-4">
+              {/* Desktop: Search + Sort, Mobile: hidden */}
+              <div className="hidden md:flex items-center gap-4" ref={searchInputRef}>
+                {/* Search Bar */}
+                <div className="relative w-[320px]">
+                  <div className="flex items-center border-2 border-[#021137] rounded-lg overflow-hidden bg-white">
+                    <FaSearch className="ml-3 text-[#021137] w-4 h-4" />
+                    <input
+                      type="text"
+                      placeholder="Search products"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onFocus={() => searchResults.length > 0 && setShowSearchDropdown(true)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          if (searchResults.length > 0) {
+                            handleSelectProduct(searchResults[0]);
+                          } else {
+                            const exact = products.find(
+                              (p) => String(p.itemCode || p.id || "").toLowerCase() === searchQuery.trim().toLowerCase()
+                            );
+                            if (exact) handleSelectProduct(exact);
+                          }
+                        }
+                      }}
+                      className="flex-1 px-3 py-2 text-sm outline-none"
+                    />
+                    {isSearching && (
+                      <div className="mr-3">
+                        <div className="animate-spin w-4 h-4 border-2 border-[#021137] border-t-transparent rounded-full"></div>
+                      </div>
+                    )}
+                  </div>
+
+                  {showSearchDropdown && searchResults.length > 0 && (
+                    <div className="absolute z-50 w-full mt-1 bg-white border-2 border-[#021137] rounded-lg shadow-lg max-h-64 overflow-y-auto">
+                      {searchResults.map((product) => (
+                        <div
+                          key={product.itemCode || product.id}
+                          onClick={() => handleSelectProduct(product)}
+                          className="px-4 py-3 hover:bg-gray-100 cursor-pointer border-b border-gray-200 last:border-b-0 transition-colors"
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                              <p className="font-medium text-[#021137] text-sm">
+                                {product.item_name || product.itemName || product.name || product.title}
+                              </p>
+                              <p className="text-xs text-gray-600 mt-1">
+                                Code: {product.itemCode || product.id}
+                              </p>
+                              {product.price && (
+                                <p className="text-xs text-green-600 mt-1 font-semibold">₹{product.price}</p>
+                              )}
+                            </div>
+                            <button className="ml-3 text-[#021137] text-xs font-medium px-3 py-1 border border-[#021137] rounded hover:bg-[#021137] hover:text-white transition-colors">
+                              View
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {showSearchDropdown && searchQuery && searchResults.length === 0 && !isSearching && (
+                    <div className="absolute z-50 w-full mt-1 bg-white border-2 border-gray-300 rounded-lg shadow-lg p-3 text-center text-gray-500 text-sm">
+                      No products found for "{searchQuery}"
+                    </div>
+                  )}
+                </div>
+
                 {/* Sort Dropdown */}
                 <div className="flex items-center bg-transparent relative">
                   <span className="text-[#021137] text-sm mr-2">Sort by:</span>
@@ -736,12 +931,8 @@ export default function CollectionsPage() {
                       onChange={(e) => setSort(e.target.value)}
                       style={{ color: "#021137" }}
                     >
-                      <option value="Price: Low to High">
-                        Price: Low to High
-                      </option>
-                      <option value="Price: High to Low">
-                        Price: High to Low
-                      </option>
+                      <option value="Price: Low to High">Price: Low to High</option>
+                      <option value="Price: High to Low">Price: High to Low</option>
                     </select>
                     <svg
                       width="16"
@@ -963,13 +1154,51 @@ const ProductCard = React.memo(function ProductCard({ product, index }) {
   const [imgLoading, setImgLoading] = React.useState(true);
   const router = useRouter();
 
-  const handleImageError = () => {
-    setImgError(true);
-    setImgLoading(false);
-  };
+  const [resolvedImage, setResolvedImage] = React.useState(null);
+  const [triedAllImages, setTriedAllImages] = React.useState(false);
+
+  const primaryImage =
+    (product.images && product.images.length > 0 && product.images[0]) ||
+    product.image ||
+    `/api/images/${product.itemCode || product.id}`;
+
+  React.useEffect(() => {
+    setResolvedImage(primaryImage);
+    setImgError(false);
+    setImgLoading(true);
+    setTriedAllImages(false);
+  }, [primaryImage]);
 
   const handleImageLoad = () => {
     setImgLoading(false);
+  };
+
+  const handleImageError = async () => {
+    // Try fetching full list of images and use the first one (matches product page logic)
+    if (!triedAllImages && (product.itemCode || product.id)) {
+      try {
+        const res = await fetch(
+          `/api/images/${product.itemCode || product.id}?all=true`
+        );
+        const data = await res.json();
+        if (data.images && data.images.length > 0) {
+          setResolvedImage(data.images[0]);
+          setImgError(false);
+          setImgLoading(false);
+        } else {
+          setImgError(true);
+          setImgLoading(false);
+        }
+      } catch (err) {
+        setImgError(true);
+        setImgLoading(false);
+      } finally {
+        setTriedAllImages(true);
+      }
+    } else {
+      setImgError(true);
+      setImgLoading(false);
+    }
   };
 
   return (
@@ -988,7 +1217,7 @@ const ProductCard = React.memo(function ProductCard({ product, index }) {
       >
         {/* Product Image - With loading spinner and error fallback */}
         <div
-          className="w-full relative rounded-t-[12px] h-[160px] md:rounded-t-[16px] md:h-[270px] border-b-0 md:border md:border-[#9EAFC6] bg-gray-200 flex items-center justify-center"
+          className="w-full relative rounded-t-[12px] h-[200px] md:rounded-t-[16px] md:h-[320px] border-b-0 md:border md:border-[#9EAFC6] bg-gray-200 flex items-center justify-center"
           style={{ aspectRatio: "1/1" }}
         >
           {!imgError ? (
@@ -999,14 +1228,14 @@ const ProductCard = React.memo(function ProductCard({ product, index }) {
                 </div>
               )}
               <img
-                src={`/api/images/${product.itemCode || product.id}?t=${Date.now()}`}
+                src={resolvedImage || primaryImage}
                 alt={product.title || "Product image"}
-                className="w-full h-full object-contain rounded-t-[12px] md:rounded-t-[16px]"
+                className="w-full h-full object-cover rounded-t-[12px] md:rounded-t-[16px]"
                 onError={handleImageError}
                 onLoad={handleImageLoad}
                 loading={index < 6 ? "eager" : "lazy"}
                 style={{
-                  objectFit: "contain",
+                  objectFit: "cover",
                   objectPosition: "center",
                 }}
               />

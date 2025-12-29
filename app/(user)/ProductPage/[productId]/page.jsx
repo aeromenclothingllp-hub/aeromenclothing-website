@@ -38,6 +38,10 @@ export default function ProductPage() {
   const [isQuickEnquiryVisible, setIsQuickEnquiryVisible] = useState(false);
   const [isPageLoaded, setIsPageLoaded] = useState(false);
   const quickEnquiryRef = useRef(null);
+  const mainSwiperRef = useRef(null);
+  // Desktop main image cursor-follow zoom state
+  const [zoomActive, setZoomActive] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
 
   useEffect(() => {
     const timer = setTimeout(() => setIsPageLoaded(true), 100);
@@ -204,6 +208,32 @@ export default function ProductPage() {
     if (productId) fetchProduct();
   }, [productId]);
 
+  // Fetch all product images from /api/images/[productId]?all=true and update product images
+  useEffect(() => {
+    async function fetchAllProductImages() {
+      if (!productId) return;
+
+      try {
+        const response = await fetch(`/api/images/${productId}?all=true`);
+        const data = await response.json();
+
+        if (data.images && data.images.length > 0) {
+          setProduct((prev) => ({
+            ...prev,
+            images: data.images,
+            image: data.images[0], // set first image as main
+          }));
+        }
+      } catch (error) {
+        console.error("Error fetching all product images:", error);
+      }
+    }
+
+    if (product && productId) {
+      fetchAllProductImages();
+    }
+  }, [productId, product?.id]);
+
   if (loading || !product) {
     return (
       <div className={montserrat.className}>
@@ -250,13 +280,13 @@ export default function ProductPage() {
   );
 
   const mainImage =
-    product.image ||
-    (product.images && product.images[0]) ||
-    "/home-image1.jpg";
+    (product.images && product.images.length > 0
+      ? product.images[0]
+      : product.image) || "/home-image1.jpg";
   const thumbnailImages =
-    product.images && product.images.length > 0
+    product.images && product.images.length > 1
       ? product.images
-      : [product.image].filter(Boolean);
+      : (product.image ? [product.image] : []).filter(Boolean);
 
   const filteredSizes = (product.sizes || []).filter(
     (size) => size.label !== "XS" && size.label !== "6XL"
@@ -312,6 +342,7 @@ export default function ProductPage() {
               <Swiper
                 spaceBetween={10}
                 slidesPerView={1}
+                loop
                 navigation={{
                   nextEl: ".swiper-button-next-mobile",
                   prevEl: ".swiper-button-prev-mobile",
@@ -322,7 +353,7 @@ export default function ProductPage() {
               >
                 <SwiperSlide>
                   <div
-                    className="w-full h-[320px] rounded-[12px] bg-cover bg-center shadow-md cursor-pointer"
+                    className="w-full h-[460px] rounded-[12px] bg-cover bg-center shadow-md cursor-pointer"
                     style={{ backgroundImage: `url('${mainImage}')` }}
                     onClick={() => openLightbox(mainImage)}
                     aria-label="Open main image"
@@ -333,13 +364,13 @@ export default function ProductPage() {
                     }}
                   />
                 </SwiperSlide>
-                {thumbnailImages.map((img, i) => (
-                  <SwiperSlide key={i}>
+                {thumbnailImages.slice(1).map((img, i) => (
+                  <SwiperSlide key={i + 1}>
                     <div
-                      className="w-full h-[320px] rounded-[12px] bg-cover bg-center shadow-md cursor-pointer"
+                      className="w-full h-[460px] rounded-[12px] bg-cover bg-center shadow-md cursor-pointer"
                       style={{ backgroundImage: `url('${img}')` }}
                       onClick={() => openLightbox(img)}
-                      aria-label={`Open image ${i + 1}`}
+                      aria-label={`Open image ${i + 2}`}
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => {
@@ -395,31 +426,124 @@ export default function ProductPage() {
           </div>
           {/* Desktop/Tablet Images */}
           <div className="hidden sm:flex flex-col items-center gap-4 sm:gap-6 xl:gap-8 w-full xl:w-auto">
-            <div
-              className="w-full max-w-[300px] h-[260px] sm:max-w-[400px] sm:h-[300px] md:max-w-[500px] md:h-[400px] xl:w-[560px] xl:h-[660px] xl:rounded-[20px] rounded-[14px] bg-cover bg-center shadow-md mx-0 cursor-pointer"
-              style={{ backgroundImage: `url('${mainImage}')` }}
-              onClick={() => openLightbox(mainImage)}
-              aria-label="Open main image"
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") openLightbox(mainImage);
-              }}
-            />
-            <div className="flex gap-2 sm:gap-3 xl:gap-4 w-full xl:w-auto overflow-x-visible xl:overflow-visible justify-center max-w-[300px] sm:max-w-[400px] md:max-w-[500px]">
-              {thumbnailImages.map((img, i) => (
+            {/* Main image Swiper with hover zoom */}
+            <div className="relative w-full xl:w-auto max-w-[300px] sm:max-w-[400px] md:max-w-[500px]">
+              <Swiper
+                spaceBetween={10}
+                slidesPerView={1}
+                loop
+                navigation={{
+                  nextEl: ".swiper-button-next-main",
+                  prevEl: ".swiper-button-prev-main",
+                }}
+                modules={[Navigation]}
+                className="!px-0"
+                onSwiper={(swiper) => (mainSwiperRef.current = swiper)}
+              >
+                {thumbnailImages.map((img, i) => (
+                  <SwiperSlide key={i}>
+                    <div
+                      className="w-full max-w-[300px] h-[260px] sm:max-w-[400px] sm:h-[300px] md:max-w-[500px] md:h-[400px] xl:w-[560px] xl:h-[630px] xl:rounded-[20px] rounded-[14px] shadow-md mx-0 cursor-pointer overflow-hidden"
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") openLightbox(img);
+                      }}
+                      onClick={() => openLightbox(img)}
+                      onMouseEnter={() => setZoomActive(true)}
+                      onMouseLeave={() => setZoomActive(false)}
+                      onMouseMove={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const x = ((e.clientX - rect.left) / rect.width) * 100;
+                        const y = ((e.clientY - rect.top) / rect.height) * 100;
+                        setZoomOrigin({ x, y });
+                      }}
+                    >
+                      <img
+                        src={img}
+                        alt={`Product image ${i + 1}`}
+                        className="w-full h-full object-cover"
+                        style={{
+                          transform: zoomActive ? "scale(2)" : "scale(1)",
+                          transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                          transition: "transform 0.15s ease-out",
+                        }}
+                      />
+                    </div>
+                  </SwiperSlide>
+                ))}
+              </Swiper>
+              <button
+                className="swiper-button-prev-main absolute top-1/2 left-0 z-10 -translate-y-1/2 bg-white bg-opacity-90 rounded-full p-2 w-7 h-7 flex items-center justify-center shadow text-[#021137]"
+                aria-label="Previous image"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M10 12L6 8L10 4"
+                    stroke="#021137"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+              <button
+                className="swiper-button-next-main absolute top-1/2 right-0 z-10 -translate-y-1/2 bg-white bg-opacity-90 rounded-full p-2 w-7 h-7 flex items-center justify-center shadow text-[#021137]"
+                aria-label="Next image"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M6 12L10 8L6 4"
+                    stroke="#021137"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            {/* Show only next two thumbnails below with hover zoom; click controls Swiper */}
+            <div className="flex gap-3 sm:gap-4 xl:gap-4 w-full xl:w-auto max-w-[300px] sm:max-w-[400px] md:max-w-[500px]">
+              {thumbnailImages.slice(0, Math.min(3, thumbnailImages.length)).map((img, i) => (
                 <div
                   key={i}
-                  className="min-w-[110px] h-[120px] sm:min-w-[90px] sm:h-[100px] md:min-w-[120px] md:h-[140px] xl:w-[170px] xl:h-[200px] rounded-[8px] xl:rounded-[10px] bg-cover bg-center cursor-pointer border-2 border-transparent hover:border-[#021137] transition"
-                  style={{ backgroundImage: `url('${img}')` }}
-                  onClick={() => openLightbox(img)}
-                  aria-label={`Open image ${i + 1}`}
+                  className="w-[110px] h-[120px] sm:w-[90px] sm:h-[100px] md:w-[120px] md:h-[140px] xl:w-[170px] xl:h-[200px] rounded-[8px] xl:rounded-[10px] overflow-hidden border-2 border-[#E5E5E5] hover:border-[#021137] transition cursor-pointer"
+                  onClick={() => {
+                    const targetIndex = i; // direct mapping to slide index
+                    if (mainSwiperRef.current) {
+                      mainSwiperRef.current.slideTo(targetIndex);
+                    }
+                  }}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") openLightbox(img);
+                    if (e.key === "Enter") {
+                      const targetIndex = i;
+                      if (mainSwiperRef.current) {
+                        mainSwiperRef.current.slideTo(targetIndex);
+                      }
+                    }
                   }}
-                />
+                >
+                  <img
+                    src={img}
+                    alt={`Thumbnail ${i + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               ))}
             </div>
             {lightboxOpen && selectedImage && (

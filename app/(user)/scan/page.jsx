@@ -3,7 +3,7 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import SolidHeader from "@/components/shared/SolidHeader";
 import Footer from "@/components/shared/Footer";
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
-import { FaCamera, FaTrash } from "react-icons/fa";
+import { FaCamera, FaTrash, FaSearch } from "react-icons/fa";
 import Link from "next/link";
 import { useCart } from "@/components/shared/CartContext";
 
@@ -77,12 +77,13 @@ const Toast = ({ message, type = "success", onClose }) => {
 
   return (
     <div
-      className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg text-white max-w-sm ${type === "success"
+      className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg text-white max-w-sm ${
+        type === "success"
           ? "bg-green-500"
           : type === "warning"
-            ? "bg-orange-500"
-            : "bg-red-500"
-        }`}
+          ? "bg-orange-500"
+          : "bg-red-500"
+      }`}
     >
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium">{message}</span>
@@ -102,6 +103,7 @@ export default function ScanPage() {
   const detectionTimeoutRef = useRef(null);
   const lastDetection = useRef({ code: "", time: 0 });
   const isProcessingRef = useRef(false);
+  const searchInputRef = useRef(null);
   const { addToCart } = useCart();
 
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -113,6 +115,12 @@ export default function ScanPage() {
   const [toast, setToast] = useState(null);
   const [scanStatus, setScanStatus] = useState("");
   const [scanLocked, setScanLocked] = useState(false);
+
+  // Search functionality states
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
 
   // Persistence keys for localStorage (keeps list across pages)
   const STORAGE_KEY = "aeromen_scan_scannedItems_v1";
@@ -209,6 +217,68 @@ export default function ScanPage() {
     loadProducts();
   }, []);
 
+  // Search products by name with debouncing
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      setShowSearchDropdown(false);
+      return;
+    }
+
+    const searchTimeout = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        // Search through cached products
+        const query = searchQuery.toLowerCase();
+        const results = [];
+
+        productCache.current.forEach((product) => {
+          const itemName = (
+            product.item_name ||
+            product.itemName ||
+            product.name ||
+            ""
+          ).toLowerCase();
+          const itemCode = (product.itemCode || "").toLowerCase();
+          const title = (product.title || product.website || "").toLowerCase();
+
+          if (
+            itemName.includes(query) ||
+            itemCode.includes(query) ||
+            title.includes(query)
+          ) {
+            results.push(product);
+          }
+        });
+
+        // Limit to top 10 results
+        setSearchResults(results.slice(0, 10));
+        setShowSearchDropdown(results.length > 0);
+      } catch (error) {
+        console.error("Search error:", error);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300); // 300ms debounce
+
+    return () => clearTimeout(searchTimeout);
+  }, [searchQuery]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        searchInputRef.current &&
+        !searchInputRef.current.contains(event.target)
+      ) {
+        setShowSearchDropdown(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   // Instant product validation using cache (same as user scan page)
   const validateProduct = useCallback((itemCode) => {
     if (productCache.current.has(itemCode)) {
@@ -270,6 +340,39 @@ export default function ScanPage() {
     };
   };
 
+  // Add product from search to scanned items
+  const handleAddFromSearch = (product) => {
+    const itemCode = product.itemCode || product.id;
+
+    // Check if already in scanned items
+    const existingItem = scannedItems.find(
+      (item) => item.itemCode === itemCode
+    );
+    if (existingItem) {
+      showToast("Item already in list!", "warning");
+      setSearchQuery("");
+      setShowSearchDropdown(false);
+      return;
+    }
+
+    // Add to scanned items
+    const newItem = {
+      id: `${Date.now()}-${Math.random()}`,
+      itemCode: itemCode,
+      productDetails: product,
+    };
+
+    setScannedItems((prev) => [...prev, newItem]);
+    showToast(
+      `Added ${product.item_name || product.itemName || product.name} to list!`,
+      "success"
+    );
+
+    // Clear search
+    setSearchQuery("");
+    setShowSearchDropdown(false);
+  };
+
   const handleDetection = useCallback(
     async (result) => {
       if (scanLocked || isProcessingRef.current) return;
@@ -315,7 +418,10 @@ export default function ScanPage() {
       if (existingItem) {
         setScanStatus("✅ Already in list");
         setLastScannedCode(
-          validation.product.item_name || validation.product.itemName || validation.product.name || code
+          validation.product.item_name ||
+            validation.product.itemName ||
+            validation.product.name ||
+            code
         );
         isProcessingRef.current = false;
 
@@ -329,7 +435,10 @@ export default function ScanPage() {
       // Add to scanned items immediately
       setScanStatus("✅ Added to list!");
       setLastScannedCode(
-        validation.product.item_name || validation.product.itemName || validation.product.name || code
+        validation.product.item_name ||
+          validation.product.itemName ||
+          validation.product.name ||
+          code
       );
 
       setScannedItems((prev) => {
@@ -355,7 +464,6 @@ export default function ScanPage() {
     },
     [scanLocked, validateProduct, scannedItems]
   );
-
 
   // Initialize scanner with optimized settings (same as user scan page)
   const initializeScanner = useCallback(() => {
@@ -621,8 +729,89 @@ export default function ScanPage() {
 
         <div className="w-full max-w-xs sm:max-w-2xl bg-white rounded-xl shadow-lg p-2 sm:p-8 flex flex-col items-center">
           <h1 className="text-base sm:text-2xl md:text-3xl font-bold mb-2 sm:mb-4 text-center text-[#021137] tracking-tight">
-            Scan Products for Bulk Order
+            Search/Scan Products for Bulk Order
           </h1>
+
+          {/* Search Bar Section */}
+          <div
+            className="w-full max-w-xs sm:max-w-md mb-6"
+            ref={searchInputRef}
+          >
+            <div className="relative">
+              <div className="flex items-center border-2 border-[#021137] rounded-lg overflow-hidden bg-white">
+                <FaSearch className="ml-3 text-[#021137] w-4 h-4" />
+                <input
+                  type="text"
+                  placeholder="Search products"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() =>
+                    searchResults.length > 0 && setShowSearchDropdown(true)
+                  }
+                  className="flex-1 px-3 py-2 text-sm sm:text-base outline-none"
+                />
+                {isSearching && (
+                  <div className="mr-3">
+                    <div className="animate-spin w-4 h-4 border-2 border-[#021137] border-t-transparent rounded-full"></div>
+                  </div>
+                )}
+              </div>
+
+              {/* Search Results Dropdown */}
+              {showSearchDropdown && searchResults.length > 0 && (
+                <div className="absolute z-50 w-full mt-1 bg-white border-2 border-[#021137] rounded-lg shadow-lg max-h-64 overflow-y-auto">
+                  {searchResults.map((product) => (
+                    <div
+                      key={product.itemCode || product.id}
+                      onClick={() => handleAddFromSearch(product)}
+                      className="px-4 py-3 hover:bg-gray-100 cursor-pointer border-b border-gray-200 last:border-b-0 transition-colors"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <p className="font-medium text-[#021137] text-sm">
+                            {product.item_name ||
+                              product.itemName ||
+                              product.name}
+                          </p>
+                          <p className="text-xs text-gray-600 mt-1">
+                            Code: {product.itemCode || product.id}
+                          </p>
+                          {product.price && (
+                            <p className="text-xs text-green-600 mt-1 font-semibold">
+                              ₹{product.price}
+                            </p>
+                          )}
+                        </div>
+                        <button className="ml-3 text-[#021137] hover:text-[#021137]/70 text-xs font-medium px-3 py-1 border border-[#021137] rounded hover:bg-[#021137] hover:text-white transition-colors">
+                          Add
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* No results message */}
+              {showSearchDropdown &&
+                searchQuery &&
+                searchResults.length === 0 &&
+                !isSearching && (
+                  <div className="absolute z-50 w-full mt-1 bg-white border-2 border-gray-300 rounded-lg shadow-lg p-4 text-center text-gray-500 text-sm">
+                    No products found for "{searchQuery}"
+                  </div>
+                )}
+            </div>
+            <p className="text-xs text-gray-600 mt-2 text-center">
+              Search by item name or code to add items to list.
+            </p>
+          </div>
+
+          {/* Divider */}
+          <div className="w-full max-w-xs sm:max-w-md flex items-center gap-3 mb-4">
+            <div className="flex-1 border-t border-gray-300"></div>
+            <span className="text-gray-500 text-sm font-medium">OR</span>
+            <div className="flex-1 border-t border-gray-300"></div>
+          </div>
 
           {!cameraOpen ? (
             <div className="flex flex-col items-center mb-6">
@@ -740,10 +929,11 @@ export default function ScanPage() {
                   <button
                     key={size}
                     type="button"
-                    className={`w-12 h-9 border rounded text-sm font-medium transition-colors duration-150 ${selected
+                    className={`w-12 h-9 border rounded text-sm font-medium transition-colors duration-150 ${
+                      selected
                         ? "border-[#021137] bg-[#021137] text-white"
                         : "border-[#021137] bg-white text-[#021137] hover:bg-[#021137]/10"
-                      }`}
+                    }`}
                     onClick={() => handleSizeToggle(size)}
                   >
                     {size}
@@ -805,7 +995,10 @@ export default function ScanPage() {
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex flex-col">
                         <span className="font-medium text-[#021137] text-sm">
-                          {item.productDetails?.item_name || item.productDetails?.itemName || item.productDetails?.name || item.itemCode}
+                          {item.productDetails?.item_name ||
+                            item.productDetails?.itemName ||
+                            item.productDetails?.name ||
+                            item.itemCode}
                         </span>
                         {item.productDetails && (
                           <span className="text-xs text-gray-600 mt-1">
@@ -836,10 +1029,11 @@ export default function ScanPage() {
           <button
             onClick={handleAddToCart}
             disabled={!scannedItems.length || !selectedSizes.length}
-            className={`w-full max-w-xs sm:max-w-md px-6 py-3 rounded-lg font-semibold shadow transition-colors text-lg ${scannedItems.length && selectedSizes.length
+            className={`w-full max-w-xs sm:max-w-md px-6 py-3 rounded-lg font-semibold shadow transition-colors text-lg ${
+              scannedItems.length && selectedSizes.length
                 ? "bg-[#021137] hover:bg-[#021137]/80 text-white"
                 : "bg-gray-300 text-gray-500 cursor-not-allowed"
-              }`}
+            }`}
           >
             Add Bulk Order to Cart
           </button>
