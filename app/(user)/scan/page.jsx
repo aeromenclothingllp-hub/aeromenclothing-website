@@ -228,7 +228,7 @@ export default function ScanPage() {
     const searchTimeout = setTimeout(async () => {
       setIsSearching(true);
       try {
-        // Search through cached products
+        // Search through cached products by item name only
         const query = searchQuery.toLowerCase();
         const results = [];
 
@@ -239,14 +239,8 @@ export default function ScanPage() {
             product.name ||
             ""
           ).toLowerCase();
-          const itemCode = (product.itemCode || "").toLowerCase();
-          const title = (product.title || product.website || "").toLowerCase();
 
-          if (
-            itemName.includes(query) ||
-            itemCode.includes(query) ||
-            title.includes(query)
-          ) {
+          if (itemName.includes(query)) {
             results.push(product);
           }
         });
@@ -802,7 +796,7 @@ export default function ScanPage() {
                 )}
             </div>
             <p className="text-xs text-gray-600 mt-2 text-center">
-              Search by item name or code to add items to list.
+              Search by item name to add items to list.
             </p>
           </div>
 
