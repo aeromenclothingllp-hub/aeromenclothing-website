@@ -344,8 +344,6 @@ export default function ScanPage() {
     );
     if (existingItem) {
       showToast("Item already in list!", "warning");
-      setSearchQuery("");
-      setShowSearchDropdown(false);
       return;
     }
 
@@ -361,10 +359,6 @@ export default function ScanPage() {
       `Added ${product.item_name || product.itemName || product.name} to list!`,
       "success"
     );
-
-    // Clear search
-    setSearchQuery("");
-    setShowSearchDropdown(false);
   };
 
   const handleDetection = useCallback(
