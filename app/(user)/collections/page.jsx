@@ -194,7 +194,7 @@ export default function CollectionsPage() {
     setCurrentPage(1);
   }, [processedProducts]);
 
-  // Search products by name/code/title with debouncing (similar to scan page)
+  // Search products by item name only with debouncing (similar to scan page)
   useEffect(() => {
     const q = (debouncedSearch || "").trim().toLowerCase();
     if (!q) {
@@ -210,13 +210,8 @@ export default function CollectionsPage() {
           const itemName = (
             product.item_name || product.itemName || product.name || product.title || ""
           ).toLowerCase();
-          const itemCode = String(product.itemCode || product.id || "").toLowerCase();
-          const title = (product.title || product.website || "").toLowerCase();
-          return (
-            itemName.includes(q) || itemCode.includes(q) || title.includes(q)
-          );
-        })
-        .slice(0, 10);
+          return itemName.includes(q);
+        });
 
       setSearchResults(results);
       setShowSearchDropdown(results.length > 0);
