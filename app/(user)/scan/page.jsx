@@ -245,8 +245,8 @@ export default function ScanPage() {
           }
         });
 
-        // Limit to top 10 results
-        setSearchResults(results.slice(0, 10));
+        // Show all matching results
+        setSearchResults(results);
         setShowSearchDropdown(results.length > 0);
       } catch (error) {
         console.error("Search error:", error);
