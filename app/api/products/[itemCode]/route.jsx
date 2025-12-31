@@ -3,6 +3,7 @@ import { DynamoDBClient, ScanCommand } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { Redis } from "@upstash/redis";
+import pako from "pako";
 
 // CloudFront domain for images
 const CLOUDFRONT_DOMAIN = process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN;
@@ -308,7 +309,19 @@ const getAllProducts = async () => {
 
     if (cachedProducts) {
       console.log("✅ Cache HIT - Returning cached products from Redis");
-      return cachedProducts;
+      try {
+        // Decompress if data is compressed (base64 encoded)
+        if (typeof cachedProducts === 'string' && cachedProducts.length > 100) {
+          const buffer = Buffer.from(cachedProducts, 'base64');
+          const decompressed = pako.inflate(buffer, { to: 'string' });
+          return JSON.parse(decompressed);
+        }
+        return cachedProducts;
+      } catch (e) {
+        // If decompression fails, assume it's uncompressed data
+        console.log("⚠️ Decompression failed, returning raw data");
+        return cachedProducts;
+      }
     }
 
     console.log("❌ Cache MISS - Fetching from DynamoDB");

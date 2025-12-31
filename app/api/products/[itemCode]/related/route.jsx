@@ -9,7 +9,7 @@ const redis = new Redis({
 });
 
 // Safe Redis operations with timeout handling
-async function safeRedisGet(key, timeoutMs = 1000) {
+async function safeRedisGet(key, timeoutMs = 5000) {
   try {
     const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => reject(new Error("Redis timeout")), timeoutMs)
@@ -22,7 +22,7 @@ async function safeRedisGet(key, timeoutMs = 1000) {
   }
 }
 
-async function safeRedisSet(key, value, ttl, timeoutMs = 1000) {
+async function safeRedisSet(key, value, ttl, timeoutMs = 10000) {
   try {
     const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => reject(new Error("Redis timeout")), timeoutMs)
