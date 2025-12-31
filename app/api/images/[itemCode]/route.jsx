@@ -62,7 +62,7 @@ function setInMemoryCache(key, value) {
 }
 
 // Safe Redis operations with timeout
-async function safeRedisGet(key, timeoutMs = 1000) {
+async function safeRedisGet(key, timeoutMs = 5000) {
   if (!redisEnabled || !redis) return null;
 
   try {
@@ -77,7 +77,7 @@ async function safeRedisGet(key, timeoutMs = 1000) {
   }
 }
 
-async function safeRedisSet(key, value, ttl, timeoutMs = 1000) {
+async function safeRedisSet(key, value, ttl, timeoutMs = 10000) {
   if (!redisEnabled || !redis) return false;
 
   try {

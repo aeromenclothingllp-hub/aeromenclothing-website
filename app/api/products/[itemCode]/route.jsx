@@ -38,7 +38,7 @@ const initializeClient = () => {
 };
 
 // Safe Redis operations with timeout handling
-async function safeRedisGet(key, timeoutMs = 1000) {
+async function safeRedisGet(key, timeoutMs = 5000) {
   try {
     const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => reject(new Error("Redis timeout")), timeoutMs)
@@ -51,7 +51,7 @@ async function safeRedisGet(key, timeoutMs = 1000) {
   }
 }
 
-async function safeRedisSet(key, value, ttl, timeoutMs = 1000) {
+async function safeRedisSet(key, value, ttl, timeoutMs = 10000) {
   try {
     const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => reject(new Error("Redis timeout")), timeoutMs)
@@ -73,7 +73,7 @@ const CACHE_KEYS = {
 
 // Cache TTL in seconds
 const CACHE_TTL = 604800; // 7 days
-const NOT_FOUND_TTL = 60; // 1 minute for not found items
+const NOT_FOUND_TTL = 300; // 5 minutes for not found items
 
 // Reusable caches to avoid repeated operations
 const categoryCache = new Map();

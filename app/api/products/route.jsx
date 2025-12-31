@@ -3,6 +3,7 @@ import { DynamoDBClient, ScanCommand } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { Redis } from "@upstash/redis";
+import pako from "pako";
 
 // CloudFront domain for images
 const CLOUDFRONT_DOMAIN = process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN;
@@ -38,7 +39,7 @@ const initializeClient = () => {
 };
 
 // Safe Redis operations with timeout handling
-async function safeRedisGet(key, timeoutMs = 1000) {
+async function safeRedisGet(key, timeoutMs = 5000) {
   try {
     const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => reject(new Error("Redis timeout")), timeoutMs)
@@ -51,7 +52,7 @@ async function safeRedisGet(key, timeoutMs = 1000) {
   }
 }
 
-async function safeRedisSet(key, value, ttl, timeoutMs = 1000) {
+async function safeRedisSet(key, value, ttl, timeoutMs = 10000) {
   try {
     const timeoutPromise = new Promise((_, reject) =>
       setTimeout(() => reject(new Error("Redis timeout")), timeoutMs)
@@ -72,12 +73,12 @@ const CACHE_KEYS = {
   RANDOM_PRODUCTS: (count) => `products:random:${count}`,
 };
 
-// Cache TTL in seconds (optimized for different use cases)
+// Cache TTL in seconds (optimized for longer caching to reduce DynamoDB scans)
 const CACHE_TTL = {
-  ALL_PRODUCTS: 1800,        // 30 minutes
+  ALL_PRODUCTS: 86400,       // 24 hours
   SINGLE_PRODUCT: 604800,    // 7 days
-  NOT_FOUND: 60,             // 1 minute
-  RANDOM: 1800,              // 30 minutes
+  NOT_FOUND: 300,            // 5 minutes (was 1 minute)
+  RANDOM: 7200,              // 2 hours (was 1 hour)
 };
 
 // Reusable caches to avoid repeated operations
@@ -313,7 +314,19 @@ const getAllProducts = async () => {
 
     if (cachedProducts) {
       console.log("✅ Cache HIT - Returning cached products from Redis");
-      return cachedProducts;
+      try {
+        // Decompress if data is compressed (base64 encoded)
+        if (typeof cachedProducts === 'string' && cachedProducts.length > 100) {
+          const buffer = Buffer.from(cachedProducts, 'base64');
+          const decompressed = pako.inflate(buffer, { to: 'string' });
+          return JSON.parse(decompressed);
+        }
+        return cachedProducts;
+      } catch (e) {
+        // If decompression fails, assume it's uncompressed data
+        console.log("⚠️ Decompression failed, returning raw data");
+        return cachedProducts;
+      }
     }
 
     console.log("❌ Cache MISS - Fetching from DynamoDB");
@@ -352,11 +365,15 @@ const getAllProducts = async () => {
     // Enhance all products
     const enhancedProducts = allItems.map(enhanceProductData);
 
-    // Store in Redis with TTL
-    console.log(`💾 Caching ${enhancedProducts.length} products in Redis...`);
+    // Store in Redis with TTL (compressed to reduce size)
+    console.log(`💾 Compressing and caching ${enhancedProducts.length} products in Redis...`);
+    const jsonString = JSON.stringify(enhancedProducts);
+    const compressed = pako.deflate(jsonString);
+    const base64 = Buffer.from(compressed).toString('base64');
+    console.log(`📦 Original size: ${(jsonString.length / 1024 / 1024).toFixed(2)}MB, Compressed: ${(base64.length / 1024 / 1024).toFixed(2)}MB`);
     await safeRedisSet(
       CACHE_KEYS.ALL_PRODUCTS,
-      enhancedProducts,
+      base64,
       CACHE_TTL.ALL_PRODUCTS
     );
 
@@ -555,7 +572,12 @@ export async function GET(request) {
         const cached = await safeRedisGet(cacheKey);
 
         if (cached) {
-          return NextResponse.json({ products: cached });
+          return NextResponse.json({ products: cached }, {
+            headers: {
+              "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
+              "CDN-Cache-Control": "max-age=3600",
+            },
+          });
         }
 
         const allProducts = await getAllProducts();
@@ -564,7 +586,12 @@ export async function GET(request) {
           .slice(0, parseInt(limit));
 
         await safeRedisSet(cacheKey, shuffled, CACHE_TTL.RANDOM);
-        return NextResponse.json({ products: shuffled });
+        return NextResponse.json({ products: shuffled }, {
+          headers: {
+            "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
+            "CDN-Cache-Control": "max-age=3600",
+          },
+        });
       }
 
       // Get all products (from Redis cache or DynamoDB)
@@ -648,8 +675,9 @@ export async function GET(request) {
         },
         {
           headers: {
-            "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
-            "CDN-Cache-Control": "max-age=300",
+            "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
+            "CDN-Cache-Control": "max-age=3600",
+            "Vercel-CDN-Cache-Control": "max-age=3600",
           },
         }
       );
