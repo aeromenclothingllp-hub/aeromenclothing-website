@@ -15,17 +15,23 @@ const SIZES = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
 // Helper function to extract base pattern from item code for color variants
 // e.g., "2024 A F/S" -> base "2024", "2024 B F/S", "2024 C F/S" are variants
 // e.g., "2024 01 F/S" -> base "2024", "2024 02 F/S", "2024 03 F/S" are variants
+// e.g., "S102 B F/S PRINT" -> base "S102", "S102 A F/S PRINT", "S102 C F/S PRINT" are variants
 const getBasePatternFromItemCode = (itemCode) => {
   if (!itemCode) return null;
   
-  // Pattern 1: "2024 A F/S" style - extract "2024" and match "2024 B", "2024 C" etc.
-  // Pattern 2: "2024 01 F/S" style - extract "2024" and match "2024 02", "2024 03" etc.
   const itemName = itemCode.toString().trim();
   
-  // Try to extract the numeric prefix (like "2024", "1234", etc.)
+  // Try to extract the base pattern (alphanumeric prefix like "S102", "L123", "2024", etc.)
+  // Pattern: starts with letters/numbers, followed by space and variant identifier
+  const basePatternMatch = itemName.match(/^([A-Za-z]*\d+)\s+/);
+  if (basePatternMatch) {
+    return basePatternMatch[1]; // Return the base like "S102", "L123", "2024"
+  }
+  
+  // Fallback: Try pure numeric prefix
   const numericPrefixMatch = itemName.match(/^(\d+)\s*/);
   if (numericPrefixMatch) {
-    return numericPrefixMatch[1]; // Return the numeric base like "2024"
+    return numericPrefixMatch[1];
   }
   
   return null;
