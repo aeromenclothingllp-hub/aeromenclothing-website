@@ -12,6 +12,74 @@ import Quagga from "@ericblade/quagga2";
 
 const SIZES = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
 
+// Helper function to extract base pattern from item code for color variants
+// e.g., "2024 A F/S" -> base "2024", "2024 B F/S", "2024 C F/S" are variants
+// e.g., "2024 01 F/S" -> base "2024", "2024 02 F/S", "2024 03 F/S" are variants
+const getBasePatternFromItemCode = (itemCode) => {
+  if (!itemCode) return null;
+  
+  // Pattern 1: "2024 A F/S" style - extract "2024" and match "2024 B", "2024 C" etc.
+  // Pattern 2: "2024 01 F/S" style - extract "2024" and match "2024 02", "2024 03" etc.
+  const itemName = itemCode.toString().trim();
+  
+  // Try to extract the numeric prefix (like "2024", "1234", etc.)
+  const numericPrefixMatch = itemName.match(/^(\d+)\s*/);
+  if (numericPrefixMatch) {
+    return numericPrefixMatch[1]; // Return the numeric base like "2024"
+  }
+  
+  return null;
+};
+
+// Find color variants for a product based on item name pattern
+const findColorVariants = (currentProduct, allProducts) => {
+  if (!currentProduct) return [];
+  
+  const itemName = currentProduct.item_name || currentProduct.itemName || currentProduct.name || "";
+  const itemCode = currentProduct.itemCode || currentProduct.id || "";
+  
+  // Extract base pattern from item name
+  // e.g., "2024 A F/S WHITE" -> look for "2024 B", "2024 C" or "2024 01", "2024 02"
+  const basePattern = getBasePatternFromItemCode(itemName);
+  if (!basePattern) return [];
+  
+  const variants = [];
+  const currentProductId = itemCode;
+  
+  allProducts.forEach((product) => {
+    const pName = product.item_name || product.itemName || product.name || "";
+    const pCode = product.itemCode || product.id || "";
+    
+    // Skip the current product
+    if (pCode === currentProductId) return;
+    
+    // Check if this product starts with the same base pattern
+    if (pName.startsWith(basePattern + " ") || pName.startsWith(basePattern + "-")) {
+      // Extract the variant identifier (like "A", "B", "01", "02")
+      const currentVariant = itemName.replace(basePattern, "").trim().split(/\s+/)[0];
+      const productVariant = pName.replace(basePattern, "").trim().split(/\s+/)[0];
+      
+      // Only include if variant identifiers are different
+      // Match patterns like: A, B, C or 01, 02, 03 or similar short identifiers
+      if (productVariant && productVariant !== currentVariant && productVariant.length <= 3) {
+        variants.push({
+          ...product,
+          variantLabel: productVariant, // "A", "B", "01", "02" etc.
+        });
+      }
+    }
+  });
+  
+  // Sort variants naturally (A, B, C or 01, 02, 03)
+  variants.sort((a, b) => {
+    const aLabel = a.variantLabel || "";
+    const bLabel = b.variantLabel || "";
+    return aLabel.localeCompare(bLabel, undefined, { numeric: true });
+  });
+  
+  return variants;
+};
+
 // Precompiled patterns for faster validation (same as user scan page)
 const INVALID_PATTERNS = new Set([
   "000000000000",
@@ -122,6 +190,9 @@ export default function ScanPage() {
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
 
+  // Color variant selection state for each scanned item
+  const [selectedColorVariants, setSelectedColorVariants] = useState({});
+
   // Persistence keys for localStorage (keeps list across pages)
   const STORAGE_KEY = "aeromen_scan_scannedItems_v1";
   const SELECTED_SIZES_KEY = "aeromen_scan_selectedSizes_v1";
@@ -195,6 +266,41 @@ export default function ScanPage() {
   const closeToast = () => {
     setToast(null);
   };
+
+  // Get color variants for a product
+  const getColorVariantsForProduct = useCallback((product) => {
+    if (!product) return [];
+    const allProducts = Array.from(productCache.current.values());
+    return findColorVariants(product, allProducts);
+  }, []);
+
+  // Handle color variant selection - add as new item to list
+  const handleAddColorVariant = useCallback((newProduct) => {
+    const newItemCode = newProduct.itemCode || newProduct.id;
+    
+    // Check if already in the list
+    const existingItem = scannedItems.find((item) => item.itemCode === newItemCode);
+    if (existingItem) {
+      showToast("This color variant is already in the list!", "warning");
+      return;
+    }
+    
+    // Add as new item
+    const newItem = {
+      id: `${Date.now()}-${Math.random()}`,
+      itemCode: newItemCode,
+      productDetails: newProduct,
+    };
+    
+    setScannedItems((prev) => [...prev, newItem]);
+    
+    // Update cache for the selected variant
+    if (!productCache.current.has(newItemCode)) {
+      productCache.current.set(newItemCode, newProduct);
+    }
+    
+    showToast(`Added ${newProduct.item_name || newProduct.itemName || newProduct.name} to list!`, "success");
+  }, [scannedItems]);
 
   // Load all products on mount (background, no UI blocking - same as user scan page)
   useEffect(() => {
@@ -974,14 +1080,18 @@ export default function ScanPage() {
                 No items scanned yet.
               </p>
             ) : (
-              <ul className="flex flex-col gap-3 max-h-60 overflow-y-auto">
-                {scannedItems.map((item) => (
+              <ul className="flex flex-col gap-3 max-h-80 overflow-y-auto">
+                {scannedItems.map((item) => {
+                  const colorVariants = getColorVariantsForProduct(item.productDetails);
+                  const hasVariants = colorVariants.length > 0;
+                  
+                  return (
                   <li
                     key={item.id}
                     className="bg-white rounded p-3 shadow-sm border"
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <div className="flex flex-col">
+                      <div className="flex flex-col flex-1 mr-2">
                         <span className="font-medium text-[#021137] text-sm">
                           {item.productDetails?.item_name ||
                             item.productDetails?.itemName ||
@@ -1003,13 +1113,58 @@ export default function ScanPage() {
                       </button>
                     </div>
 
+                    {/* Color Variant Dropdown - Add to List */}
+                    {hasVariants && (
+                      <div className="mt-2 mb-2">
+                        <label className="text-xs text-gray-600 block mb-1">
+                          Add Color Variant ({colorVariants.length} more available):
+                        </label>
+                        <select
+                          className="w-full text-xs border border-[#021137] rounded px-2 py-1.5 bg-white text-[#021137] focus:outline-none focus:ring-1 focus:ring-[#021137]"
+                          value=""
+                          onChange={(e) => {
+                            const selectedCode = e.target.value;
+                            if (!selectedCode) return;
+                            
+                            // Find the selected product from variants
+                            const selectedProduct = colorVariants.find(
+                              (v) => (v.itemCode || v.id) === selectedCode
+                            );
+                            
+                            if (selectedProduct) {
+                              handleAddColorVariant(selectedProduct);
+                            }
+                          }}
+                        >
+                          {/* Placeholder option */}
+                          <option value="">-- Select color to add --</option>
+                          {/* Color variant options */}
+                          {colorVariants.map((variant) => {
+                            const variantCode = variant.itemCode || variant.id;
+                            const isAlreadyInList = scannedItems.some((i) => i.itemCode === variantCode);
+                            return (
+                              <option 
+                                key={variantCode} 
+                                value={variantCode}
+                                disabled={isAlreadyInList}
+                              >
+                                {variant.item_name || variant.itemName || variant.name}
+                                {isAlreadyInList ? " (Already added)" : ""}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      </div>
+                    )}
+
                     {selectedSizes.length === 0 && (
                       <div className="text-xs text-gray-500 mt-2">
                         Select sizes above to proceed with bulk order
                       </div>
                     )}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </div>

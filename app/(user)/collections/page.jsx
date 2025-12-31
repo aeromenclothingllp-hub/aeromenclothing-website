@@ -51,6 +51,8 @@ export default function CollectionsPage() {
   const [selectedSleeves, setSelectedSleeves] = useState([]);
   // State for size selection
   const [selectedSizes, setSelectedSizes] = useState([]);
+  // State for status filter (Ready/Process)
+  const [selectedStatuses, setSelectedStatuses] = useState([]);
   // State for sort
   const [sort, setSort] = useState("Price: Low to High");
   // Mobile filter modal state
@@ -105,6 +107,18 @@ export default function CollectionsPage() {
 
   const sizes = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
 
+  // Get unique statuses from products dynamically
+  const statuses = useMemo(() => {
+    const uniqueStatuses = new Set();
+    products.forEach((product) => {
+      if (product.status && product.status.trim()) {
+        uniqueStatuses.add(product.status);
+      }
+    });
+    // Sort alphabetically and return as array
+    return Array.from(uniqueStatuses).sort();
+  }, [products]);
+
   // Fetch products from API
   useEffect(() => {
     fetchProducts();
@@ -138,6 +152,7 @@ export default function CollectionsPage() {
   const debouncedCategories = useDebouncedValue(selectedCategories, 150);
   const debouncedSleeves = useDebouncedValue(selectedSleeves, 150);
   const debouncedSizes = useDebouncedValue(selectedSizes, 150);
+  const debouncedStatuses = useDebouncedValue(selectedStatuses, 150);
   const debouncedSort = useDebouncedValue(sort, 100);
   const debouncedSearch = useDebouncedValue(searchQuery, 300);
 
@@ -174,6 +189,12 @@ export default function CollectionsPage() {
       });
     }
 
+    if (debouncedStatuses.length > 0) {
+      filtered = filtered.filter((product) =>
+        debouncedStatuses.includes(product.status)
+      );
+    }
+
     switch (debouncedSort) {
       case "Price: Low to High":
         filtered.sort((a, b) => a.price - b.price);
@@ -186,7 +207,7 @@ export default function CollectionsPage() {
     }
 
     return filtered;
-  }, [products, debouncedCategories, debouncedSleeves, debouncedSizes, debouncedSort]);
+  }, [products, debouncedCategories, debouncedSleeves, debouncedSizes, debouncedStatuses, debouncedSort]);
 
   // Use processedProducts instead of filteredProducts
   useEffect(() => {
@@ -314,16 +335,26 @@ export default function CollectionsPage() {
     return counts;
   }, [products, sizes]);
 
+  const statusCounts = useMemo(() => {
+    const counts = {};
+    for (const status of statuses) {
+      counts[status] = products.filter((product) => product.status === status).length;
+    }
+    return counts;
+  }, [products, statuses]);
+
   // Simple getter functions
   const getCategoryCount = (cat) => categoryCounts[cat] || 0;
   const getSleeveCount = (sleeve) => sleeveCounts[sleeve] || 0;
   const getSizeCount = (size) => sizeCounts[size] || 0;
+  const getStatusCount = (status) => statusCounts[status] || 0;
 
   // Clear all filters
   const clearAllFilters = () => {
     setSelectedCategories([]);
     setSelectedSleeves([]);
     setSelectedSizes([]);
+    setSelectedStatuses([]);
     setCurrentPage(1); // Reset to first page
   };
 
@@ -620,12 +651,15 @@ export default function CollectionsPage() {
               categories={categories}
               sleeves={sleeves}
               sizes={sizes}
+              statuses={statuses}
               selectedCategories={selectedCategories}
               setSelectedCategories={setSelectedCategories}
               selectedSleeves={selectedSleeves}
               setSelectedSleeves={setSelectedSleeves}
               selectedSizes={selectedSizes}
               setSelectedSizes={setSelectedSizes}
+              selectedStatuses={selectedStatuses}
+              setSelectedStatuses={setSelectedStatuses}
               sort={sort}
               setSort={setSort}
               clearAllFilters={clearAllFilters}
@@ -633,6 +667,7 @@ export default function CollectionsPage() {
               getCategoryCount={getCategoryCount}
               getSleeveCount={getSleeveCount}
               getSizeCount={getSizeCount}
+              getStatusCount={getStatusCount}
             />
           </div>
         </div>
@@ -692,6 +727,16 @@ export default function CollectionsPage() {
                   label={size}
                   onRemove={() =>
                     setSelectedSizes((prev) => prev.filter((s) => s !== size))
+                  }
+                />
+              ))}
+              {/* Status tags */}
+              {selectedStatuses.map((status) => (
+                <FilterTag
+                  key={status}
+                  label={status}
+                  onRemove={() =>
+                    setSelectedStatuses((prev) => prev.filter((s) => s !== status))
                   }
                 />
               ))}
@@ -811,6 +856,38 @@ export default function CollectionsPage() {
                     {sleeve}{" "}
                     <span className="text-[#B0B0B0]">
                       ({getSleeveCount(sleeve)})
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            {/* Status */}
+            <div className="mb-8">
+              <div className="mb-3 text-base font-semibold text-[#021137]">
+                Status
+              </div>
+              <div className="flex flex-col gap-2">
+                {statuses.map((status) => (
+                  <label
+                    key={status}
+                    className="flex items-center gap-2 text-[#021137] text-sm cursor-pointer hover:text-blue-800 transition-colors"
+                  >
+                    <input
+                      type="checkbox"
+                      className="accent-[#021137] filter-checkbox"
+                      checked={selectedStatuses.includes(status)}
+                      onChange={() => {
+                        setSelectedStatuses((prev) =>
+                          prev.includes(status)
+                            ? prev.filter((s) => s !== status)
+                            : [...prev, status]
+                        );
+                      }}
+                    />
+                    {status}{" "}
+                    <span className="text-[#B0B0B0]">
+                      ({getStatusCount(status)})
                     </span>
                   </label>
                 ))}
@@ -1251,10 +1328,10 @@ const ProductCard = React.memo(function ProductCard({ product, index }) {
           />
           <span
             className="text-xs font-medium text-[#021137] mb-0.5 break-words leading-snug md:text-base md:mb-1 md:min-h-[28px]"
-            title={product.title}
+            title={product.title || product.name}
             style={{ wordBreak: "break-word" }}
           >
-            {product.title}
+            {product.title || product.name}
           </span>
           <div className="flex items-center gap-0.5 flex-wrap md:gap-2">
             <span className="text-sm font-bold text-[#021137] md:text-lg">
@@ -1286,12 +1363,15 @@ function MobileFilters({
   categories,
   sleeves,
   sizes,
+  statuses,
   selectedCategories,
   setSelectedCategories,
   selectedSleeves,
   setSelectedSleeves,
   selectedSizes,
   setSelectedSizes,
+  selectedStatuses,
+  setSelectedStatuses,
   sort,
   setSort,
   clearAllFilters,
@@ -1299,6 +1379,7 @@ function MobileFilters({
   getCategoryCount,
   getSleeveCount,
   getSizeCount,
+  getStatusCount,
 }) {
   return (
     <div>
@@ -1393,6 +1474,38 @@ function MobileFilters({
                 }}
               />
               {sleeve}
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Status Filter */}
+      <div className="mb-6">
+        <div className="mb-3 text-base font-semibold text-[#021137]">
+          Status
+        </div>
+        <div className="flex flex-col gap-2">
+          {statuses.map((status) => (
+            <label
+              key={status}
+              className="flex items-center gap-2 text-[#021137] text-sm cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                className="accent-[#021137]"
+                checked={selectedStatuses.includes(status)}
+                onChange={() => {
+                  setSelectedStatuses((prev) =>
+                    prev.includes(status)
+                      ? prev.filter((s) => s !== status)
+                      : [...prev, status]
+                  );
+                }}
+              />
+              {status}{" "}
+              <span className="text-[#B0B0B0]">
+                ({getStatusCount(status)})
+              </span>
             </label>
           ))}
         </div>

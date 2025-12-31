@@ -580,6 +580,13 @@ export default function ProductPage() {
                 {product.title || product.website}
               </h1>
 
+              {/* Item Name */}
+              {(product.item_name || product.itemName || product.name) && (
+                <div className="text-[#021137] text-[14px] sm:text-[16px] md:text-[18px] font-bold mt-2">
+                  {product.item_name || product.itemName || product.name}
+                </div>
+              )}
+
               <div className="flex items-center justify-between mt-2 mb-2">
                 <div className="text-[#7A7A7A] text-[14px] sm:text-[16px] md:text-[17px] font-medium">
                   ITEM CODE:{" "}
