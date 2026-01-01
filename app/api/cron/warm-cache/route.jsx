@@ -4,30 +4,17 @@ export async function GET(request) {
   const startTime = Date.now();
   
   try {
+    // Verify cron secret for security (optional but recommended)
     const authHeader = request.headers.get('authorization');
     const cronSecret = process.env.CRON_SECRET;
     
-    // DEBUG LOGGING - Remove after fixing
-    console.log('🔍 Debug Info:');
-    console.log('Auth Header:', authHeader);
-    console.log('Cron Secret:', cronSecret);
-    console.log('Expected:', `Bearer ${cronSecret}`);
-    console.log('Match:', authHeader === `Bearer ${cronSecret}`);
-    
+    // Allow access if no secret is set (development) or if secret matches
     if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+      // Also allow Vercel cron jobs
       const vercelCronHeader = request.headers.get('x-vercel-cron');
       if (!vercelCronHeader) {
         return NextResponse.json(
-          { 
-            error: 'Unauthorized',
-            // Temporary debug info
-            debug: {
-              hasAuth: !!authHeader,
-              hasSecret: !!cronSecret,
-              authLength: authHeader?.length,
-              secretLength: cronSecret?.length
-            }
-          },
+          { error: 'Unauthorized' },
           { status: 401 }
         );
       }
