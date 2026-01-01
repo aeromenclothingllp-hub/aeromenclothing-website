@@ -1,29 +1,33 @@
 import { NextResponse } from "next/server";
 
-// Cache Warming Endpoint
-// 
-// This endpoint pre-fetches and caches all products to ensure fast load times.
-// Set up a cron job (e.g., Vercel Cron) to hit this endpoint every 20-22 hours
-// to refresh the cache before it expires (24 hour TTL).
-// 
-// Vercel Cron configuration (add to vercel.json):
-// { "crons": [{ "path": "/api/cron/warm-cache", "schedule": "0 */20 * * *" }] }
-
 export async function GET(request) {
   const startTime = Date.now();
   
   try {
-    // Verify cron secret for security (optional but recommended)
     const authHeader = request.headers.get('authorization');
     const cronSecret = process.env.CRON_SECRET;
     
-    // Allow access if no secret is set (development) or if secret matches
+    // DEBUG LOGGING - Remove after fixing
+    console.log('🔍 Debug Info:');
+    console.log('Auth Header:', authHeader);
+    console.log('Cron Secret:', cronSecret);
+    console.log('Expected:', `Bearer ${cronSecret}`);
+    console.log('Match:', authHeader === `Bearer ${cronSecret}`);
+    
     if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-      // Also allow Vercel cron jobs
       const vercelCronHeader = request.headers.get('x-vercel-cron');
       if (!vercelCronHeader) {
         return NextResponse.json(
-          { error: 'Unauthorized' },
+          { 
+            error: 'Unauthorized',
+            // Temporary debug info
+            debug: {
+              hasAuth: !!authHeader,
+              hasSecret: !!cronSecret,
+              authLength: authHeader?.length,
+              secretLength: cronSecret?.length
+            }
+          },
           { status: 401 }
         );
       }
