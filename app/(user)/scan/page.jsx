@@ -198,6 +198,9 @@ export default function ScanPage() {
 
   // Color variant selection state for each scanned item
   const [selectedColorVariants, setSelectedColorVariants] = useState({});
+  
+  // Track which color dropdowns are open (stays open until user closes)
+  const [openColorDropdowns, setOpenColorDropdowns] = useState({});
 
   // Persistence keys for localStorage (keeps list across pages)
   const STORAGE_KEY = "aeromen_scan_scannedItems_v1";
@@ -298,7 +301,7 @@ export default function ScanPage() {
       productDetails: newProduct,
     };
     
-    setScannedItems((prev) => [...prev, newItem]);
+    setScannedItems((prev) => [newItem, ...prev]);
     
     // Update cache for the selected variant
     if (!productCache.current.has(newItemCode)) {
@@ -466,7 +469,7 @@ export default function ScanPage() {
       productDetails: product,
     };
 
-    setScannedItems((prev) => [...prev, newItem]);
+    setScannedItems((prev) => [newItem, ...prev]);
     showToast(
       `Added ${product.item_name || product.itemName || product.name} to list!`,
       "success"
@@ -550,7 +553,7 @@ export default function ScanPage() {
           itemCode: code,
           productDetails: validation.product,
         };
-        return [...prev, newItem];
+        return [newItem, ...prev];
       });
 
       isProcessingRef.current = false;
@@ -1077,7 +1080,7 @@ export default function ScanPage() {
             )}
           </div>
 
-          <div className="w-full max-w-xs sm:max-w-md bg-[#F8F8F8] rounded-lg shadow-inner p-4 mb-6">
+          <div className="w-full max-w-xs sm:max-w-md bg-[#F8F8F8] rounded-lg shadow-inner p-4 mb-6 overflow-visible">
             <h2 className="text-lg font-semibold mb-3 text-[#021137]">
               Scanned Items ({scannedItems.length})
             </h2>
@@ -1086,7 +1089,7 @@ export default function ScanPage() {
                 No items scanned yet.
               </p>
             ) : (
-              <ul className="flex flex-col gap-3 max-h-80 overflow-y-auto">
+              <ul className="flex flex-col gap-3">
                 {scannedItems.map((item) => {
                   const colorVariants = getColorVariantsForProduct(item.productDetails);
                   const hasVariants = colorVariants.length > 0;
@@ -1121,45 +1124,76 @@ export default function ScanPage() {
 
                     {/* Color Variant Dropdown - Add to List */}
                     {hasVariants && (
-                      <div className="mt-2 mb-2">
+                      <div className="mt-2 mb-2 relative">
                         <label className="text-xs text-gray-600 block mb-1">
                           Add Color Variant ({colorVariants.length} more available):
                         </label>
-                        <select
-                          className="w-full text-xs border border-[#021137] rounded px-2 py-1.5 bg-white text-[#021137] focus:outline-none focus:ring-1 focus:ring-[#021137]"
-                          value=""
-                          onChange={(e) => {
-                            const selectedCode = e.target.value;
-                            if (!selectedCode) return;
-                            
-                            // Find the selected product from variants
-                            const selectedProduct = colorVariants.find(
-                              (v) => (v.itemCode || v.id) === selectedCode
-                            );
-                            
-                            if (selectedProduct) {
-                              handleAddColorVariant(selectedProduct);
-                            }
+                        {/* Custom dropdown button */}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenColorDropdowns((prev) => ({
+                              ...prev,
+                              [item.id]: !prev[item.id],
+                            }));
                           }}
+                          className="w-full text-xs border border-[#021137] rounded px-2 py-1.5 bg-white text-[#021137] focus:outline-none focus:ring-1 focus:ring-[#021137] flex items-center justify-between"
                         >
-                          {/* Placeholder option */}
-                          <option value="">-- Select color to add --</option>
-                          {/* Color variant options */}
-                          {colorVariants.map((variant) => {
-                            const variantCode = variant.itemCode || variant.id;
-                            const isAlreadyInList = scannedItems.some((i) => i.itemCode === variantCode);
-                            return (
-                              <option 
-                                key={variantCode} 
-                                value={variantCode}
-                                disabled={isAlreadyInList}
-                              >
-                                {variant.item_name || variant.itemName || variant.name}
-                                {isAlreadyInList ? " (Already added)" : ""}
-                              </option>
-                            );
-                          })}
-                        </select>
+                          <span>-- Select color to add --</span>
+                          <svg
+                            className={`w-4 h-4 transition-transform ${openColorDropdowns[item.id] ? 'rotate-180' : ''}`}
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                          </svg>
+                        </button>
+                        
+                        {/* Dropdown menu - stays open until user closes */}
+                        {openColorDropdowns[item.id] && (
+                          <div className="absolute z-50 w-full mt-1 bg-white border border-[#021137] rounded shadow-lg max-h-48 overflow-y-auto">
+                            {colorVariants.map((variant) => {
+                              const variantCode = variant.itemCode || variant.id;
+                              const isAlreadyInList = scannedItems.some((i) => i.itemCode === variantCode);
+                              return (
+                                <button
+                                  key={variantCode}
+                                  type="button"
+                                  disabled={isAlreadyInList}
+                                  onClick={() => {
+                                    if (!isAlreadyInList) {
+                                      handleAddColorVariant(variant);
+                                    }
+                                  }}
+                                  className={`w-full text-left px-3 py-2 text-xs border-b border-gray-100 last:border-b-0 transition-colors ${
+                                    isAlreadyInList
+                                      ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                                      : 'hover:bg-[#021137]/10 text-[#021137] cursor-pointer'
+                                  }`}
+                                >
+                                  {variant.item_name || variant.itemName || variant.name}
+                                  {isAlreadyInList && (
+                                    <span className="ml-2 text-green-600 font-medium">✓ Added</span>
+                                  )}
+                                </button>
+                              );
+                            })}
+                            {/* Close button at the bottom */}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenColorDropdowns((prev) => ({
+                                  ...prev,
+                                  [item.id]: false,
+                                }));
+                              }}
+                              className="w-full text-center px-3 py-2 text-xs bg-gray-50 text-gray-600 hover:bg-gray-100 font-medium border-t border-gray-200"
+                            >
+                              Close
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
 
