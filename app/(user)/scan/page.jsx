@@ -178,6 +178,7 @@ export default function ScanPage() {
   const lastDetection = useRef({ code: "", time: 0 });
   const isProcessingRef = useRef(false);
   const searchInputRef = useRef(null);
+  const colorDropdownRefs = useRef({});
   const { addToCart } = useCart();
 
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -376,12 +377,23 @@ export default function ScanPage() {
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
+      // Close search dropdown
       if (
         searchInputRef.current &&
         !searchInputRef.current.contains(event.target)
       ) {
         setShowSearchDropdown(false);
       }
+      
+      // Close color dropdowns when clicking outside
+      Object.entries(colorDropdownRefs.current).forEach(([itemId, ref]) => {
+        if (ref && !ref.contains(event.target)) {
+          setOpenColorDropdowns((prev) => ({
+            ...prev,
+            [itemId]: false,
+          }));
+        }
+      });
     };
 
     document.addEventListener("mousedown", handleClickOutside);
@@ -1124,7 +1136,10 @@ export default function ScanPage() {
 
                     {/* Color Variant Dropdown - Add to List */}
                     {hasVariants && (
-                      <div className="mt-2 mb-2 relative">
+                      <div 
+                        className="mt-2 mb-2 relative"
+                        ref={(el) => (colorDropdownRefs.current[item.id] = el)}
+                      >
                         <label className="text-xs text-gray-600 block mb-1">
                           Add Color Variant ({colorVariants.length} more available):
                         </label>
@@ -1137,7 +1152,7 @@ export default function ScanPage() {
                               [item.id]: !prev[item.id],
                             }));
                           }}
-                          className="w-full text-xs border border-[#021137] rounded px-2 py-1.5 bg-white text-[#021137] focus:outline-none focus:ring-1 focus:ring-[#021137] flex items-center justify-between"
+                          className="w-full text-xs border-2 border-[#021137] rounded-lg px-3 py-2 bg-white text-[#021137] focus:outline-none focus:ring-1 focus:ring-[#021137] flex items-center justify-between"
                         >
                           <span>-- Select color to add --</span>
                           <svg
@@ -1150,48 +1165,46 @@ export default function ScanPage() {
                           </svg>
                         </button>
                         
-                        {/* Dropdown menu - stays open until user closes */}
+                        {/* Dropdown menu - closes when clicking outside */}
                         {openColorDropdowns[item.id] && (
-                          <div className="absolute z-50 w-full mt-1 bg-white border border-[#021137] rounded shadow-lg max-h-48 overflow-y-auto">
+                          <div className="absolute z-50 w-full mt-1 bg-white border-2 border-[#021137] rounded-lg shadow-lg max-h-64 overflow-y-auto">
                             {colorVariants.map((variant) => {
                               const variantCode = variant.itemCode || variant.id;
                               const isAlreadyInList = scannedItems.some((i) => i.itemCode === variantCode);
                               return (
-                                <button
+                                <div
                                   key={variantCode}
-                                  type="button"
-                                  disabled={isAlreadyInList}
                                   onClick={() => {
                                     if (!isAlreadyInList) {
                                       handleAddColorVariant(variant);
                                     }
                                   }}
-                                  className={`w-full text-left px-3 py-2 text-xs border-b border-gray-100 last:border-b-0 transition-colors ${
+                                  className={`px-4 py-3 border-b border-gray-200 last:border-b-0 transition-colors ${
                                     isAlreadyInList
                                       ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                                      : 'hover:bg-[#021137]/10 text-[#021137] cursor-pointer'
+                                      : 'hover:bg-gray-100 text-[#021137] cursor-pointer'
                                   }`}
                                 >
-                                  {variant.item_name || variant.itemName || variant.name}
-                                  {isAlreadyInList && (
-                                    <span className="ml-2 text-green-600 font-medium">✓ Added</span>
-                                  )}
-                                </button>
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex-1">
+                                      <p className="font-medium text-sm">
+                                        {variant.item_name || variant.itemName || variant.name}
+                                      </p>
+                                      <p className="text-xs text-gray-600 mt-1">
+                                        Code: {variantCode}
+                                      </p>
+                                    </div>
+                                    {isAlreadyInList ? (
+                                      <span className="ml-3 text-green-600 text-xs font-medium">✓ Added</span>
+                                    ) : (
+                                      <button className="ml-3 text-[#021137] hover:text-[#021137]/70 text-xs font-medium px-3 py-1 border border-[#021137] rounded hover:bg-[#021137] hover:text-white transition-colors">
+                                        Add
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
                               );
                             })}
-                            {/* Close button at the bottom */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenColorDropdowns((prev) => ({
-                                  ...prev,
-                                  [item.id]: false,
-                                }));
-                              }}
-                              className="w-full text-center px-3 py-2 text-xs bg-gray-50 text-gray-600 hover:bg-gray-100 font-medium border-t border-gray-200"
-                            >
-                              Close
-                            </button>
                           </div>
                         )}
                       </div>
