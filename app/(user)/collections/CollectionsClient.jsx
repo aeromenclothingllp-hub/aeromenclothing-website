@@ -13,7 +13,7 @@ import SolidHeader from "@/components/shared/SolidHeader";
 import HeroSection from "@/components/user/collections/hero-section";
 import { FiFilter, FiX, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { FaSearch } from "react-icons/fa";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 const Footer = React.lazy(() => import("@/components/shared/Footer"));
@@ -35,25 +35,91 @@ function useDebouncedValue(value, delay = 200) {
 }
 
 export default function CollectionsClient({ initialProducts = [], initialFilters = {} }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
   // State for products - initialized with server-side data
   const [products] = useState(initialProducts);
   const [filteredProducts, setFilteredProducts] = useState(initialProducts);
   const [filterMetadata] = useState(initialFilters);
 
   // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
   const PRODUCTS_PER_PAGE = 50;
 
+  // Initialize state from URL params
+  const getInitialCategories = () => {
+    const param = searchParams.get('categories');
+    return param ? param.split(',').filter(Boolean) : [];
+  };
+  const getInitialSleeves = () => {
+    const param = searchParams.get('sleeves');
+    return param ? param.split(',').filter(Boolean) : [];
+  };
+  const getInitialSizes = () => {
+    const param = searchParams.get('sizes');
+    return param ? param.split(',').filter(Boolean) : [];
+  };
+  const getInitialStatuses = () => {
+    const param = searchParams.get('status');
+    return param ? param.split(',').filter(Boolean) : [];
+  };
+  const getInitialSort = () => {
+    const param = searchParams.get('sort');
+    return param === 'high' ? 'Price: High to Low' : 'Price: Low to High';
+  };
+  const getInitialPage = () => {
+    const param = searchParams.get('page');
+    const page = parseInt(param, 10);
+    return !isNaN(page) && page > 0 ? page : 1;
+  };
+
   // State for category checkboxes
-  const [selectedCategories, setSelectedCategories] = useState([]);
+  const [selectedCategories, setSelectedCategories] = useState(getInitialCategories);
   // State for sleeves radio
-  const [selectedSleeves, setSelectedSleeves] = useState([]);
+  const [selectedSleeves, setSelectedSleeves] = useState(getInitialSleeves);
   // State for size selection
-  const [selectedSizes, setSelectedSizes] = useState([]);
+  const [selectedSizes, setSelectedSizes] = useState(getInitialSizes);
   // State for status filter (Ready/Process)
-  const [selectedStatuses, setSelectedStatuses] = useState([]);
+  const [selectedStatuses, setSelectedStatuses] = useState(getInitialStatuses);
   // State for sort
-  const [sort, setSort] = useState("Price: Low to High");
+  const [sort, setSort] = useState(getInitialSort);
+  // Pagination state - initialized from URL
+  const [currentPage, setCurrentPage] = useState(getInitialPage);
+
+  // Update URL when filters change
+  const updateURL = useCallback((categories, sleeves, sizes, statuses, sortValue, page) => {
+    const params = new URLSearchParams();
+    
+    if (categories.length > 0) {
+      params.set('categories', categories.join(','));
+    }
+    if (sleeves.length > 0) {
+      params.set('sleeves', sleeves.join(','));
+    }
+    if (sizes.length > 0) {
+      params.set('sizes', sizes.join(','));
+    }
+    if (statuses.length > 0) {
+      params.set('status', statuses.join(','));
+    }
+    if (sortValue === 'Price: High to Low') {
+      params.set('sort', 'high');
+    }
+    if (page > 1) {
+      params.set('page', page.toString());
+    }
+    
+    const queryString = params.toString();
+    const newURL = queryString ? `/collections?${queryString}` : '/collections';
+    
+    // Use replace to avoid adding to browser history for every filter change
+    router.replace(newURL, { scroll: false });
+  }, [router]);
+
+  // Sync URL when filters change
+  useEffect(() => {
+    updateURL(selectedCategories, selectedSleeves, selectedSizes, selectedStatuses, sort, currentPage);
+  }, [selectedCategories, selectedSleeves, selectedSizes, selectedStatuses, sort, currentPage, updateURL]);
   // Mobile filter modal state
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
@@ -222,7 +288,6 @@ export default function CollectionsClient({ initialProducts = [], initialFilters
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const router = useRouter();
   const handleSelectProduct = (product) => {
     const itemCode = product.itemCode || product.id;
     if (itemCode) {
@@ -320,13 +385,14 @@ export default function CollectionsClient({ initialProducts = [], initialFilters
   const getStatusCount = (status) => statusCounts[status] || 0;
 
   // Clear all filters
-  const clearAllFilters = () => {
+  const clearAllFilters = useCallback(() => {
     setSelectedCategories([]);
     setSelectedSleeves([]);
     setSelectedSizes([]);
     setSelectedStatuses([]);
+    setSort('Price: Low to High');
     setCurrentPage(1); // Reset to first page
-  };
+  }, []);
 
   // Inject styles for animations
   useEffect(() => {

@@ -1,7 +1,17 @@
+import { Suspense } from "react";
 import CollectionsClient from "./CollectionsClient";
 import SolidHeader from "@/components/shared/SolidHeader";
 import HeroSection from "@/components/user/collections/hero-section";
 import Footer from "@/components/shared/Footer";
+
+// Loading component for Suspense fallback
+function CollectionsLoading() {
+  return (
+    <div className="min-h-screen w-full flex justify-center items-center bg-[#F8F8F8]">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#021137]"></div>
+    </div>
+  );
+}
 
 // Server Component - fetches data on the server before sending HTML
 export default async function CollectionsPage() {
@@ -50,7 +60,12 @@ export default async function CollectionsPage() {
   }
 
   // Pass pre-fetched data to client component for interactivity
-  return <CollectionsClient initialProducts={products} initialFilters={filters} />;
+  // Wrapped in Suspense because CollectionsClient uses useSearchParams
+  return (
+    <Suspense fallback={<CollectionsLoading />}>
+      <CollectionsClient initialProducts={products} initialFilters={filters} />
+    </Suspense>
+  );
 }
 
 // Enable ISR with 1 hour revalidation
