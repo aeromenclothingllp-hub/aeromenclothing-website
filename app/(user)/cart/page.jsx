@@ -96,7 +96,8 @@ const CartItem = memo(({ product, onQuantityChange, productStockMap }) => {
   // Check size availability using pre-built map
   const checkSizeAvailability = useCallback(
     (itemCode, size, requestedQuantity) => {
-      const stockInfo = productStockMap.get(`${itemCode}-${size}`);
+      const key = `${itemCode}-${size}`;
+      const stockInfo = productStockMap.get(key);
 
       if (!stockInfo) {
         return { available: false, stock: 0 };
@@ -407,8 +408,44 @@ export default function CartPage() {
     const loadStockData = async () => {
       try {
         setIsLoadingStock(true);
-        const products = await fetchProductsWithCache();
-        const stockMap = buildStockMapForCart(products);
+        
+        // Fetch fresh stock data for each cart item individually
+        // This bypasses the all-products cache to get accurate stock
+        const stockMap = new Map();
+        const cartItemCodes = cart.map((item) => item.itemCode || item.id);
+        
+        // Fetch all cart items in parallel
+        const productPromises = cartItemCodes.map(async (itemCode) => {
+          try {
+            const res = await fetch(`/api/products/${itemCode}`);
+            const data = await res.json();
+            return data.product;
+          } catch (e) {
+            console.error(`Error fetching product ${itemCode}:`, e);
+            return null;
+          }
+        });
+        
+        const products = await Promise.all(productPromises);
+        
+        // Build stock map from fetched products
+        products.forEach((product) => {
+          if (!product) return;
+          
+          if (product.sizes && Array.isArray(product.sizes)) {
+            product.sizes.forEach((size) => {
+              if (size.label !== "XS" && size.label !== "6XL") {
+                const key = `${product.itemCode || product.id}-${size.label}`;
+                stockMap.set(key, {
+                  stock: size.stock || 0,
+                  price: size.price || 0,
+                });
+              }
+            });
+          }
+        });
+        
+        console.log("📦 Stock map loaded from individual products:", Object.fromEntries(stockMap));
         setProductStockMap(stockMap);
       } catch (error) {
         console.error("Error loading stock data:", error);
@@ -418,8 +455,12 @@ export default function CartPage() {
       }
     };
 
-    loadStockData();
-  }, [cart.length, buildStockMapForCart]);
+    if (cart.length > 0) {
+      loadStockData();
+    } else {
+      setIsLoadingStock(false);
+    }
+  }, [cart.length]);
 
   const sortedCart = useMemo(() => {
     if (isLoadingStock) return cart;
