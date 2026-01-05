@@ -220,9 +220,10 @@ const extractSizesFromProduct = (item) => {
 };
 
 // Helper function to generate CloudFront image URL
+// Images are stored as itemCode-1.jpg, itemCode-2.jpg, etc.
 const getImageUrl = (itemCode) => {
   if (CLOUDFRONT_DOMAIN) {
-    return `https://${CLOUDFRONT_DOMAIN}/${itemCode}.jpg`;
+    return `https://${CLOUDFRONT_DOMAIN}/${itemCode}-1.jpg`;
   }
   return `/api/images/${itemCode}`;
 };
@@ -316,16 +317,31 @@ const getAllProducts = async () => {
       console.log("✅ Cache HIT - Returning cached products from Redis");
       try {
         // Decompress if data is compressed (base64 encoded)
+        let products;
         if (typeof cachedProducts === 'string' && cachedProducts.length > 100) {
           const buffer = Buffer.from(cachedProducts, 'base64');
           const decompressed = pako.inflate(buffer, { to: 'string' });
-          return JSON.parse(decompressed);
+          products = JSON.parse(decompressed);
+        } else {
+          products = cachedProducts;
         }
-        return cachedProducts;
+        
+        // Always regenerate image URLs to ensure correct format (itemCode-1.jpg)
+        return products.map(p => ({
+          ...p,
+          image: getImageUrl(p.itemCode || p.id),
+          images: [getImageUrl(p.itemCode || p.id)]
+        }));
       } catch (e) {
         // If decompression fails, assume it's uncompressed data
         console.log("⚠️ Decompression failed, returning raw data");
-        return cachedProducts;
+        // Still fix image URLs for raw data
+        const products = Array.isArray(cachedProducts) ? cachedProducts : [];
+        return products.map(p => ({
+          ...p,
+          image: getImageUrl(p.itemCode || p.id),
+          images: [getImageUrl(p.itemCode || p.id)]
+        }));
       }
     }
 

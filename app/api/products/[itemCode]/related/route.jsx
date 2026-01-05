@@ -43,9 +43,10 @@ const CACHE_TTL = 3600; // 1 hour
 const CLOUDFRONT_DOMAIN = process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN;
 
 // Helper function to generate CloudFront image URL
+// Images are stored as itemCode-1.jpg, itemCode-2.jpg, etc.
 const getImageUrl = (itemCode) => {
   if (CLOUDFRONT_DOMAIN) {
-    return `https://${CLOUDFRONT_DOMAIN}/${itemCode}.jpg`;
+    return `https://${CLOUDFRONT_DOMAIN}/${itemCode}-1.jpg`;
   }
   return `/api/images/${itemCode}`;
 };
@@ -149,12 +150,14 @@ function findRelatedProducts(allProducts, currentProduct, limit = 8) {
     );
 
     if (matches) {
+      const productItemCode = product.itemCode || product.id;
       related.push({
         id: product.id || product.itemCode,
-        itemCode: product.itemCode || product.id,
+        itemCode: productItemCode,
         item_name: product.item_name || product.itemName,
         title: product.title || product.website,
-        image: product.image || getImageUrl(product.itemCode || product.id),
+        // Always generate image URL from itemCode to ensure consistency
+        image: getImageUrl(productItemCode),
         price: product.price,
         colors: product.colors || [],
       });
