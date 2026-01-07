@@ -471,7 +471,6 @@ export function generateOrderPDFBuffer(orderData) {
             "", // 4XL
             "", // 5XL
             normalQty.toString(),
-            normalPrice.toFixed(0),
             normalTotal.toFixed(2),
           ]);
         }
@@ -494,7 +493,6 @@ export function generateOrderPDFBuffer(orderData) {
               size === "4XL" ? q : "",
               size === "5XL" ? q : "",
               q.toString(),
-              p.toFixed(0),
               (q * p).toFixed(2),
             ]);
           }
@@ -532,7 +530,6 @@ export function generateOrderPDFBuffer(orderData) {
         totalQuantities["4XL"] || "",
         totalQuantities["5XL"] || "",
         totalQuantities.total.toString(),
-        "Total",
         grandTotal.toFixed(2),
       ]);
 
@@ -550,10 +547,9 @@ export function generateOrderPDFBuffer(orderData) {
         "4XL",
         "5XL",
         "QTY",
-        "MRP",
         "Taxable Value",
       ];
-      const colWidths = [12, 35, 25, 8, 8, 8, 8, 9, 9, 9, 9, 12, 12, 16];
+      const colWidths = [12, 35, 25, 8, 8, 8, 8, 9, 9, 9, 9, 12, 28];
 
       const tableStartY = reqY + reqHeight; // no gap between requirement and table
       let finalTableY = drawBorderedTable(
