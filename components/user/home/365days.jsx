@@ -46,7 +46,7 @@ export default function Days365() {
         const products = (data.products || []).map((p, i) => ({
           id: p.id || p.itemCode || i,
           image: p.image || `/api/images/${p.itemCode || p.id}`,
-          title: p.title || p.website || "Product",
+          title: p.title || p.name || p.item_name || p.itemName || p.website || "Product",
           price: p.price || (p.sizes && p.sizes[0]?.price) || 0,
           originalPrice: p.originalPrice,
           discount: p.discount,
@@ -229,9 +229,10 @@ export default function Days365() {
               <div
                 className="w-full overflow-hidden relative"
                 style={{
-                  height: "clamp(200px, 50vw, 338px)",
+                  height: "clamp(240px, 60vw, 400px)",
                   alignSelf: "stretch",
                   borderRadius: "12px 12px 0px 0px",
+                  aspectRatio: "1/1",
                 }}
               >
                 {imageErrors[card.id] ? (
@@ -244,11 +245,11 @@ export default function Days365() {
                   <img
                     src={card.image}
                     alt={card.title}
-                    className="w-full h-full object-contain bg-gray-50"
+                    className="w-full h-full object-cover bg-gray-50"
                     loading="lazy"
                     decoding="async"
                     style={{
-                      objectFit: "contain",
+                      objectFit: "cover",
                       objectPosition: "center",
                     }}
                     onError={() => handleImageError(card.id)}
@@ -275,12 +276,13 @@ export default function Days365() {
                     loading="lazy"
                   />
                   <div
-                    className="text-xs sm:text-sm font-open-sans truncate"
-                    style={{ color: "#021137" }}
+                    className="text-sm sm:text-base font-medium text-[#021137] mb-0.5 break-words leading-snug"
+                    title={card.title}
+                    style={{ wordBreak: "break-word" }}
                   >
                     {card.title}
                   </div>
-                  <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm mt-1">
+                  <div className="flex items-center gap-1 sm:gap-2 text-sm sm:text-base mt-1">
                     <span className="font-bold" style={{ color: "#021137" }}>
                       ₹{card.price}
                     </span>

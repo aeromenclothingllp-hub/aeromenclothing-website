@@ -704,7 +704,7 @@ export default function ProductPage() {
                 <div className="flex gap-3 sm:gap-4 xl:gap-4 flex-wrap">
                   <div className="flex flex-col items-center gap-1 sm:gap-2">
                     <div
-                      className="w-20 h-20 sm:w-24 sm:h-24 xl:w-28 xl:h-28 rounded-lg cursor-pointer overflow-hidden border-2 border-[#021137] transform transition-transform duration-300 ease-out will-change-transform"
+                      className="w-24 h-28 sm:w-28 sm:h-32 xl:w-32 xl:h-36 rounded-lg cursor-pointer overflow-hidden border-2 border-[#021137] transform transition-transform duration-300 ease-out will-change-transform"
                       style={{
                         backgroundImage: `url('${product.image}')`,
                         backgroundPosition: "center center",
@@ -722,7 +722,7 @@ export default function ProductPage() {
                         className="flex flex-col items-center gap-1 sm:gap-2"
                       >
                         <div
-                          className="w-20 h-20 sm:w-24 sm:h-24 xl:w-28 xl:h-28 rounded-lg cursor-pointer overflow-hidden border-2 border-[#E5E5E5] transform transition-all duration-300 ease-out hover:border-[#021137] hover:shadow-lg hover:scale-105 will-change-transform bg-gray-100"
+                          className="w-24 h-28 sm:w-28 sm:h-32 xl:w-32 xl:h-36 rounded-lg cursor-pointer overflow-hidden border-2 border-[#E5E5E5] transform transition-all duration-300 ease-out hover:border-[#021137] hover:shadow-lg hover:scale-105 will-change-transform bg-gray-100"
                           style={{
                             backgroundImage: `url('${colorImageUrl}')`,
                             backgroundPosition: "center center",

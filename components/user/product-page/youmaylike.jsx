@@ -6,7 +6,7 @@ import Link from "next/link";
 const CARDS_PER_VIEW = 4;
 const FALLBACK_IMAGE = "/home-image1.jpg";
 const RANDOM_LIMIT = 8;
-const FETCH_LIMIT = 30; // Fetch more to account for filtering
+const FETCH_LIMIT = 100; // Fetch more to account for filtering
 
 // Responsive cards per view
 function getCardsPerView() {
@@ -48,18 +48,40 @@ export default function YouMayLike({ category, excludeId }) {
   }, [category, excludeId]);
 
   function pickYouMayLike(arr) {
+    // Normalize category for comparison
+    const normalizedCategory = category?.toLowerCase().trim();
+    
+    // First, try to get related products by category
     const filtered = arr.filter((p) => {
-      const inCategory = category
-        ? p.category === category || p.category === category?.toLowerCase()
+      // Case-insensitive category matching
+      const pCategory = (p.category || p.type || p.sleeve || "").toLowerCase().trim();
+      const inCategory = normalizedCategory
+        ? pCategory.includes(normalizedCategory) || normalizedCategory.includes(pCategory)
         : true;
+      
+      // Exclude the current product
       const notExcluded = excludeId
         ? p.id !== excludeId && p.itemCode !== excludeId
         : true;
+      
       return inCategory && notExcluded;
     });
 
-    const pool = filtered.length ? filtered : arr;
-    // Always return exactly RANDOM_LIMIT products, or fewer if not available
+    // Start with related products, but ensure minimum of 8
+    let pool = filtered.length > 0 ? filtered : [];
+    
+    // If we don't have enough products, add more from the general pool
+    if (pool.length < 8) {
+      const remaining = arr.filter((p) => {
+        const notExcluded = excludeId
+          ? p.id !== excludeId && p.itemCode !== excludeId
+          : true;
+        return notExcluded && !pool.some(fp => fp.id === p.id && fp.itemCode === p.itemCode);
+      });
+      pool = [...pool, ...remaining];
+    }
+    
+    // Return up to RANDOM_LIMIT products, but ensure minimum of 8
     const finalProducts = (pool || []).slice(0, RANDOM_LIMIT);
     
     return finalProducts.map((p, i) => {
@@ -68,7 +90,7 @@ export default function YouMayLike({ category, excludeId }) {
       return {
         id: p.id || p.itemCode || i,
         image: p.image || p.mainImage || (p.images && p.images[0]) || FALLBACK_IMAGE,
-        title: p.title || p.website || "",
+        title: p.title || p.name || p.item_name || p.itemName || p.website || "Product",
         price,
       };
     });
@@ -163,8 +185,8 @@ export default function YouMayLike({ category, excludeId }) {
         <button
           onClick={handlePrev}
           disabled={startIdx === 0}
-          className="absolute left-0 -translate-x-1/2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50"
-          style={{ left: "2rem" }}
+          className="absolute top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50"
+          style={{ left: "-3rem" }}
           aria-label="Previous"
         >
           <svg
@@ -191,8 +213,9 @@ export default function YouMayLike({ category, excludeId }) {
                 <div
                   className="w-full relative overflow-hidden"
                   style={{
-                    height: "clamp(200px, 50vw, 338px)",
+                    height: "clamp(240px, 60vw, 400px)",
                     borderRadius: "12px 12px 0px 0px",
+                    aspectRatio: "1/1",
                   }}
                 >
                   {imageErrors[card.id] ? (
@@ -227,12 +250,13 @@ export default function YouMayLike({ category, excludeId }) {
                       className="h-3 sm:h-4 mb-1"
                     />
                     <div
-                      className="text-xs sm:text-sm font-open-sans truncate"
-                      style={{ color: "#696969" }}
+                      className="text-sm sm:text-base font-medium text-[#021137] mb-0.5 break-words leading-snug"
+                      title={card.title}
+                      style={{ wordBreak: "break-word" }}
                     >
                       {card.title}
                     </div>
-                    <div className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm mt-1">
+                    <div className="flex items-center gap-1 sm:gap-2 text-sm sm:text-base mt-1">
                       <span className="font-bold text-black">₹{card.price}</span>
                     </div>
                   </div>
@@ -246,8 +270,8 @@ export default function YouMayLike({ category, excludeId }) {
         <button
           onClick={handleNext}
           disabled={startIdx >= cards.length - cardsPerView}
-          className="absolute right-0 -translate-x-1/2 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50"
-          style={{ right: "2rem" }}
+          className="absolute top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50"
+          style={{ right: "-3rem" }}
           aria-label="Next"
         >
           <svg
