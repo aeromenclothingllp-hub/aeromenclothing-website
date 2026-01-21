@@ -67,7 +67,7 @@ export async function GET(request) {
 
     console.log("🔄 Starting automated product cache refresh...");
 
-    // Step 1: Delete old cache
+    // Step 1: Delete old cache FIRST
     console.log("🗑️  Clearing Redis cache...");
     try {
       await redis.del(CACHE_KEYS.ALL_PRODUCTS);
@@ -91,7 +91,6 @@ export async function GET(request) {
     let lastEvaluatedKey = firstBatch.LastEvaluatedKey;
     let batchCount = 1;
 
-    // Continue fetching if more items exist
     while (lastEvaluatedKey) {
       const result = await client.send(
         new ScanCommand({
@@ -111,14 +110,18 @@ export async function GET(request) {
 
     console.log(`✅ Fetched ${allItems.length} items from DynamoDB in ${batchCount} batches`);
 
-    // Step 3: Trigger the main API to process and cache
+    // Step 3: Call the API with force-refresh parameter
     console.log("🔥 Warming products cache via API...");
     const baseUrl =
       process.env.NEXT_PUBLIC_BASE_URL ||
       (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
 
-    const refreshResponse = await fetch(`${baseUrl}/api/products?refresh=true`, {
+    // ADD cache-bust parameter to force fresh processing
+    const refreshResponse = await fetch(`${baseUrl}/api/products?force_refresh=true&_t=${Date.now()}`, {
       cache: "no-store",
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate'
+      }
     });
 
     if (!refreshResponse.ok) {
@@ -140,6 +143,7 @@ export async function GET(request) {
         message: "Product cache refreshed successfully",
         productCount,
         dynamodbItems: allItems.length,
+        missingProducts: allItems.length - productCount,
         duration: `${duration}ms`,
         timestamp: new Date().toISOString(),
         namespace: CACHE_NAMESPACE,

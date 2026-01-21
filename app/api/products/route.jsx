@@ -305,50 +305,45 @@ const enhanceProductData = (item) => {
 };
 
 // Get all products with Redis caching
-const getAllProducts = async () => {
+const getAllProducts = async (options = {}) => {
+  const { forceRefresh = false } = options;
   const client = initializeClient();
 
   try {
-    // Try to get from Redis cache first
-    console.log("🔍 Checking Redis cache for all products...");
-    const cachedProducts = await safeRedisGet(CACHE_KEYS.ALL_PRODUCTS);
+    // Check if force refresh is requested (skip cache)
+    if (!forceRefresh) {
+      const cachedProducts = await safeRedisGet(CACHE_KEYS.ALL_PRODUCTS);
 
-    if (cachedProducts) {
-      console.log("✅ Cache HIT - Returning cached products from Redis");
-      try {
-        // Decompress if data is compressed (base64 encoded)
-        let products;
-        if (typeof cachedProducts === 'string' && cachedProducts.length > 100) {
-          const buffer = Buffer.from(cachedProducts, 'base64');
-          const decompressed = pako.inflate(buffer, { to: 'string' });
-          products = JSON.parse(decompressed);
-        } else {
-          products = cachedProducts;
+      if (cachedProducts) {
+        try {
+          let products;
+          if (typeof cachedProducts === 'string' && cachedProducts.length > 100) {
+            const buffer = Buffer.from(cachedProducts, 'base64');
+            const decompressed = pako.inflate(buffer, { to: 'string' });
+            products = JSON.parse(decompressed);
+          } else {
+            products = cachedProducts;
+          }
+          
+          return products.map(p => ({
+            ...p,
+            image: getImageUrl(p.itemCode || p.id),
+            images: [getImageUrl(p.itemCode || p.id)]
+          }));
+        } catch (e) {
+          console.log("⚠️ Cache decompression failed");
+          const products = Array.isArray(cachedProducts) ? cachedProducts : [];
+          return products.map(p => ({
+            ...p,
+            image: getImageUrl(p.itemCode || p.id),
+            images: [getImageUrl(p.itemCode || p.id)]
+          }));
         }
-        
-        // Always regenerate image URLs to ensure correct format (itemCode-1.jpg)
-        return products.map(p => ({
-          ...p,
-          image: getImageUrl(p.itemCode || p.id),
-          images: [getImageUrl(p.itemCode || p.id)]
-        }));
-      } catch (e) {
-        // If decompression fails, assume it's uncompressed data
-        console.log("⚠️ Decompression failed, returning raw data");
-        // Still fix image URLs for raw data
-        const products = Array.isArray(cachedProducts) ? cachedProducts : [];
-        return products.map(p => ({
-          ...p,
-          image: getImageUrl(p.itemCode || p.id),
-          images: [getImageUrl(p.itemCode || p.id)]
-        }));
       }
     }
-
-    console.log("❌ Cache MISS - Fetching from DynamoDB");
     const startTime = Date.now();
 
-    // Fetch first batch
+    // Fetch all items
     const firstBatch = await client.send(
       new ScanCommand({
         TableName: process.env.AWS_DYNAMODB_PRODUCTS_TABLE,
@@ -359,7 +354,6 @@ const getAllProducts = async () => {
     let allItems = firstBatch.Items || [];
     let lastEvaluatedKey = firstBatch.LastEvaluatedKey;
 
-    // Continue fetching if more items exist
     while (lastEvaluatedKey) {
       const result = await client.send(
         new ScanCommand({
@@ -378,15 +372,82 @@ const getAllProducts = async () => {
 
     console.log(`📦 Fetched ${allItems.length} raw items from DynamoDB`);
 
-    // Enhance all products
-    const enhancedProducts = allItems.map(enhanceProductData);
+    // Enhanced error tracking
+    const enhancedProducts = [];
+    const skippedProducts = [];
+    const errors = [];
 
-    // Store in Redis with TTL (compressed to reduce size)
-    console.log(`💾 Compressing and caching ${enhancedProducts.length} products in Redis...`);
+    // Enhance all products with error tracking
+    allItems.forEach((item, index) => {
+      try {
+        const itemCode = getDynamoValue(item.item_code);
+        const itemName = getDynamoValue(item.item_name);
+        
+        // Skip items without essential fields
+        if (!itemCode) {
+          skippedProducts.push({
+            index,
+            reason: 'Missing item_code',
+            itemName: itemName || 'N/A',
+            rawItem: Object.keys(item).join(', ')
+          });
+          return;
+        }
+
+        if (!itemName) {
+          skippedProducts.push({
+            index,
+            reason: 'Missing item_name',
+            itemCode: itemCode,
+            rawItem: Object.keys(item).join(', ')
+          });
+          return;
+        }
+
+        const enhanced = enhanceProductData(item);
+        
+        // Verify the enhanced product has required fields
+        if (!enhanced || !enhanced.itemCode || !enhanced.itemName) {
+          skippedProducts.push({
+            index,
+            reason: 'Enhancement produced invalid product',
+            itemCode: itemCode,
+            itemName: itemName
+          });
+          return;
+        }
+
+        enhancedProducts.push(enhanced);
+      } catch (error) {
+        errors.push({
+          index,
+          itemCode: getDynamoValue(item.item_code) || 'unknown',
+          error: error.message,
+          stack: error.stack
+        });
+      }
+    });
+
+    // Log summary
+    console.log(`✅ Enhanced ${enhancedProducts.length}/${allItems.length} products`);
+    
+    if (skippedProducts.length > 0) {
+      const skipReasons = {};
+      skippedProducts.forEach(skip => {
+        skipReasons[skip.reason] = (skipReasons[skip.reason] || 0) + 1;
+      });
+      console.log(`⚠️ Skipped ${skippedProducts.length}:`, skipReasons);
+    }
+    
+    if (errors.length > 0) {
+      console.log(`❌ Errors: ${errors.length}`);
+    }
+
+    // Store in Redis
     const jsonString = JSON.stringify(enhancedProducts);
     const compressed = pako.deflate(jsonString);
     const base64 = Buffer.from(compressed).toString('base64');
-    console.log(`📦 Original size: ${(jsonString.length / 1024 / 1024).toFixed(2)}MB, Compressed: ${(base64.length / 1024 / 1024).toFixed(2)}MB`);
+    
     await safeRedisSet(
       CACHE_KEYS.ALL_PRODUCTS,
       base64,
@@ -394,7 +455,7 @@ const getAllProducts = async () => {
     );
 
     const fetchTime = Date.now() - startTime;
-    console.log(`✅ Cached products in Redis. Total time: ${fetchTime}ms`);
+    console.log(`✅ Cached ${enhancedProducts.length} products (${fetchTime}ms)`);
 
     return enhancedProducts;
   } catch (error) {
@@ -580,6 +641,9 @@ export async function GET(request) {
     const { pathname, searchParams } = new URL(request.url);
     const pathParts = pathname.split("/");
     const itemCode = pathParts[pathParts.length - 1];
+    
+    // Check for force refresh parameter
+    const forceRefresh = searchParams.get("force_refresh") === "true";
 
     const isSpecificProduct =
       itemCode && itemCode !== "products" && !pathname.endsWith("/products");
@@ -662,8 +726,8 @@ export async function GET(request) {
         });
       }
 
-      // Get all products (from Redis cache or DynamoDB)
-      const allProducts = await getAllProducts();
+      // Get all products with force refresh option
+      const allProducts = await getAllProducts({ forceRefresh });
       let filteredProducts = allProducts;
 
       // Apply filters
