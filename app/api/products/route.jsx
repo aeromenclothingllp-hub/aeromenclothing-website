@@ -75,7 +75,7 @@ const CACHE_KEYS = {
 
 // Cache TTL in seconds (reduced for faster updates when new products are imported)
 const CACHE_TTL = {
-  ALL_PRODUCTS: 3600,        // 1 hour (reduced from 24h for faster refresh after imports)
+  ALL_PRODUCTS: 300,         // 5 minutes (auto-refresh frequently)
   SINGLE_PRODUCT: 604800,    // 7 days
   NOT_FOUND: 300,            // 5 minutes
   RANDOM: 7200,              // 2 hours
