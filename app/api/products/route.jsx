@@ -73,12 +73,12 @@ const CACHE_KEYS = {
   RANDOM_PRODUCTS: (count) => `products:random:${count}`,
 };
 
-// Cache TTL in seconds (optimized for longer caching to reduce DynamoDB scans)
+// Cache TTL in seconds (reduced for faster updates when new products are imported)
 const CACHE_TTL = {
-  ALL_PRODUCTS: 86400,       // 24 hours
+  ALL_PRODUCTS: 3600,        // 1 hour (reduced from 24h for faster refresh after imports)
   SINGLE_PRODUCT: 604800,    // 7 days
-  NOT_FOUND: 300,            // 5 minutes (was 1 minute)
-  RANDOM: 7200,              // 2 hours (was 1 hour)
+  NOT_FOUND: 300,            // 5 minutes
+  RANDOM: 7200,              // 2 hours
 };
 
 // Reusable caches to avoid repeated operations
@@ -522,6 +522,58 @@ const generateFilterMetadata = (products) => {
     totalProducts: products.length,
   };
 };
+
+// Purge cache endpoint - protected by CRON_SECRET
+export async function POST(request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const secret = searchParams.get("secret");
+    const expectedSecret = process.env.CRON_SECRET;
+
+    // Verify secret
+    if (!expectedSecret || secret !== expectedSecret) {
+      console.log("❌ Unauthorized cache purge attempt");
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    console.log("🗑️ Purging product cache...");
+    
+    // Delete all product-related cache keys
+    try {
+      await redis.del(CACHE_KEYS.ALL_PRODUCTS);
+      console.log("✅ Cleared all products cache");
+    } catch (e) {
+      console.error("⚠️ Error clearing cache:", e.message);
+    }
+
+    // Force fresh scan on next request
+    const allProducts = await getAllProducts({ forceRefresh: true });
+
+    console.log(`✅ Cache purged and refreshed. Now showing ${allProducts.length} products`);
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Cache purged and refreshed",
+        productCount: allProducts.length,
+        cacheRefreshedAt: new Date().toISOString(),
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("❌ Cache purge error:", error);
+    return NextResponse.json(
+      {
+        error: "Failed to purge cache",
+        details: error.message,
+      },
+      { status: 500 }
+    );
+  }
+}
 
 export async function GET(request) {
   try {
