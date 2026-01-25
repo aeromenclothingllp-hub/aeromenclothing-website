@@ -151,14 +151,14 @@ export function generateOrderPDFBuffer(orderData) {
                 align = "right";
               }
 
-              // Right align for MRP and Taxable Value
-              if (i >= 9) {
+              // Right align for QTY column only
+              if (i === 11) {
                 textX = currentX + colWidths[i] - 1;
                 align = "right";
               }
 
-              // Center align for Sr.No
-              if (i === 0) {
+              // Center align for Sr.No and MRP
+              if (i === 0 || i === 12) {
                 textX = currentX + colWidths[i] / 2;
                 align = "center";
               }
@@ -366,8 +366,8 @@ export function generateOrderPDFBuffer(orderData) {
         ? doc.splitTextToSize(requirements, 175)
         : [];
       const reqHeight = requirements
-        ? Math.max(12, reqLines.length * 5 + 8)
-        : 7;
+        ? Math.max(10, reqLines.length * 4.2 + 7)
+        : 8;
 
       // Draw outer border
       doc.setLineWidth(0.3);
@@ -385,14 +385,18 @@ export function generateOrderPDFBuffer(orderData) {
 
       // Draw requirements content with proper spacing
       if (requirements) {
-        doc.setFontSize(9);
+        doc.setFontSize(8);
         doc.setFont("helvetica", "normal"); // Normal weight for content
         doc.setTextColor(0, 0, 0);
-        let textY = reqY + 11; // Start after header background
+        let textY = reqY + 5; // Start on same line as header
+        let isFirstLine = true;
         reqLines.forEach((line, index) => {
-          if (textY < reqY + reqHeight - 2) {
-            doc.text(line, 18, textY);
-            textY += 5;
+          if (textY < reqY + reqHeight - 1) {
+            const textX = isFirstLine ? 55 : 18; // First line after colon (closer), subsequent lines from left
+            const maxWidth = isFirstLine ? 120 : 170;
+            doc.text(line, textX, textY, { maxWidth: maxWidth });
+            textY += 4.2;
+            isFirstLine = false;
           }
         });
       }
@@ -471,7 +475,7 @@ export function generateOrderPDFBuffer(orderData) {
             "", // 4XL
             "", // 5XL
             normalQty.toString(),
-            normalTotal.toFixed(2),
+            normalPrice.toFixed(2),
           ]);
         }
 
@@ -493,7 +497,7 @@ export function generateOrderPDFBuffer(orderData) {
               size === "4XL" ? q : "",
               size === "5XL" ? q : "",
               q.toString(),
-              (q * p).toFixed(2),
+              p.toFixed(2),
             ]);
           }
         });
@@ -530,7 +534,7 @@ export function generateOrderPDFBuffer(orderData) {
         totalQuantities["4XL"] || "",
         totalQuantities["5XL"] || "",
         totalQuantities.total.toString(),
-        grandTotal.toFixed(2),
+        "",
       ]);
 
       // Create table with page break support
@@ -547,11 +551,12 @@ export function generateOrderPDFBuffer(orderData) {
         "4XL",
         "5XL",
         "QTY",
-        "Taxable Value",
+        "MRP",
       ];
       const colWidths = [12, 35, 25, 8, 8, 8, 8, 9, 9, 9, 9, 12, 28];
 
-      const tableStartY = reqY + reqHeight; // no gap between requirement and table
+      // Reduce gap between requirement and table
+      const tableStartY = reqY + reqHeight - 1.5; // slight overlap for tighter fit
       let finalTableY = drawBorderedTable(
         15,
         tableStartY,
