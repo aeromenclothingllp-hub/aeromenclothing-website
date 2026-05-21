@@ -66,31 +66,12 @@ body {
   opacity: 0;
 }
 
-/* Staggered animations for different components */
-.fade-in-up-delay-1 {
-  animation: fadeInUp 1s ease-out 0.01s forwards;
-  opacity: 0;
-}
-
-.fade-in-up-delay-2 {
-  animation: fadeInUp 1s ease-out 0.01s forwards;
-  opacity: 0;
-}
-
-.fade-in-up-delay-3 {
-  animation: fadeInUp 1s ease-out 0.01s forwards;
-  opacity: 0;
-}
-
-.fade-in-up-delay-4 {
-  animation: fadeInUp 1s ease-out 0.01s forwards;
-  opacity: 0;
-}
-
-.fade-in-up-delay-5 {
-  animation: fadeInUp 1s ease-out 0.01s forwards;
-  opacity: 0;
-}
+/* Staggered animations */
+.fade-in-up-delay-1 { animation: fadeInUp 1s ease-out 0.05s forwards; opacity: 0; }
+.fade-in-up-delay-2 { animation: fadeInUp 1s ease-out 0.10s forwards; opacity: 0; }
+.fade-in-up-delay-3 { animation: fadeInUp 1s ease-out 0.15s forwards; opacity: 0; }
+.fade-in-up-delay-4 { animation: fadeInUp 1s ease-out 0.20s forwards; opacity: 0; }
+.fade-in-up-delay-5 { animation: fadeInUp 1s ease-out 0.25s forwards; opacity: 0; }
 
 /* Drawing animation for check mark */
 @keyframes draw {
@@ -99,15 +80,38 @@ body {
   }
 }
 
-/* For Webkit-based browsers (Chrome, Safari) */
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
+/* Arrow bounce (used in gridsection mobile scroll hint) */
+@keyframes arrow-bounce {
+  0%, 100% { transform: translateX(0); opacity: 0.7; }
+  50%       { transform: translateX(10px); opacity: 1; }
+}
+.arrow-bounce {
+  animation: arrow-bounce 1.2s infinite;
 }
 
-/* For IE, Edge, and Firefox */
+/* Hide scrollbars — cross-browser */
+.scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Hide scrollbar on any overflow-x-auto container (gridsection) */
+.overflow-x-auto::-webkit-scrollbar { display: none; }
+
+/* content-visibility: skip rendering off-screen sections */
+.below-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 500px; /* estimated height to prevent layout shift */
+}
+
+/* Mobile footer button size overrides */
+@media (min-width: 640px) {
+  .mobile-footer-btn {
+    padding: 0.5rem 0.75rem !important;
+    font-size: 1rem !important;
+    gap: 0.5rem !important;
+  }
 }
 
 /* Timeline image responsive positioning */
@@ -120,4 +124,56 @@ body {
     object-position: center -80px;
   }
 }
+
+/* Partner Logo auto-scroll marquee styles */
+@keyframes partner-scroll {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+.animate-partner-scroll {
+  animation: partner-scroll 18s linear infinite;
+  will-change: transform;
+}
+.animate-partner-scroll:hover {
+  animation-play-state: paused;
+}
+
+/* Testimonial marquee styles */
+@keyframes marquee-left {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes marquee-right {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.animate-marquee-left {
+  animation: marquee-left 40s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-right {
+  animation: marquee-right 40s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-left:hover,
+.animate-marquee-right:hover {
+  animation-play-state: paused;
+}
+
+/* Accessibility overrides for prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-partner-scroll,
+  .animate-marquee-left,
+  .animate-marquee-right {
+    animation: none !important;
+    transform: none !important;
+    overflow-x: auto !important;
+  }
+}
+
+
 

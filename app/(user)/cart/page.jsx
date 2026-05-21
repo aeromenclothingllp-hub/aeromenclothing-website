@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback, memo } from "react";
-import Image from "next/image";
+// next/image removed — product images are dynamic CloudFront URLs;
+// using plain <img> avoids the server-side 403 proxy error.
 import { Minus, Plus } from "lucide-react";
 import Footer from "@/components/shared/Footer";
 import SolidHeader from "@/components/shared/SolidHeader";
@@ -153,12 +154,12 @@ const CartItem = memo(({ product, onQuantityChange, productStockMap }) => {
       <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
         <div className="flex flex-row sm:flex-col gap-2 sm:gap-0 w-full sm:w-[220px]">
           <div className="w-[70px] h-[100px] sm:w-[195px] sm:h-[282px] flex-shrink-0 rounded-md overflow-hidden mx-0 sm:mx-0">
-            <Image
+            <img
               src={product.image}
               alt={product.name || "Product image"}
-              width={70}
-              height={100}
               className="w-full h-full object-cover"
+              loading="lazy"
+              onError={(e) => { e.target.src = "/home-image1.jpg"; }}
             />
           </div>
           <div className="flex flex-row sm:flex-col justify-center sm:w-[185px] mt-0 sm:mt-2 ml-2 sm:ml-0 items-center">
@@ -408,12 +409,12 @@ export default function CartPage() {
     const loadStockData = async () => {
       try {
         setIsLoadingStock(true);
-        
+
         // Fetch fresh stock data for each cart item individually
         // This bypasses the all-products cache to get accurate stock
         const stockMap = new Map();
         const cartItemCodes = cart.map((item) => item.itemCode || item.id);
-        
+
         // Fetch all cart items in parallel
         const productPromises = cartItemCodes.map(async (itemCode) => {
           try {
@@ -425,13 +426,13 @@ export default function CartPage() {
             return null;
           }
         });
-        
+
         const products = await Promise.all(productPromises);
-        
+
         // Build stock map from fetched products
         products.forEach((product) => {
           if (!product) return;
-          
+
           if (product.sizes && Array.isArray(product.sizes)) {
             product.sizes.forEach((size) => {
               if (size.label !== "XS" && size.label !== "6XL") {
@@ -444,7 +445,7 @@ export default function CartPage() {
             });
           }
         });
-        
+
         console.log("📦 Stock map loaded from individual products:", Object.fromEntries(stockMap));
         setProductStockMap(stockMap);
       } catch (error) {

@@ -1,7 +1,7 @@
 "use client";
 import Footer from "@/components/shared/Footer";
 import SolidHeader from "@/components/shared/SolidHeader";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { GoPlus, GoDash } from "react-icons/go";
 import { IoIosCheckmarkCircle } from "react-icons/io";
 import { Montserrat } from "next/font/google";
@@ -39,177 +39,103 @@ export default function ProductPage() {
   const [isPageLoaded, setIsPageLoaded] = useState(false);
   const quickEnquiryRef = useRef(null);
   const mainSwiperRef = useRef(null);
+  
   // Desktop main image cursor-follow zoom state
   const [zoomActive, setZoomActive] = useState(false);
   const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
 
+  // Passive, throttled/guarded scroll listener to prevent multiple duplicate setStates
   useEffect(() => {
     const timer = setTimeout(() => setIsPageLoaded(true), 100);
+    
+    let lastState = false;
     const handleScroll = () => {
       const scrollTop =
         window.pageYOffset || document.documentElement.scrollTop;
       const documentHeight =
         document.documentElement.scrollHeight - window.innerHeight;
+      if (documentHeight <= 0) return;
       const scrollPercentage = (scrollTop / documentHeight) * 100;
-      setIsQuickEnquiryVisible(scrollPercentage > 5);
+      const visible = scrollPercentage > 5;
+      
+      if (visible !== lastState) {
+        lastState = visible;
+        setIsQuickEnquiryVisible(visible);
+      }
     };
-    window.addEventListener("scroll", handleScroll);
+    
+    window.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
+    
     return () => {
       window.removeEventListener("scroll", handleScroll);
       clearTimeout(timer);
     };
   }, []);
 
-  // Function to generate related product patterns
-  const generateRelatedPatterns = (itemName) => {
-    if (!itemName) return [];
-
-    const parts = itemName.trim().split(" ");
-    if (parts.length < 2) return [];
-
-    const basePattern = parts.slice(0, -1).join(" ");
-    const patterns = [basePattern];
-    const baseParts = basePattern.split(" ");
-
-    if (baseParts.length >= 3) {
-      const [year, variablePart, ...restParts] = baseParts;
-      const style = restParts.join(" ");
-
-      const isLetter = /^[A-Z]$/i.test(variablePart);
-      const isNumber = /^\d{1,2}$/.test(variablePart);
-
-      if (isLetter || isNumber) {
-        const letterVariations = Array.from({ length: 26 }, (_, i) =>
-          String.fromCharCode(65 + i)
-        );
-        letterVariations.forEach((letter) => {
-          patterns.push(`${year} ${letter} ${style}`);
-        });
-
-        for (let num = 1; num <= 99; num++) {
-          const unpaddedNum = num.toString();
-          const paddedNum = num < 10 ? `0${num}` : num.toString();
-
-          patterns.push(`${year} ${unpaddedNum} ${style}`);
-          if (paddedNum !== unpaddedNum) {
-            patterns.push(`${year} ${paddedNum} ${style}`);
-          }
-        }
-      }
-    }
-
-    if (baseParts.length >= 4) {
-      for (let i = 1; i < baseParts.length; i++) {
-        const part = baseParts[i];
-        const isLetter = /^[A-Z]$/i.test(part);
-        const isNumber = /^\d{1,2}$/.test(part);
-
-        if (isLetter || isNumber) {
-          const beforeParts = baseParts.slice(0, i);
-          const afterParts = baseParts.slice(i + 1);
-
-          const letterVariations = Array.from({ length: 26 }, (_, idx) =>
-            String.fromCharCode(65 + idx)
-          );
-          letterVariations.forEach((letter) => {
-            patterns.push([...beforeParts, letter, ...afterParts].join(" "));
-          });
-
-          for (let num = 1; num <= 99; num++) {
-            const unpaddedNum = num.toString();
-            const paddedNum = num < 10 ? `0${num}` : num.toString();
-
-            patterns.push(
-              [...beforeParts, unpaddedNum, ...afterParts].join(" ")
-            );
-            if (paddedNum !== unpaddedNum) {
-              patterns.push(
-                [...beforeParts, paddedNum, ...afterParts].join(" ")
-              );
-            }
-          }
-        }
-      }
-    }
-
-    return [...new Set(patterns)];
-  };
-
-  const findRelatedProducts = (allProducts, currentProduct) => {
-    if (!currentProduct?.item_name) return [];
-
-    const patterns = generateRelatedPatterns(currentProduct.item_name);
-    const related = [];
-
-    allProducts.forEach((prod) => {
-      if (prod.id === currentProduct.id) return;
-
-      const prodItemName = prod.item_name || "";
-      const matchesPattern = patterns.some((pattern) =>
-        prodItemName.includes(pattern)
-      );
-
-      if (matchesPattern) {
-        related.push(prod);
-      }
-    });
-
-    return related;
-  };
-
+  // Fetch product detail and color options in parallel
   useEffect(() => {
+    let active = true;
+    
     async function fetchProduct() {
       setLoading(true);
       try {
-        // Fetch single product
         const res = await fetch(`/api/products/${productId}`);
         const data = await res.json();
 
-        if (data.found && data.product) {
-          setProduct(data.product);
-          setCounts(
-            data.product.sizes ? Array(data.product.sizes.length).fill(0) : []
-          );
-
-          // Fetch related products in parallel (non-blocking)
-          fetchRelatedProducts(productId);
-        } else {
-          setProduct(null);
+        if (active) {
+          if (data.found && data.product) {
+            setProduct(data.product);
+            setCounts(
+              data.product.sizes ? Array(data.product.sizes.length).fill(0) : []
+            );
+            fetchRelatedProducts(productId);
+          } else {
+            setProduct(null);
+          }
         }
       } catch (e) {
         console.error("Error fetching product:", e);
-        setProduct(null);
+        if (active) setProduct(null);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
-    // Separate function for related products (runs in background)
     async function fetchRelatedProducts(itemCode) {
       setLoadingRelated(true);
       try {
         const relatedRes = await fetch(`/api/products/${itemCode}/related`);
         const relatedData = await relatedRes.json();
 
-        if (relatedData.success && relatedData.relatedProducts) {
-          setAvailableColors(relatedData.relatedProducts);
-        } else {
-          setAvailableColors([]);
+        if (active) {
+          if (relatedData.success && relatedData.relatedProducts) {
+            setAvailableColors(relatedData.relatedProducts);
+          } else {
+            setAvailableColors([]);
+          }
         }
       } catch (error) {
         console.error("Error fetching related products:", error);
-        setAvailableColors([]);
+        if (active) setAvailableColors([]);
       } finally {
-        setLoadingRelated(false);
+        if (active) setLoadingRelated(false);
       }
     }
 
-    if (productId) fetchProduct();
+    if (productId) {
+      fetchProduct();
+    }
+    
+    return () => {
+      active = false;
+    };
   }, [productId]);
 
-  // Fetch all product images from /api/images/[productId]?all=true and update product images
+  // Fetch all product images only once per product to avoid render loops
   useEffect(() => {
+    let active = true;
+    
     async function fetchAllProductImages() {
       if (!productId) return;
 
@@ -217,22 +143,88 @@ export default function ProductPage() {
         const response = await fetch(`/api/images/${productId}?all=true`);
         const data = await response.json();
 
-        if (data.images && data.images.length > 0) {
-          setProduct((prev) => ({
-            ...prev,
-            images: data.images,
-            image: data.images[0], // set first image as main
-          }));
+        if (active && data.images && data.images.length > 0) {
+          setProduct((prev) => {
+            if (!prev) return null;
+            return {
+              ...prev,
+              images: data.images,
+              image: data.images[0],
+              hasFetchedAllImages: true,
+            };
+          });
         }
       } catch (error) {
         console.error("Error fetching all product images:", error);
       }
     }
 
-    if (product && productId) {
+    if (product && productId && !product.hasFetchedAllImages) {
       fetchAllProductImages();
     }
-  }, [productId, product?.id]);
+    
+    return () => {
+      active = false;
+    };
+  }, [productId, product?.id, product?.hasFetchedAllImages]);
+
+  // Memoized handlers
+  const handleCount = useCallback((idx, delta) => {
+    setCounts((prev) => {
+      const updated = [...prev];
+      updated[idx] = Math.max(0, updated[idx] + delta);
+      return updated;
+    });
+  }, []);
+
+  const openLightbox = useCallback((img) => {
+    setSelectedImage(img);
+    setLightboxOpen(true);
+  }, []);
+
+  const closeLightbox = useCallback(() => {
+    setLightboxOpen(false);
+    setSelectedImage(null);
+  }, []);
+
+  const handleColorProductClick = useCallback((colorProduct) => {
+    router.push(`/ProductPage/${colorProduct.id || colorProduct.itemCode}`);
+  }, [router]);
+
+  const handleAddToCart = useCallback(() => {
+    const selectedSizes = {};
+    (product?.sizes || []).forEach((size, idx) => {
+      if (counts[idx] > 0) selectedSizes[size.label] = counts[idx];
+    });
+    if (Object.keys(selectedSizes).length > 0) {
+      addToCart(product, selectedSizes);
+      toast.success("Item added to cart successfully!");
+    } else {
+      toast.error("Please select a size before adding to cart.");
+    }
+  }, [product, counts, addToCart]);
+
+  // Status badge helper
+  const getStatusBadge = useCallback((status) => {
+    if (!status) return null;
+
+    const statusUpper = status.toUpperCase();
+
+    if (statusUpper === "READY") {
+      return (
+        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-800 border border-green-300">
+          ● READY
+        </span>
+      );
+    } else if (statusUpper === "PROCESS") {
+      return (
+        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300">
+          ● PROCESS
+        </span>
+      );
+    }
+    return null;
+  }, []);
 
   if (loading || !product) {
     return (
@@ -248,28 +240,6 @@ export default function ProductPage() {
       </div>
     );
   }
-
-  const handleCount = (idx, delta) => {
-    setCounts((prev) => {
-      const updated = [...prev];
-      updated[idx] = Math.max(0, updated[idx] + delta);
-      return updated;
-    });
-  };
-
-  const openLightbox = (img) => {
-    setSelectedImage(img);
-    setLightboxOpen(true);
-  };
-
-  const closeLightbox = () => {
-    setLightboxOpen(false);
-    setSelectedImage(null);
-  };
-
-  const handleColorProductClick = (colorProduct) => {
-    router.push(`/ProductPage/${colorProduct.id || colorProduct.itemCode}`);
-  };
 
   const totalUnits = counts.reduce((a, b) => a + b, 0);
   const totalPrice = counts.reduce(
@@ -291,41 +261,6 @@ export default function ProductPage() {
   const filteredSizes = (product.sizes || []).filter(
     (size) => size.label !== "XS" && size.label !== "6XL"
   );
-
-  const handleAddToCart = () => {
-    const selectedSizes = {};
-    (product.sizes || []).forEach((size, idx) => {
-      if (counts[idx] > 0) selectedSizes[size.label] = counts[idx];
-    });
-    if (Object.keys(selectedSizes).length > 0) {
-      addToCart(product, selectedSizes);
-      toast.success("Item added to cart successfully!");
-    } else {
-      toast.error("Please select a size before adding to cart.");
-    }
-  };
-
-  // Status badge helper
-  const getStatusBadge = (status) => {
-    if (!status) return null;
-
-    const statusUpper = status.toUpperCase();
-
-    if (statusUpper === "READY") {
-      return (
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-800 border border-green-300">
-          ● READY
-        </span>
-      );
-    } else if (statusUpper === "PROCESS") {
-      return (
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300">
-          ● PROCESS
-        </span>
-      );
-    }
-    return null;
-  };
 
   return (
     <div className={montserrat.className}>
@@ -522,18 +457,16 @@ export default function ProductPage() {
                   key={i}
                   className="w-[110px] h-[120px] sm:w-[90px] sm:h-[100px] md:w-[120px] md:h-[140px] xl:w-[170px] xl:h-[200px] rounded-[8px] xl:rounded-[10px] overflow-hidden border-2 border-[#E5E5E5] hover:border-[#021137] transition cursor-pointer"
                   onClick={() => {
-                    const targetIndex = i; // direct mapping to slide index
                     if (mainSwiperRef.current) {
-                      mainSwiperRef.current.slideTo(targetIndex);
+                      mainSwiperRef.current.slideTo(i);
                     }
                   }}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
-                      const targetIndex = i;
                       if (mainSwiperRef.current) {
-                        mainSwiperRef.current.slideTo(targetIndex);
+                        mainSwiperRef.current.slideTo(i);
                       }
                     }
                   }}
@@ -739,13 +672,11 @@ export default function ProductPage() {
                             colorProduct.title || colorProduct.website
                           }`}
                         >
-                          {/* Fallback image element that shows if background fails */}
                           <img
                             src={colorImageUrl}
                             alt={colorProduct.title || colorProduct.item_name || "Color variant"}
                             className="w-full h-full object-cover"
                             onError={(e) => {
-                              // Try fallback API route if CloudFront fails
                               const fallbackUrl = `/api/images/${colorProduct.itemCode || colorProduct.id}`;
                               if (e.target.src !== fallbackUrl) {
                                 e.target.src = fallbackUrl;

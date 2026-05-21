@@ -1,6 +1,5 @@
 "use client";
-import React, { useState, useRef, useEffect } from "react";
-// import { products as mockProducts } from "@/lib/products";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 
 const CARDS_PER_VIEW = 4;
@@ -17,6 +16,71 @@ function getCardsPerView() {
   return 4;
 }
 
+// Memoized card rendering component for the carousel
+const YouMayLikeCard = React.memo(({ card, hasError, onError }) => {
+  return (
+    <Link href={`/ProductPage/${card.id}`} tabIndex={0}>
+      <div className="flex-shrink-0 snap-start" style={{ width: "clamp(200px, 20vw, 280px)" }}>
+        {/* Card Image */}
+        <div
+          className="w-full relative overflow-hidden"
+          style={{
+            height: "clamp(240px, 60vw, 400px)",
+            borderRadius: "12px 12px 0px 0px",
+            aspectRatio: "1/1",
+          }}
+        >
+          {hasError ? (
+            <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+              <span className="text-gray-500 text-sm">Image Unavailable</span>
+            </div>
+          ) : (
+            <img
+              src={card.image}
+              alt={card.title || "Product"}
+              className="w-full h-full object-cover"
+              style={{ objectPosition: "center" }}
+              onError={onError}
+              loading="lazy"
+            />
+          )}
+        </div>
+        {/* Caption */}
+        <div
+          className="flex justify-between items-center px-2 sm:px-3"
+          style={{
+            height: "clamp(70px, 18vw, 82px)",
+            borderRadius: "0px 0px 12px 12px",
+            border: "0.5px solid #223C7C",
+            background: "#FFF",
+            alignSelf: "stretch",
+          }}
+        >
+          <div className="flex-1 min-w-0">
+            <img
+              src="/aeromen-card-img.png"
+              alt="Aeromen"
+              className="h-3 sm:h-4 mb-1"
+            />
+            <div
+              className="text-sm sm:text-base font-medium text-[#021137] mb-0.5 break-words leading-snug"
+              title={card.title}
+              style={{ wordBreak: "break-word" }}
+            >
+              {card.title}
+            </div>
+            <div className="flex items-center gap-1 sm:gap-2 text-sm sm:text-base mt-1">
+              <span className="font-bold text-black">₹{card.price}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+});
+
+YouMayLikeCard.displayName = "YouMayLikeCard";
+
 export default function YouMayLike({ category, excludeId }) {
   const [cards, setCards] = useState([]);
   const [startIdx, setStartIdx] = useState(0);
@@ -24,30 +88,7 @@ export default function YouMayLike({ category, excludeId }) {
   const [imageErrors, setImageErrors] = useState({});
   const scrollContainerRef = useRef(null);
 
-  // Fetch recommended products (cached by API)
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function load() {
-      try {
-        const res = await fetch(
-          `/api/products?random=1&limit=${FETCH_LIMIT}`,
-          { signal: controller.signal }
-        );
-        if (!res.ok) throw new Error("fetch failed");
-        const data = await res.json();
-        const products = data.products || [];
-        setCards(pickYouMayLike(products));
-      } catch {
-        setCards([]); // silent fail -> empty list
-      }
-    }
-
-    load();
-    return () => controller.abort();
-  }, [category, excludeId]);
-
-  function pickYouMayLike(arr) {
+  const pickYouMayLike = useCallback((arr) => {
     // Normalize category for comparison
     const normalizedCategory = category?.toLowerCase().trim();
     
@@ -94,7 +135,30 @@ export default function YouMayLike({ category, excludeId }) {
         price,
       };
     });
-  }
+  }, [category, excludeId]);
+
+  // Fetch recommended products (cached by API)
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function load() {
+      try {
+        const res = await fetch(
+          `/api/products?random=1&limit=${FETCH_LIMIT}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) throw new Error("fetch failed");
+        const data = await res.json();
+        const products = data.products || [];
+        setCards(pickYouMayLike(products));
+      } catch {
+        setCards([]); // silent fail -> empty list
+      }
+    }
+
+    load();
+    return () => controller.abort();
+  }, [pickYouMayLike]);
 
   // Responsive cards-per-view
   useEffect(() => {
@@ -104,16 +168,17 @@ export default function YouMayLike({ category, excludeId }) {
     return () => window.removeEventListener("resize", handler);
   }, []);
 
-  const handlePrev = () => setStartIdx((prev) => Math.max(0, prev - 1));
-  const handleNext = () =>
+  const handlePrev = useCallback(() => setStartIdx((prev) => Math.max(0, prev - 1)), []);
+  
+  const handleNext = useCallback(() =>
     setStartIdx((prev) =>
       prev < Math.max(0, cards.length - cardsPerView) ? prev + 1 : prev
-    );
+    ), [cards.length, cardsPerView]);
 
-  const handleDotClick = (idx) => setStartIdx(idx);
+  const handleDotClick = useCallback((idx) => setStartIdx(idx), []);
 
-  const handleImageError = (cardId) =>
-    setImageErrors((prev) => ({ ...prev, [cardId]: true }));
+  const handleImageError = useCallback((cardId) =>
+    setImageErrors((prev) => ({ ...prev, [cardId]: true })), []);
 
   // Scroll to active card
   useEffect(() => {
@@ -145,8 +210,11 @@ export default function YouMayLike({ category, excludeId }) {
         if (newIdx !== startIdx) setStartIdx(newIdx);
       }, 120);
     };
-    container.addEventListener("scroll", handleScroll);
-    return () => container.removeEventListener("scroll", handleScroll);
+    container.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      clearTimeout(t);
+      container.removeEventListener("scroll", handleScroll);
+    };
   }, [startIdx, cardsPerView]);
 
   const dotCount = Math.max(1, cards.length - cardsPerView + 1);
@@ -207,62 +275,12 @@ export default function YouMayLike({ category, excludeId }) {
           className="flex gap-4 w-full overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-hide"
         >
           {cards.map((card) => (
-            <Link key={card.id} href={`/ProductPage/${card.id}`} tabIndex={0}>
-              <div className="flex-shrink-0 snap-start" style={{ width: "clamp(200px, 20vw, 280px)" }}>
-                {/* Card Image */}
-                <div
-                  className="w-full relative overflow-hidden"
-                  style={{
-                    height: "clamp(240px, 60vw, 400px)",
-                    borderRadius: "12px 12px 0px 0px",
-                    aspectRatio: "1/1",
-                  }}
-                >
-                  {imageErrors[card.id] ? (
-                    <div className="w-full h-full bg-gray-200 flex items-center justify-center">
-                      <span className="text-gray-500 text-sm">Image Unavailable</span>
-                    </div>
-                  ) : (
-                    <img
-                      src={card.image}
-                      alt={card.title || "Product"}
-                      className="w-full h-full object-cover"
-                      style={{ objectPosition: "center" }}
-                      onError={() => handleImageError(card.id)}
-                    />
-                  )}
-                </div>
-                {/* Caption */}
-                <div
-                  className="flex justify-between items-center px-2 sm:px-3"
-                  style={{
-                    height: "clamp(70px, 18vw, 82px)",
-                    borderRadius: "0px 0px 12px 12px",
-                    border: "0.5px solid #223C7C",
-                    background: "#FFF",
-                    alignSelf: "stretch",
-                  }}
-                >
-                  <div className="flex-1 min-w-0">
-                    <img
-                      src="/aeromen-card-img.png"
-                      alt="Aeromen"
-                      className="h-3 sm:h-4 mb-1"
-                    />
-                    <div
-                      className="text-sm sm:text-base font-medium text-[#021137] mb-0.5 break-words leading-snug"
-                      title={card.title}
-                      style={{ wordBreak: "break-word" }}
-                    >
-                      {card.title}
-                    </div>
-                    <div className="flex items-center gap-1 sm:gap-2 text-sm sm:text-base mt-1">
-                      <span className="font-bold text-black">₹{card.price}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </Link>
+            <YouMayLikeCard
+              key={card.id}
+              card={card}
+              hasError={!!imageErrors[card.id]}
+              onError={() => handleImageError(card.id)}
+            />
           ))}
         </div>
 

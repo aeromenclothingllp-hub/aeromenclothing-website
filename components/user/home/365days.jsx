@@ -1,6 +1,87 @@
 "use client";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
+
+// 1. Extracted and memoized individual product card to minimize parent render cycles
+const ProductCard = React.memo(({ card, imageError, onImageError }) => {
+  return (
+    <Link
+      href={`/ProductPage/${card.id}`}
+      className="flex flex-col shadow-md border border-gray-200 rounded-[12px] bg-white snap-center cursor-pointer hover:shadow-lg transition-shadow"
+      style={{
+        width: "clamp(180px, 45vw, 307px)",
+        minWidth: "clamp(180px, 45vw, 307px)",
+        flexShrink: 0,
+      }}
+    >
+      {/* Card Image */}
+      <div
+        className="w-full overflow-hidden relative"
+        style={{
+          height: "clamp(240px, 60vw, 400px)",
+          alignSelf: "stretch",
+          borderRadius: "12px 12px 0px 0px",
+          aspectRatio: "1/1",
+        }}
+      >
+        {imageError ? (
+          <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+            <span className="text-gray-500 text-sm">
+              Image Unavailable
+            </span>
+          </div>
+        ) : (
+          <img
+            src={card.image}
+            alt={card.title}
+            className="w-full h-full object-cover bg-gray-50"
+            loading="lazy"
+            decoding="async"
+            style={{
+              objectFit: "cover",
+              objectPosition: "center",
+            }}
+            onError={() => onImageError(card.id)}
+          />
+        )}
+      </div>
+
+      {/* Caption */}
+      <div
+        className="flex justify-between items-center px-2 sm:px-3"
+        style={{
+          height: "clamp(70px, 18vw, 82px)",
+          borderRadius: "0px 0px 12px 12px",
+          border: "0.5px solid #223C7C",
+          background: "#FFF",
+          alignSelf: "stretch",
+        }}
+      >
+        <div className="flex-1 min-w-0">
+          <img
+            src="/aeromen-card-img.png"
+            alt="Aeromen"
+            className="h-3 sm:h-4 mb-1"
+            loading="lazy"
+          />
+          <div
+            className="text-sm sm:text-base font-medium text-[#021137] mb-0.5 break-words leading-snug"
+            title={card.title}
+            style={{ wordBreak: "break-word" }}
+          >
+            {card.title}
+          </div>
+          <div className="flex items-center gap-1 sm:gap-2 text-sm sm:text-base mt-1">
+            <span className="font-bold" style={{ color: "#021137" }}>
+              ₹{card.price}
+            </span>
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+});
+ProductCard.displayName = "ProductCard";
 
 export default function Days365() {
   const [cards, setCards] = useState([]);
@@ -31,8 +112,7 @@ export default function Days365() {
   useEffect(() => {
     async function fetchProducts() {
       try {
-        // Use server-side randomization for better performance
-        const res = await fetch("/api/products?limit=8&random=true", {
+        const res = await fetch("/api/products?limit=8&random=true&segment=365days", {
           headers: {
             "Cache-Control": "public, max-age=300",
           },
@@ -42,7 +122,6 @@ export default function Days365() {
 
         const data = await res.json();
 
-        // Map products efficiently - no client-side shuffling needed
         const products = (data.products || []).map((p, i) => ({
           id: p.id || p.itemCode || i,
           image: p.image || `/api/images/${p.itemCode || p.id}`,
@@ -62,25 +141,26 @@ export default function Days365() {
     }
 
     fetchProducts();
-  }, []); // Only run once
+  }, []);
 
   const totalCards = cards.length + 1; // +1 for the "Show More" card
 
-  const handlePrev = () => {
+  // Memoize event handlers to keep reference stability for rendering
+  const handlePrev = useCallback(() => {
     setStartIdx((prev) => Math.max(0, prev - 1));
-  };
+  }, []);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     setStartIdx((prev) => (prev < totalCards - cardsPerView ? prev + 1 : prev));
-  };
+  }, [totalCards, cardsPerView]);
 
-  const handleDotClick = (idx) => {
+  const handleDotClick = useCallback((idx) => {
     setStartIdx(idx);
-  };
+  }, []);
 
-  const handleImageError = (cardId) => {
+  const handleImageError = useCallback((cardId) => {
     setImageErrors((prev) => ({ ...prev, [cardId]: true }));
-  };
+  }, []);
 
   // Smooth scroll to the target position
   useEffect(() => {
@@ -215,81 +295,12 @@ export default function Days365() {
           style={{ scrollBehavior: "smooth" }}
         >
           {cards.map((card) => (
-            <Link
+            <ProductCard
               key={card.id}
-              href={`/ProductPage/${card.id}`}
-              className="flex flex-col shadow-md border border-gray-200 rounded-[12px] bg-white snap-center cursor-pointer hover:shadow-lg transition-shadow"
-              style={{
-                width: "clamp(180px, 45vw, 307px)",
-                minWidth: "clamp(180px, 45vw, 307px)",
-                flexShrink: 0,
-              }}
-            >
-              {/* Card Image */}
-              <div
-                className="w-full overflow-hidden relative"
-                style={{
-                  height: "clamp(240px, 60vw, 400px)",
-                  alignSelf: "stretch",
-                  borderRadius: "12px 12px 0px 0px",
-                  aspectRatio: "1/1",
-                }}
-              >
-                {imageErrors[card.id] ? (
-                  <div className="w-full h-full bg-gray-200 flex items-center justify-center">
-                    <span className="text-gray-500 text-sm">
-                      Image Unavailable
-                    </span>
-                  </div>
-                ) : (
-                  <img
-                    src={card.image}
-                    alt={card.title}
-                    className="w-full h-full object-cover bg-gray-50"
-                    loading="lazy"
-                    decoding="async"
-                    style={{
-                      objectFit: "cover",
-                      objectPosition: "center",
-                    }}
-                    onError={() => handleImageError(card.id)}
-                  />
-                )}
-              </div>
-
-              {/* Caption */}
-              <div
-                className="flex justify-between items-center px-2 sm:px-3"
-                style={{
-                  height: "clamp(70px, 18vw, 82px)",
-                  borderRadius: "0px 0px 12px 12px",
-                  border: "0.5px solid #223C7C",
-                  background: "#FFF",
-                  alignSelf: "stretch",
-                }}
-              >
-                <div className="flex-1 min-w-0">
-                  <img
-                    src="aeromen-card-img.png"
-                    alt="Aeromen"
-                    className="h-3 sm:h-4 mb-1"
-                    loading="lazy"
-                  />
-                  <div
-                    className="text-sm sm:text-base font-medium text-[#021137] mb-0.5 break-words leading-snug"
-                    title={card.title}
-                    style={{ wordBreak: "break-word" }}
-                  >
-                    {card.title}
-                  </div>
-                  <div className="flex items-center gap-1 sm:gap-2 text-sm sm:text-base mt-1">
-                    <span className="font-bold" style={{ color: "#021137" }}>
-                      ₹{card.price}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </Link>
+              card={card}
+              imageError={imageErrors[card.id]}
+              onImageError={handleImageError}
+            />
           ))}
 
           {/* Show More Card */}
@@ -388,7 +399,7 @@ export default function Days365() {
             length: Math.max(1, totalCards - cardsPerView + 1),
           }).map((_, idx) => (
             <span
-              key={idx} 
+              key={idx}
               onClick={() => handleDotClick(idx)}
               className={`w-2 h-2 rounded-full cursor-pointer transition-colors ${
                 startIdx === idx ? "bg-[#021137]" : "bg-gray-300"

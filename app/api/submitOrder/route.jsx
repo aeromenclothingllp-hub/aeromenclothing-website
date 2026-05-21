@@ -10,6 +10,21 @@ import {
 import { generateOrderPDFBuffer } from "@/lib/alternativePDFGenerator";
 import { uploadPDFToSupabase } from "@/lib/pdfStorageService";
 
+// Environment-conditional logger to reduce stdout I/O overhead in production
+const devLog = (...args) => {
+  if (process.env.NODE_ENV !== "production") {
+    console.log(...args);
+  }
+};
+
+// Validate phone number format safely
+const isValidPhoneNumber = (phone) => {
+  if (!phone || typeof phone !== "string") return false;
+  const clean = phone.replace(/\D/g, "");
+  // Must be 10 digits, or 12 digits starting with 91, or 11 digits starting with 0
+  return clean.length === 10 || (clean.length === 12 && clean.startsWith("91")) || (clean.length === 11 && clean.startsWith("0"));
+};
+
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
@@ -23,10 +38,10 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 
 export async function POST(request) {
   try {
-    console.log("🚀 API called - parsing request body...");
+    devLog("🚀 API called - parsing request body...");
 
     const body = await request.json();
-    console.log(
+    devLog(
       "📥 Full request body received:",
       JSON.stringify(body, null, 2)
     );
@@ -40,11 +55,11 @@ export async function POST(request) {
       unavailableItems = [],
     } = body;
 
-    console.log("🔍 Extracted unavailable items from request:");
-    console.log("Type:", typeof unavailableItems);
-    console.log("Array?", Array.isArray(unavailableItems));
-    console.log("Length:", unavailableItems.length);
-    console.log("Content:", JSON.stringify(unavailableItems, null, 2));
+    devLog("🔍 Extracted unavailable items from request:");
+    devLog("Type:", typeof unavailableItems);
+    devLog("Array?", Array.isArray(unavailableItems));
+    devLog("Length:", unavailableItems.length);
+    devLog("Content:", JSON.stringify(unavailableItems, null, 2));
 
     // Validate required fields
     if (!form) {
@@ -79,13 +94,26 @@ export async function POST(request) {
     }
 
     // Prepare order data
-    console.log("📝 Preparing order data with unavailable items...");
+    devLog("📝 Preparing order data with unavailable items...");
 
-    // Get current IST time
-    // Calculate IST time by adding 5 hours 30 minutes to UTC
+    // Get current IST time safely using Intl.DateTimeFormat (avoiding manual offsets)
     const now = new Date();
-    const istOffset = 5.5 * 60 * 60 * 1000; // 5.5 hours in milliseconds
-    const istTime = new Date(now.getTime() + istOffset);
+    const formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false
+    });
+    const parts = formatter.formatToParts(now);
+    const partMap = {};
+    parts.forEach(p => {
+      partMap[p.type] = p.value;
+    });
+    const istTimeStr = `${partMap.year}-${partMap.month}-${partMap.day}T${partMap.hour}:${partMap.minute}:${partMap.second}+05:30`;
 
     const orderData = {
       form_type: "Order Form",
@@ -94,7 +122,7 @@ export async function POST(request) {
       email: form.email || "",
       message: form.requirements || null,
       status: "New",
-      created_at: istTime.toISOString(),
+      created_at: istTimeStr,
       additional_requirements: form.requirements,
 
       cart_items: cart.map((item) => ({
@@ -130,17 +158,17 @@ export async function POST(request) {
       unavailable_items: unavailableItems,
     };
 
-    console.log("📊 Prepared order data:");
-    console.log("Cart items count:", orderData.cart_items.length);
-    console.log("Phone 1:", orderData.phone);
-    console.log("Phone 2:", orderData.phone_2);
-    console.log(
+    devLog("📊 Prepared order data:");
+    devLog("Cart items count:", orderData.cart_items.length);
+    devLog("Phone 1:", orderData.phone);
+    devLog("Phone 2:", orderData.phone_2);
+    devLog(
       "Unavailable items field:",
       JSON.stringify(orderData.unavailable_items, null, 2)
     );
 
     // Insert into Supabase
-    console.log("💾 Inserting into Supabase...");
+    devLog("💾 Inserting into Supabase...");
     const { data, error } = await supabase
       .from("form_responses")
       .insert([orderData])
@@ -157,8 +185,8 @@ export async function POST(request) {
       );
     }
 
-    console.log("✅ Order inserted successfully!");
-    console.log("📋 Inserted data ID:", data[0]?.id);
+    devLog("✅ Order inserted successfully!");
+    devLog("📋 Inserted data ID:", data[0]?.id);
 
     const bookingId = `BK${String(data[0]?.id).padStart(6, "0")}`;
     const orderDate = new Date(data[0].created_at).toLocaleDateString("en-IN");
@@ -179,99 +207,107 @@ export async function POST(request) {
 
     try {
       // 1. Generate professional PDF
-      console.log("📄 Generating PDF...");
+      devLog("📄 Generating PDF...");
       const pdfBuffer = await generateOrderPDFBuffer(completeOrderData);
       const fileName = `order-${bookingId}-${Date.now()}.pdf`;
 
       // 2. Upload PDF to storage
-      console.log("☁️ Uploading PDF to storage...");
+      devLog("☁️ Uploading PDF to storage...");
       const uploadResult = await uploadPDFToSupabase(pdfBuffer, fileName);
 
       if (uploadResult.success) {
-        console.log("✅ PDF uploaded successfully:", uploadResult.url);
+        devLog("✅ PDF uploaded successfully:", uploadResult.url);
+
+        const sendPromises = [];
 
         // 3. Send WhatsApp message with PDF to PRIMARY phone number
-        console.log("📱 Sending WhatsApp to PRIMARY phone:", form.phone);
-        const whatsappResult1 = await sendWhatsAppWithPDF(
-          form.phone,
-          form.shop,
-          bookingId,
-          orderDate,
-          uploadResult.url,
-          `AEROMEN-Order-${bookingId}.pdf`
-        );
-
-        whatsappResults.phone1 = {
-          sent: whatsappResult1.success,
-          messageId: whatsappResult1.messageId,
-        };
-
-        if (whatsappResult1.success) {
-          console.log("✅ WhatsApp sent to PRIMARY phone successfully");
+        if (form.phone && isValidPhoneNumber(form.phone)) {
+          const sendToPrimary = async () => {
+            devLog("📱 Sending WhatsApp to PRIMARY phone:", form.phone);
+            const res = await sendWhatsAppWithPDF(
+              form.phone,
+              form.shop,
+              bookingId,
+              orderDate,
+              uploadResult.url,
+              `AEROMEN-Order-${bookingId}.pdf`
+            );
+            whatsappResults.phone1 = {
+              sent: res.success,
+              messageId: res.messageId,
+            };
+            if (res.success) {
+              devLog("✅ WhatsApp sent to PRIMARY phone successfully");
+            } else {
+              console.error("❌ Failed to send WhatsApp to PRIMARY phone:", res.error);
+            }
+          };
+          sendPromises.push(sendToPrimary());
         } else {
-          console.error(
-            "❌ Failed to send WhatsApp to PRIMARY phone:",
-            whatsappResult1.error
-          );
+          console.error("❌ Invalid primary phone number:", form.phone);
+          whatsappResults.phone1 = { sent: false, messageId: null };
         }
-
-        // ADD DELAY HERE (1-1.5 seconds)
-        await new Promise(resolve => setTimeout(resolve, 1500));
 
         // 4. Send WhatsApp message with PDF to SECONDARY phone number (if provided)
         if (form.phone2 && form.phone2.trim()) {
-          console.log("📱 Sending WhatsApp to SECONDARY phone:", form.phone2);
-          const whatsappResult2 = await sendWhatsAppWithPDF(
-            form.phone2,
-            form.shop,
-            bookingId,
-            orderDate,
-            uploadResult.url,
-            `AEROMEN-Order-${bookingId}.pdf`
-          );
-
-          whatsappResults.phone2 = {
-            sent: whatsappResult2.success,
-            messageId: whatsappResult2.messageId,
-          };
-
-          if (whatsappResult2.success) {
-            console.log("✅ WhatsApp sent to SECONDARY phone successfully");
+          if (isValidPhoneNumber(form.phone2)) {
+            const sendToSecondary = async () => {
+              devLog("📱 Sending WhatsApp to SECONDARY phone:", form.phone2);
+              const res = await sendWhatsAppWithPDF(
+                form.phone2,
+                form.shop,
+                bookingId,
+                orderDate,
+                uploadResult.url,
+                `AEROMEN-Order-${bookingId}.pdf`
+              );
+              whatsappResults.phone2 = {
+                sent: res.success,
+                messageId: res.messageId,
+              };
+              if (res.success) {
+                devLog("✅ WhatsApp sent to SECONDARY phone successfully");
+              } else {
+                console.error("❌ Failed to send WhatsApp to SECONDARY phone:", res.error);
+              }
+            };
+            sendPromises.push(sendToSecondary());
           } else {
-            console.error(
-              "❌ Failed to send WhatsApp to SECONDARY phone:",
-              whatsappResult2.error
-            );
+            console.error("❌ Invalid secondary phone number:", form.phone2);
+            whatsappResults.phone2 = { sent: false, messageId: null };
           }
         }
 
-        // ADD ANOTHER DELAY HERE
-        await new Promise(resolve => setTimeout(resolve, 1500));
-
         // 5. Always send WhatsApp message with PDF to FIXED phone number
-        console.log("📱 Sending WhatsApp to FIXED phone:", ADMIN_PHONE_NUMBER);
-        const whatsappResultFixed = await sendWhatsAppWithPDF(
-          ADMIN_PHONE_NUMBER,
-          form.shop,
-          bookingId,
-          orderDate,
-          uploadResult.url,
-          `AEROMEN-Order-${bookingId}.pdf`
-        );
-
-        whatsappResults.fixedPhone = {
-          sent: whatsappResultFixed.success,
-          messageId: whatsappResultFixed.messageId,
-        };
-
-        if (whatsappResultFixed.success) {
-          console.log("✅ WhatsApp sent to FIXED phone successfully");
+        if (ADMIN_PHONE_NUMBER && isValidPhoneNumber(ADMIN_PHONE_NUMBER)) {
+          const sendToFixed = async () => {
+            devLog("📱 Sending WhatsApp to FIXED phone:", ADMIN_PHONE_NUMBER);
+            const res = await sendWhatsAppWithPDF(
+              ADMIN_PHONE_NUMBER,
+              form.shop,
+              bookingId,
+              orderDate,
+              uploadResult.url,
+              `AEROMEN-Order-${bookingId}.pdf`
+            );
+            whatsappResults.fixedPhone = {
+              sent: res.success,
+              messageId: res.messageId,
+            };
+            if (res.success) {
+              devLog("✅ WhatsApp sent to FIXED phone successfully");
+            } else {
+              console.error("❌ Failed to send WhatsApp to FIXED phone:", res.error);
+            }
+          };
+          sendPromises.push(sendToFixed());
         } else {
-          console.error(
-            "❌ Failed to send WhatsApp to FIXED phone:",
-            whatsappResultFixed.error
-          );
+          console.error("❌ Invalid fixed admin phone number:", ADMIN_PHONE_NUMBER);
+          whatsappResults.fixedPhone = { sent: false, messageId: null };
         }
+
+        // Await all sends in parallel (no blocking sequential delays)
+        await Promise.all(sendPromises);
 
         // Update database with PDF URL and WhatsApp status
         await supabase
@@ -289,52 +325,70 @@ export async function POST(request) {
         console.error("❌ Failed to upload PDF:", uploadResult.error);
 
         // Still try to send WhatsApp message without PDF (fallback)
-        console.log("📱 Sending WhatsApp messages without PDF...");
+        devLog("📱 Sending WhatsApp messages without PDF...");
+        const fallbackPromises = [];
 
-        // Send to primary phone
-        const whatsappResult1 = await sendWhatsAppMessage(
-          form.phone,
-          form.shop,
-          bookingId,
-          orderDate
-        );
-        whatsappResults.phone1 = {
-          sent: whatsappResult1.success,
-          messageId: whatsappResult1.messageId,
-        };
-
-        // Send to secondary phone if provided
-        if (form.phone2 && form.phone2.trim()) {
-          const whatsappResult2 = await sendWhatsAppMessage(
-            form.phone2,
-            form.shop,
-            bookingId,
-            orderDate
-          );
-          whatsappResults.phone2 = {
-            sent: whatsappResult2.success,
-            messageId: whatsappResult2.messageId,
+        // Primary phone
+        if (form.phone && isValidPhoneNumber(form.phone)) {
+          const fallbackToPrimary = async () => {
+            const res = await sendWhatsAppMessage(
+              form.phone,
+              form.shop,
+              bookingId,
+              orderDate
+            );
+            whatsappResults.phone1 = {
+              sent: res.success,
+              messageId: res.messageId,
+            };
           };
+          fallbackPromises.push(fallbackToPrimary());
+        }
+
+        // Secondary phone if provided
+        if (form.phone2 && form.phone2.trim()) {
+          if (isValidPhoneNumber(form.phone2)) {
+            const fallbackToSecondary = async () => {
+              const res = await sendWhatsAppMessage(
+                form.phone2,
+                form.shop,
+                bookingId,
+                orderDate
+              );
+              whatsappResults.phone2 = {
+                sent: res.success,
+                messageId: res.messageId,
+              };
+            };
+            fallbackPromises.push(fallbackToSecondary());
+          }
         }
 
         // Always send to fixed phone number (even without PDF)
-        const whatsappResultFixed = await sendWhatsAppMessage(
-          ADMIN_PHONE_NUMBER,
-          form.shop,
-          bookingId,
-          orderDate
-        );
-        whatsappResults.fixedPhone = {
-          sent: whatsappResultFixed.success,
-          messageId: whatsappResultFixed.messageId,
-        };
+        if (ADMIN_PHONE_NUMBER && isValidPhoneNumber(ADMIN_PHONE_NUMBER)) {
+          const fallbackToFixed = async () => {
+            const res = await sendWhatsAppMessage(
+              ADMIN_PHONE_NUMBER,
+              form.shop,
+              bookingId,
+              orderDate
+            );
+            whatsappResults.fixedPhone = {
+              sent: res.success,
+              messageId: res.messageId,
+            };
+          };
+          fallbackPromises.push(fallbackToFixed());
+        }
+
+        await Promise.all(fallbackPromises);
 
         if (
           whatsappResults.phone1.sent ||
           whatsappResults.phone2.sent ||
           whatsappResults.fixedPhone.sent
         ) {
-          console.log("✅ WhatsApp message(s) sent (without PDF)");
+          devLog("✅ WhatsApp message(s) sent (without PDF)");
           await supabase
             .from("form_responses")
             .update({
@@ -387,8 +441,8 @@ export async function POST(request) {
       whatsappSentToFixed: whatsappResults.fixedPhone.sent,
     };
 
-    console.log("🎉 Final API response:", response);
-    console.log(
+    devLog("🎉 Final API response:", response);
+    devLog(
       "📊 Unavailable items that should be in admin:",
       JSON.stringify(unavailableItems, null, 2)
     );

@@ -1,8 +1,8 @@
-"use client";
+// Server Component — no hooks used directly in this component.
+// All interactive children (JourneyTimeline etc.) retain their own "use client".
 import React from "react";
 import Herowws from "@/components/user/whoweserve/herowws";
 import Footer from "@/components/shared/Footer";
-import { Montserrat } from "next/font/google";
 import {
   Building2,
   Users,
@@ -35,13 +35,23 @@ import {
   MdCheckCircleOutline,
 } from "react-icons/md";
 import Image from "next/image";
-import Head from "next/head";
 
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-montserrat",
-});
+// ─── SEO Metadata ───────────────────────────────────────────────────────────
+export const metadata = {
+  title: "About Us - 30+ Years of B2B Shirt Manufacturing Excellence",
+  description:
+    "Discover Aeromen's journey from a small tailoring shop in 1991 to a trusted B2B shirt manufacturer. 2.5M+ shirts delivered, 1000+ retailers served. Premium shirts, private label & uniform supply with nationwide delivery.",
+  alternates: {
+    canonical: "https://www.aeromenclothing.com/AboutUs",
+  },
+  openGraph: {
+    title: "About Aeromen — India's Trusted B2B Shirt Manufacturer Since 1991",
+    description:
+      "30+ years of crafting premium shirts. 500+ workers, 5+ modern units, 40,000+ shirts monthly. Trusted by 1000+ retailers across India.",
+    url: "https://www.aeromenclothing.com/AboutUs",
+  },
+};
+// ────────────────────────────────────────────────────────────────────────────
 
 const STATIC_ASSETS_BASE_URL = process.env.NEXT_PUBLIC_STATIC_ASSETS_URL;
 // Add this helper at the top (after your other helpers)
@@ -141,19 +151,12 @@ export default function Aboutus() {
   ];
 
   return (
-    <div className={`min-h-screen ${montserrat.variable}`}>
-      <Head>
-        <title>About Aeromen – 30+ Years of B2B Shirt Manufacturing Excellence in India</title>
-        <meta
-          name="description"
-          content="Discover Aeromen’s journey from a small tailoring shop in 1991 to a trusted B2B shirt manufacturer. Premium shirts, private label, and uniform supply with nationwide delivery."
-        />
-      </Head>
+    <div className="min-h-screen font-[var(--font-montserrat)]">
       {/* Hero Section */}
       <Herowws />
       {/* Main H1 for SEO */}
       <h1 className="sr-only">
-        About Aeromen – India’s Trusted B2B Shirt Manufacturer Since 1991
+        About Aeromen – India's Trusted B2B Shirt Manufacturer Since 1991
       </h1>
       {/* Stats Section */}
       <section
@@ -363,9 +366,9 @@ export default function Aboutus() {
           >
             Quality First: Every stitch perfected
             <br />
-            Innovation: Modern fabric & fit technology
+            Innovation: Modern fabric &amp; fit technology
             <br />
-            Sustainability: Ethical & responsible practices
+            Sustainability: Ethical &amp; responsible practices
             <br />
             Customer Focus: Building lasting partnerships
           </span>
@@ -427,14 +430,14 @@ export default function Aboutus() {
           <div className="grid grid-cols-2 md:flex md:flex-row gap-4 md:gap-6 lg:gap-6 w-full lg:ml-8">
             <Image
               src={getAboutUsImageUrl("5.jpg")}
-              alt="Quality check"
+              alt="Quality check at Aeromen factory"
               width={632}
               height={316}
               className="h-32 md:h-64 lg:h-[316px] w-full md:w-auto lg:w-[632px] object-cover rounded-2xl"
             />
             <Image
               src={getAboutUsImageUrl("6.jpg")}
-              alt="Shirts on hangers"
+              alt="Shirts on hangers at Aeromen warehouse"
               width={632}
               height={316}
               className="h-32 md:h-64 lg:h-[316px] w-full md:w-auto lg:w-[632px] object-cover rounded-2xl"
@@ -444,21 +447,21 @@ export default function Aboutus() {
           <div className="grid grid-cols-3 md:flex md:flex-row gap-4 md:gap-6 lg:gap-6 w-full">
             <Image
               src={getAboutUsImageUrl("7.jpg")}
-              alt="Large factory floor"
+              alt="Large factory floor at Aeromen Clothing"
               width={413}
               height={316}
               className="h-32 md:h-64 lg:h-[316px] w-full md:w-auto lg:w-[413px] object-cover rounded-2xl"
             />
             <Image
               src={getAboutUsImageUrl("8.jpg")}
-              alt="Fabric rolls"
+              alt="Premium fabric rolls at Aeromen manufacturing unit"
               width={413}
               height={316}
               className="h-32 md:h-64 lg:h-[316px] w-full md:w-auto lg:w-[413px] object-cover rounded-2xl"
             />
             <Image
               src={getAboutUsImageUrl("9.jpg")}
-              alt="Closeup sewing"
+              alt="Close-up of skilled sewing at Aeromen"
               width={413}
               height={316}
               className="h-32 md:h-64 lg:h-[316px] w-full md:w-auto lg:w-[413px] object-cover rounded-2xl"
@@ -611,7 +614,7 @@ export default function Aboutus() {
             color: "#021137",
           }}
         >
-          Our Scale & Capacity
+          Our Scale &amp; Capacity
         </h2>
         <div className="grid grid-cols-2 md:flex md:flex-row gap-3 md:gap-6 lg:gap-[27px] w-full justify-center">
           {/* Card 1 */}
@@ -704,255 +707,6 @@ export default function Aboutus() {
           </div>
         </div>
       </section>
-      {/* Meet Our Leadership Team Section */}
-      <section className="w-full flex flex-col items-center mx-auto mb-12 md:mb-16 lg:mb-16 px-4 md:px-6 lg:px-8">
-        <h2
-          className="text-[#021137] text-center font-montserrat text-3xl md:text-4xl lg:text-[52px] font-bold leading-tight md:leading-tight lg:leading-[56px] tracking-tight lg:tracking-[-2.08px] mb-4 md:mb-6 lg:mb-6"
-          style={{
-            fontFamily: "Montserrat",
-            fontWeight: 700,
-            color: "#021137",
-          }}
-        >
-          Meet Our Leadership Team
-        </h2>
-        <p
-          className="text-[#021137] text-center font-montserrat text-sm md:text-base lg:text-[18px] font-normal leading-relaxed md:leading-relaxed lg:leading-[30px] max-w-4xl mb-10 md:mb-12 lg:mb-14"
-          style={{
-            fontFamily: "Montserrat",
-            fontWeight: 400,
-            color: "#021137",
-          }}
-        >
-          Aeromen's success is built on more than just fabric and stitching—it's
-          built on leadership. Our core team brings decades of industry insight,
-          operational excellence, and a passion for quality that drives every
-          decision. From strategy to shop floor, their vision shapes the brand
-          that thousands of retailers trust today.
-        </p>
-        <div className="flex w-full max-w-7xl flex-col items-center gap-16 md:gap-20 lg:gap-[87px]">
-          {/* Leadership team layout - mobile: 1-2-2, desktop: single row */}
-          <div className="flex flex-col lg:flex-row justify-center items-center lg:items-end relative w-full gap-6 md:gap-12 lg:gap-0 mt-6 md:mt-8 lg:mt-8">
-            {/* First row - Center member (highlighted) - Mobile only */}
-            <div className="relative z-30 lg:z-30 flex flex-col items-center lg:hidden order-3 lg:order-3">
-              <div className="bg-white rounded-2xl shadow-xl px-4 md:px-8 lg:px-8 py-2 md:py-4 lg:py-3 mb-2 md:mb-4 lg:mb-3 font-montserrat font-bold text-sm md:text-lg lg:text-[18px] text-[#021137] text-center">
-                Jenny Wilson
-                <br />
-                <span className="font-normal text-xs md:text-base lg:text-[16px] text-[#021137]">
-                  Co-Founder, CEO
-                </span>
-              </div>
-              <div className="w-32 h-32 md:w-64 md:h-64 lg:w-[330px] lg:h-[330px] rounded-full bg-[#FFD59A] flex items-center justify-center border-3 md:border-6 lg:border-10 border-white shadow-xl lg:shadow-2xl">
-                <Image
-                  src="https://randomuser.me/api/portraits/women/68.jpg"
-                  alt="Leader"
-                  width={310}
-                  height={310}
-                  className="w-28 h-28 md:w-60 md:h-60 lg:w-[310px] lg:h-[310px] rounded-full object-cover border-2 md:border-3 lg:border-4 border-white"
-                />
-              </div>
-            </div>
-
-            {/* Second row - Leftmost and Left member - Mobile only */}
-            <div className="flex flex-row lg:hidden justify-center items-center gap-6 md:gap-12 w-full order-1 lg:order-1">
-              <div className="relative z-10 lg:z-10 flex flex-col items-center">
-                <div className="bg-white rounded-2xl shadow-lg px-3 md:px-6 lg:px-6 py-2 md:py-3 lg:py-2 mb-2 md:mb-4 lg:mb-3 font-montserrat font-bold text-xs md:text-base lg:text-[16px] text-[#021137] text-center">
-                  Jenny Wilson
-                  <br />
-                  <span className="font-normal text-xs md:text-sm lg:text-[14px] text-[#021137]">
-                    Co-Founder, CEO
-                  </span>
-                </div>
-                <Image
-                  src="https://randomuser.me/api/portraits/women/44.jpg"
-                  alt="Leader"
-                  width={330}
-                  height={330}
-                  className="w-32 h-32 md:w-64 md:h-64 lg:w-[330px] lg:h-[330px] rounded-full object-cover border-3 md:border-6 lg:border-8 border-[#F3F4F6] bg-[#E9ECF2]"
-                />
-              </div>
-              <div className="relative z-20 lg:z-20 flex flex-col items-center">
-                <div className="bg-white rounded-2xl shadow-lg px-3 md:px-6 lg:px-6 py-2 md:py-3 lg:py-2 mb-2 md:mb-4 lg:mb-3 font-montserrat font-bold text-xs md:text-base lg:text-[16px] text-[#021137] text-center">
-                  Jenny Wilson
-                  <br />
-                  <span className="font-normal text-xs md:text-sm lg:text-[14px] text-[#021137]">
-                    Co-Founder, CEO
-                  </span>
-                </div>
-                <Image
-                  src="https://randomuser.me/api/portraits/men/32.jpg"
-                  alt="Leader"
-                  width={330}
-                  height={330}
-                  className="w-32 h-32 md:w-64 md:h-64 lg:w-[330px] lg:h-[330px] rounded-full object-cover border-3 md:border-6 lg:border-8 border-[#F3F4F6] bg-[#E9ECF2]"
-                />
-              </div>
-            </div>
-
-            {/* Third row - Right and Rightmost member - Mobile only */}
-            <div className="flex flex-row lg:hidden justify-center items-center gap-6 md:gap-12 w-full order-5 lg:order-5">
-              <div className="relative z-20 lg:z-20 flex flex-col items-center">
-                <div className="bg-white rounded-2xl shadow-lg px-3 md:px-6 lg:px-6 py-2 md:py-3 lg:py-2 mb-2 md:mb-4 lg:mb-3 font-montserrat font-bold text-xs md:text-base lg:text-[16px] text-[#021137] text-center">
-                  Jenny Wilson
-                  <br />
-                  <span className="font-normal text-xs md:text-sm lg:text-[14px] text-[#021137]">
-                    Co-Founder, CEO
-                  </span>
-                </div>
-                <Image
-                  src="https://randomuser.me/api/portraits/men/43.jpg"
-                  alt="Leader"
-                  width={330}
-                  height={330}
-                  className="w-32 h-32 md:w-64 md:h-64 lg:w-[330px] lg:h-[330px] rounded-full object-cover border-3 md:border-6 lg:border-8 border-[#F3F4F6] bg-[#E9ECF2]"
-                />
-              </div>
-              <div className="relative z-10 lg:z-10 flex flex-col items-center">
-                <div className="bg-white rounded-2xl shadow-lg px-3 md:px-6 lg:px-6 py-2 md:py-3 lg:py-2 mb-2 md:mb-4 lg:mb-3 font-montserrat font-bold text-xs md:text-base lg:text-[16px] text-[#021137] text-center">
-                  Jenny Wilson
-                  <br />
-                  <span className="font-normal text-xs md:text-sm lg:text-[14px] text-[#021137]">
-                    Co-Founder, CEO
-                  </span>
-                </div>
-                <Image
-                  src="https://randomuser.me/api/portraits/women/65.jpg"
-                  alt="Leader"
-                  width={330}
-                  height={330}
-                  className="w-32 h-32 md:w-64 md:h-64 lg:w-[330px] lg:h-[330px] rounded-full object-cover border-3 md:border-6 lg:border-8 border-[#F3F4F6] bg-[#E9ECF2]"
-                />
-              </div>
-            </div>
-
-            {/* Desktop layout - Single row with overlapping */}
-            {/* Leftmost member */}
-            <div className="hidden lg:flex relative z-10 lg:z-10 flex-col items-center lg:mr-[-60px] lg:mt-[-40px] order-1 lg:order-1">
-              <div className="bg-white rounded-2xl shadow-lg px-3 md:px-6 lg:px-6 py-2 md:py-3 lg:py-2 mb-2 md:mb-4 lg:mb-3 font-montserrat font-bold text-xs md:text-base lg:text-[16px] text-[#021137] text-center">
-                Jenny Wilson
-                <br />
-                <span className="font-normal text-xs md:text-sm lg:text-[14px] text-[#021137]">
-                  Co-Founder, CEO
-                </span>
-              </div>
-              <Image
-                src="https://randomuser.me/api/portraits/women/44.jpg"
-                alt="Leader"
-                width={330}
-                height={330}
-                className="w-32 h-32 md:w-64 md:h-64 lg:w-[330px] lg:h-[330px] rounded-full object-cover border-3 md:border-6 lg:border-8 border-[#F3F4F6] bg-[#E9ECF2]"
-              />
-            </div>
-            {/* Left member */}
-            <div className="hidden lg:flex relative z-20 lg:z-20 flex-col items-center lg:mr-[-60px] lg:mt-[-40px] order-2 lg:order-2">
-              <div className="bg-white rounded-2xl shadow-lg px-3 md:px-6 lg:px-6 py-2 md:py-3 lg:py-2 mb-2 md:mb-4 lg:mb-3 font-montserrat font-bold text-xs md:text-base lg:text-[16px] text-[#021137] text-center">
-                Jenny Wilson
-                <br />
-                <span className="font-normal text-xs md:text-sm lg:text-[14px] text-[#021137]">
-                  Co-Founder, CEO
-                </span>
-              </div>
-              <Image
-                src="https://randomuser.me/api/portraits/men/32.jpg"
-                alt="Leader"
-                width={330}
-                height={330}
-                className="w-32 h-32 md:w-64 md:h-64 lg:w-[330px] lg:h-[330px] rounded-full object-cover border-3 md:border-6 lg:border-8 border-[#F3F4F6] bg-[#E9ECF2]"
-              />
-            </div>
-            {/* Center member (highlighted) */}
-            <div className="hidden lg:flex relative z-30 lg:z-30 flex-col items-center lg:mt-[-60px] order-3 lg:order-3">
-              <div className="bg-white rounded-2xl shadow-xl px-4 md:px-8 lg:px-8 py-2 md:py-4 lg:py-3 mb-2 md:mb-4 lg:mb-3 font-montserrat font-bold text-sm md:text-lg lg:text-[18px] text-[#021137] text-center">
-                Jenny Wilson
-                <br />
-                <span className="font-normal text-xs md:text-base lg:text-[16px] text-[#021137]">
-                  Co-Founder, CEO
-                </span>
-              </div>
-              <div className="w-32 h-32 md:w-64 md:h-64 lg:w-[330px] lg:h-[330px] rounded-full bg-[#FFD59A] flex items-center justify-center border-3 md:border-6 lg:border-10 border-white shadow-xl lg:shadow-2xl">
-                <Image
-                  src="https://randomuser.me/api/portraits/women/68.jpg"
-                  alt="Leader"
-                  width={310}
-                  height={310}
-                  className="w-28 h-28 md:w-60 md:h-60 lg:w-[310px] lg:h-[310px] rounded-full object-cover border-2 md:border-3 lg:border-4 border-white"
-                />
-              </div>
-            </div>
-            {/* Right member */}
-            <div className="hidden lg:flex relative z-20 lg:z-20 flex-col items-center lg:ml-[-60px] lg:mt-[-40px] order-4 lg:order-4">
-              <div className="bg-white rounded-2xl shadow-lg px-3 md:px-6 lg:px-6 py-2 md:py-3 lg:py-2 mb-2 md:mb-4 lg:mb-3 font-montserrat font-bold text-xs md:text-base lg:text-[16px] text-[#021137] text-center">
-                Jenny Wilson
-                <br />
-                <span className="font-normal text-xs md:text-sm lg:text-[14px] text-[#021137]">
-                  Co-Founder, CEO
-                </span>
-              </div>
-              <Image
-                src="https://randomuser.me/api/portraits/men/43.jpg"
-                alt="Leader"
-                width={330}
-                height={330}
-                className="w-32 h-32 md:w-64 md:h-64 lg:w-[330px] lg:h-[330px] rounded-full object-cover border-3 md:border-6 lg:border-8 border-[#F3F4F6] bg-[#E9ECF2]"
-              />
-            </div>
-            {/* Rightmost member */}
-            <div className="hidden lg:flex relative z-10 lg:z-10 flex-col items-center lg:ml-[-60px] lg:mt-[-40px] order-5 lg:order-5">
-              <div className="bg-white rounded-2xl shadow-lg px-3 md:px-6 lg:px-6 py-2 md:py-3 lg:py-2 mb-2 md:mb-4 lg:mb-3 font-montserrat font-bold text-xs md:text-base lg:text-[16px] text-[#021137] text-center">
-                Jenny Wilson
-                <br />
-                <span className="font-normal text-xs md:text-sm lg:text-[14px] text-[#021137]">
-                  Co-Founder, CEO
-                </span>
-              </div>
-              <Image
-                src="https://randomuser.me/api/portraits/women/65.jpg"
-                alt="Leader"
-                width={330}
-                height={330}
-                className="w-32 h-32 md:w-64 md:h-64 lg:w-[330px] lg:h-[330px] rounded-full object-cover border-3 md:border-6 lg:border-8 border-[#F3F4F6] bg-[#E9ECF2]"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-      {/* Brand Legacy Section */}
-      <section className="relative w-full h-[300px] sm:h-[400px] md:h-[500px] lg:h-[541px] flex flex-col justify-center items-center overflow-hidden">
-        {/* Background image and overlay */}
-        <Image
-          src="https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=1447&q=80"
-          alt="Aeromen warehouse and shirt production facility"
-          fill
-          className="absolute top-0 left-0 w-full h-full object-cover z-0"
-          style={{ objectFit: "cover" }}
-        />
-        <div className="absolute top-0 left-0 w-full h-full bg-[rgba(2,17,55,0.75)] z-10" />
-        {/* Middle content */}
-        <div className="relative z-20 flex flex-col items-center px-4 sm:px-8 md:px-16 lg:px-[224px] py-8 sm:py-12 md:py-16 lg:py-[76px]">
-          <h2 className="text-white text-center font-montserrat text-xl sm:text-2xl md:text-3xl lg:text-[40px] font-bold leading-tight sm:leading-tight md:leading-tight lg:leading-[48px] tracking-tight lg:tracking-[-1.6px] mb-4 sm:mb-4 md:mb-4 lg:mb-4 max-w-4xl">
-            A Brand Retailers Trust. A Legacy You Can
-            <br className="hidden sm:block" />
-            Build On.
-          </h2>
-          <p className="text-[#E9ECF2] text-center font-montserrat text-sm sm:text-base md:text-lg lg:text-[20px] font-normal mb-6 sm:mb-8 md:mb-8 lg:mb-8 mt-0 max-w-3xl">
-            Thank you for choosing Aeromen as your trusted shirt
-            <br className="hidden sm:block" /> manufacturing partner. Our legacy
-            is built on delivering consistent quality at scale.
-          </p>
-          <button
-            onClick={() => {  
-              const formElement = document.getElementById("enquiry-form");
-              if (formElement) {
-                formElement.scrollIntoView({ behavior: "smooth" });
-              }
-            }}
-            className="text-white bg-[#021137] text-center font-montserrat text-base sm:text-lg md:text-xl lg:text-[22px] font-semibold leading-normal lg:tracking-[-0.88px] border-2 border-[#021137] rounded-xl lg:rounded-xl px-6 sm:px-8 md:px-10 lg:px-[36px] py-3 sm:py-3 md:py-3 lg:py-[12px] cursor-pointer transition-all duration-200 hover:bg-white hover:text-[#021137]"
-          >
-            Request Bulk Quote
-          </button>
-        </div>
-      </section>
-      {/* Footer */}
       <Footer />
     </div>
   );

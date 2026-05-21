@@ -1,63 +1,22 @@
-// FloatingCameraButton.js
-import React, { useState, useEffect } from "react";
-import PropTypes from "prop-types";
+// FloatingCameraButton.jsx
+import React, { useMemo } from "react";
 import { TbScan } from "react-icons/tb";
 
-const FloatingCameraButton = ({ isQuickEnquiryVisible, sectionRef }) => {
-  const [sectionHeight, setSectionHeight] = useState(0);
+// defaultProps is deprecated in React 19 — use default parameter values instead.
+const FloatingCameraButton = React.memo(({ isQuickEnquiryVisible = false, sectionHeight = 0 }) => {
 
-  useEffect(() => {
-    if (!isQuickEnquiryVisible || !sectionRef?.current) {
-      setSectionHeight(0);
-      return;
-    }
-
-    // Update position immediately when section becomes visible
-    const updatePosition = () => {
-      if (sectionRef.current) {
-        const rect = sectionRef.current.getBoundingClientRect();
-        setSectionHeight(rect.height);
-      }
-    };
-
-    // Initial position update with small delay to ensure DOM is ready
-    const timeoutId = setTimeout(updatePosition, 50);
-
-    // Listen to scroll and resize for real-time updates
-    const handleScroll = () => {
-      updatePosition();
-    };
-
-    const handleResize = () => {
-      updatePosition();
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleResize);
-
-    return () => {
-      clearTimeout(timeoutId);
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [sectionRef, isQuickEnquiryVisible]);
-
-  const getButtonStyle = () => {
-    let bottomPosition;
-
-    // If section is visible, position button above it
-    if (isQuickEnquiryVisible && sectionHeight > 0) {
-      bottomPosition = `${sectionHeight + 55}px`; // Increased from 20px to 40px margin above QuickEnquiry section
-    } else {
-      // Default positioning when section is not visible - moved up
-      bottomPosition = "4.7rem"; // Changed from "1rem" to "2rem"
-    }
+  // Memoised style — only recomputes when visibility or height changes
+  const buttonStyle = useMemo(() => {
+    const bottomPosition =
+      isQuickEnquiryVisible && sectionHeight > 0
+        ? `${sectionHeight + 55}px`
+        : "4.7rem";
 
     return {
       position: "fixed",
       bottom: bottomPosition,
-      right: "1.5rem", // Changed from "2rem" to "1.5rem" to move button more to the right
-      zIndex: 60, // Higher than QuickEnquiry's z-index (50)
+      right: "1.5rem",
+      zIndex: 60,
       background: "#fff",
       borderRadius: "50%",
       boxShadow: "0 4px 16px rgba(0,0,0,0.15)",
@@ -66,44 +25,24 @@ const FloatingCameraButton = ({ isQuickEnquiryVisible, sectionRef }) => {
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      transition:
-        "bottom 0.2s ease-out, box-shadow 0.2s ease, transform 0.2s ease",
+      transition: "bottom 0.2s ease-out, box-shadow 0.2s ease, transform 0.2s ease",
       cursor: "pointer",
       border: "1px solid rgba(0,0,0,0.1)",
     };
-  };
-
-  const handleMouseEnter = (e) => {
-    e.currentTarget.style.boxShadow = "0 6px 24px rgba(0,0,0,0.22)";
-    e.currentTarget.style.transform = "scale(1.05)";
-  };
-
-  const handleMouseLeave = (e) => {
-    e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.15)";
-    e.currentTarget.style.transform = "scale(1)";
-  };
+  }, [isQuickEnquiryVisible, sectionHeight]);
 
   return (
     <a
       href="/scan/user"
       aria-label="Scan"
-      style={getButtonStyle()}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
+      style={buttonStyle}
+      className="hover:scale-105 hover:!shadow-[0_6px_24px_rgba(0,0,0,0.22)] active:scale-95"
     >
       <TbScan size={30} color="black" />
     </a>
   );
-};
+});
 
-FloatingCameraButton.propTypes = {
-  isQuickEnquiryVisible: PropTypes.bool,
-  sectionRef: PropTypes.object,
-};
-
-FloatingCameraButton.defaultProps = {
-  isQuickEnquiryVisible: false,
-  sectionRef: null,
-};
+FloatingCameraButton.displayName = "FloatingCameraButton";
 
 export default FloatingCameraButton;

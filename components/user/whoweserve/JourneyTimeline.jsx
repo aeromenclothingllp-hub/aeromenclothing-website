@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 
 // Configuration for your separate static assets bucket
@@ -39,32 +39,10 @@ const timelineData = [
 
 // Helper function to construct image URL for static assets
 const getTimelineImageUrl = (imageName) => {
-  // Check if it's already a full URL (for backward compatibility)
   if (imageName.startsWith("http")) {
     return imageName;
   }
-
-  // Option 1: Separate CloudFront distribution for static assets
   return `${STATIC_ASSETS_BASE_URL}/${TIMELINE_IMAGES_PATH}/${imageName}`;
-
-};
-
-// Optional: Create a more flexible image URL helper for different asset types
-const getAssetUrl = (assetType, imageName) => {
-  const assetPaths = {
-    timeline: "timeline",
-    hero: "hero-banners",
-    team: "team",
-    about: "about-us",
-    logos: "logos",
-  };
-
-  if (imageName.startsWith("http")) {
-    return imageName;
-  }
-
-  const path = assetPaths[assetType] || assetType;
-  return `${STATIC_ASSETS_BASE_URL}/${path}/${imageName}`;
 };
 
 const JourneyTimeline = () => {
@@ -72,32 +50,12 @@ const JourneyTimeline = () => {
   const [isPaused, setIsPaused] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [imageLoadError, setImageLoadError] = useState({});
-  const intervalRef = useRef(null);
 
   // Safely get current data with fallback
   const data = timelineData[selected] || timelineData[0];
 
-  // Auto-advance timeline every 15 seconds
-  useEffect(() => {
-    if (!isPaused) {
-      intervalRef.current = setInterval(() => {
-        setSelected((prevSelected) => {
-          const nextIndex = (prevSelected + 1) % timelineData.length;
-          handleTransition(nextIndex);
-          return prevSelected;
-        });
-      }, 15000);
-    }
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
-  }, [isPaused]);
-
   // Smooth transition handler
-  const handleTransition = (newIndex) => {
+  const handleTransition = useCallback((newIndex) => {
     if (newIndex < 0 || newIndex >= timelineData.length) return;
 
     setIsTransitioning(true);
@@ -107,57 +65,44 @@ const JourneyTimeline = () => {
         setIsTransitioning(false);
       }, 300);
     }, 300);
-  };
+  }, []);
 
   // Pause auto-advance when user hovers over timeline
-  const handleTimelineHover = () => {
+  const handleTimelineHover = useCallback(() => {
     setIsPaused(true);
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-    }
-  };
+  }, []);
 
   // Resume auto-advance when user leaves timeline
-  const handleTimelineLeave = () => {
+  const handleTimelineLeave = useCallback(() => {
     setIsPaused(false);
-  };
+  }, []);
 
   // Manual selection handler
-  const handleManualSelection = (idx) => {
+  const handleManualSelection = useCallback((idx) => {
     if (idx !== selected && idx >= 0 && idx < timelineData.length) {
       handleTransition(idx);
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
     }
-  };
-
-  // Auto-advance with proper transition
-  const autoAdvance = () => {
-    const nextIndex = (selected + 1) % timelineData.length;
-    handleTransition(nextIndex);
-  };
+  }, [selected, handleTransition]);
 
   // Handle image load errors
-  const handleImageError = (imageName) => {
+  const handleImageError = useCallback((imageName) => {
     setImageLoadError((prev) => ({ ...prev, [imageName]: true }));
     console.error(
       `Failed to load timeline image: ${getTimelineImageUrl(imageName)}`
     );
-  };
+  }, []);
 
-  // Update the auto-advance effect
+  // Single consolidated auto-advance timeline interval that resets correctly on manual selection changes!
   useEffect(() => {
-    if (!isPaused) {
-      intervalRef.current = setInterval(autoAdvance, 15000);
-    }
+    if (isPaused) return;
 
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
-  }, [isPaused, selected]);
+    const interval = setInterval(() => {
+      const nextIndex = (selected + 1) % timelineData.length;
+      handleTransition(nextIndex);
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, [isPaused, selected, handleTransition]);
 
   return (
     <div className="flex flex-col items-center w-full px-4 sm:px-6 lg:px-0">
@@ -174,7 +119,6 @@ const JourneyTimeline = () => {
             style={{ objectFit: "cover" }}
             onError={() => handleImageError(data.img)}
             priority
-            // Add loading optimization
             sizes="(max-width: 768px) 100vw, 767px"
           />
         ) : (

@@ -1,13 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  reactStrictMode: true,
+  poweredByHeader: false,
   images: {
-    domains: [
-      `${process.env.NEXT_PUBLIC_AWS_S3_BUCKET_IMAGES}.s3.${process.env.NEXT_PUBLIC_AWS_REGION}.amazonaws.com`,
-      "your-bucket-name.s3.ap-south-1.amazonaws.com", // Replace with actual bucket
-      "images.unsplash.com",
-      "randomuser.me",
-      "d3smgio1mi5dqr.cloudfront.net", // <-- Add this line
-    ],
+    // images.domains is deprecated in Next.js 13+ — use remotePatterns only
     remotePatterns: [
       {
         protocol: "https",
@@ -17,8 +13,21 @@ const nextConfig = {
         protocol: "https",
         hostname: "d3smgio1mi5dqr.cloudfront.net",
       },
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+      },
+      {
+        protocol: "https",
+        hostname: "randomuser.me",
+      },
+      {
+        // Dynamic bucket pattern for AWS S3
+        protocol: "https",
+        hostname: "**.amazonaws.com",
+      },
     ],
-    formats: ["image/webp", "image/avif"], // Enable modern formats
+    formats: ["image/webp", "image/avif"],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 31536000, // 1 year cache
@@ -36,8 +45,6 @@ const nextConfig = {
   },
   // Compress responses
   compress: true,
-  // Enable static optimization
-  swcMinify: true,
   // Optimize bundle
   webpack: (config, { dev, isServer }) => {
     if (!dev && !isServer) {

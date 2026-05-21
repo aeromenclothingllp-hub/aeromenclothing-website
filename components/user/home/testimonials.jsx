@@ -1,5 +1,6 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, memo } from "react";
+import Image from "next/image";
 
 const testimonials = [
   {
@@ -44,7 +45,7 @@ const CARD_WIDTH_DESKTOP = 610;
 const CARD_GAP_DESKTOP = 24;
 const CARD_GAP_MOBILE = 24;
 
-const StarRating = ({ rating, isMobile }) => (
+const StarRating = memo(({ rating, isMobile }) => (
   <div className="flex items-center gap-1">
     {[...Array(5)].map((_, i) => (
       <svg
@@ -61,9 +62,10 @@ const StarRating = ({ rating, isMobile }) => (
       </svg>
     ))}
   </div>
-);
+));
+StarRating.displayName = "StarRating";
 
-const TestimonialCard = ({ testimonial, isMobile }) => {
+const TestimonialCard = memo(({ testimonial, isMobile }) => {
   const cardStyle = {
     background: "rgba(255,255,255,0.08)",
     borderRadius: 20,
@@ -99,12 +101,15 @@ const TestimonialCard = ({ testimonial, isMobile }) => {
             isMobile ? "gap-0.5" : "gap-2"
           } md:gap-3`}
         >
-          <img
+          <Image
             src={testimonial.avatar}
             alt={testimonial.name}
+            width={isMobile ? 20 : 40}
+            height={isMobile ? 20 : 40}
             className={`${
               isMobile ? "w-5 h-5" : "w-8 h-8"
             } md:w-10 md:h-10 rounded-full object-cover border-2 border-white flex-shrink-0`}
+            loading="lazy"
           />
           <div className="min-w-0">
             <div
@@ -146,110 +151,48 @@ const TestimonialCard = ({ testimonial, isMobile }) => {
       </div>
     </div>
   );
-};
+});
+TestimonialCard.displayName = "TestimonialCard";
 
-const ContinuousMarqueeRow = ({ testimonials, reverse = false }) => {
-  const containerRef = useRef();
-  const [offset, setOffset] = useState(0);
-  const [isMounted, setIsMounted] = useState(false);
-  const [dimensions, setDimensions] = useState({
-    isMobile: false,
-    cardWidth: CARD_WIDTH_DESKTOP,
-    gap: CARD_GAP_DESKTOP,
-    scrollSpeed: 0.3,
-  });
-
-  const totalCards = testimonials.length;
-  // Create enough duplicates for seamless scrolling
-  const marqueeTestimonials = [...testimonials, ...testimonials, ...testimonials];
-  const direction = reverse ? -1 : 1;
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (!isMounted) return;
-
-    function updateDimensions() {
-      const isMobile = window.innerWidth < 768;
-      const cardWidth = isMobile ? 320 : CARD_WIDTH_DESKTOP;
-      const gap = isMobile ? CARD_GAP_MOBILE : CARD_GAP_DESKTOP;
-
-      setDimensions({
-        isMobile,
-        cardWidth: cardWidth + gap,
-        gap,
-        scrollSpeed: isMobile ? 0.4 : 0.3,
-      });
-    }
-
-    updateDimensions();
-    window.addEventListener("resize", updateDimensions);
-    return () => window.removeEventListener("resize", updateDimensions);
-  }, [isMounted]);
-
-  useEffect(() => {
-    if (!isMounted) return;
-
-    let animationFrame;
-    const animate = () => {
-      setOffset((prev) => {
-        const next = prev + direction * dimensions.scrollSpeed;
-        const singleSetWidth = totalCards * dimensions.cardWidth;
-        
-        // Reset position seamlessly when one full set has scrolled
-        if (direction === 1 && next >= singleSetWidth) {
-          return next - singleSetWidth;
-        } else if (direction === -1 && next <= -singleSetWidth) {
-          return next + singleSetWidth;
-        }
-        return next;
-      });
-      animationFrame = requestAnimationFrame(animate);
-    };
-
-    animationFrame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationFrame);
-  }, [direction, totalCards, dimensions, isMounted]);
-
-  if (!isMounted) return null;
+const ContinuousMarqueeRow = memo(({ testimonials, reverse = false }) => {
+  // Purely CSS-driven infinite marquee! No window listeners, no RAF loops, no state updates.
+  // We duplicate the testimonials exactly twice so it wraps seamlessly in translateX(-50%).
+  const marqueeTestimonials = [...testimonials, ...testimonials];
 
   return (
-    <div className="w-full overflow-hidden flex justify-center">
+    <div className="overflow-hidden w-full flex justify-start relative select-none">
       <div
-        ref={containerRef}
-        className="flex"
-        style={{
-          gap: `${dimensions.gap}px`,
-          transform: `translate3d(${-offset}px, 0, 0)`,
-          willChange: "transform",
-        }}
+        className={`flex gap-6 max-sm:gap-4 ${
+          reverse ? "animate-marquee-right" : "animate-marquee-left"
+        }`}
+        style={{ width: "max-content" }}
       >
         {marqueeTestimonials.map((testimonial, i) => (
-          <TestimonialCard
-            testimonial={testimonial}
-            key={`${testimonial.name}-${i}`}
-            isMobile={dimensions.isMobile}
-          />
+          <React.Fragment key={`${testimonial.name}-${i}`}>
+            {/* Responsive display handled by CSS rather than JS state for maximum performance and zero hydration layout shift */}
+            <div className="hidden md:block">
+              <TestimonialCard testimonial={testimonial} isMobile={false} />
+            </div>
+            <div className="block md:hidden">
+              <TestimonialCard testimonial={testimonial} isMobile={true} />
+            </div>
+          </React.Fragment>
         ))}
       </div>
     </div>
   );
-};
+});
+ContinuousMarqueeRow.displayName = "ContinuousMarqueeRow";
 
 export default function Testimonials() {
   return (
-    <section
-      className="flex flex-col items-center justify-center w-full py-8 md:py-16 bg-[#021137]"
-    >
+    <section className="flex flex-col items-center justify-center w-full py-8 md:py-16 bg-[#021137]">
       <div className="flex flex-col items-center gap-3 px-4 md:gap-4 md:px-0 max-w-2xl">
         <h2 className="text-white text-xl md:text-3xl font-bold text-center">
           What Retailers Say About Us
         </h2>
         <p className="text-gray-300 text-sm md:text-base text-center">
-          Hear the trusted feedback from customers who have put their faith in
-          us
+          Hear the trusted feedback from customers who have put their faith in us
         </p>
       </div>
 

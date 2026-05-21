@@ -1,14 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { Search, User, ShoppingCart, Menu, X } from "lucide-react";
-import { Montserrat } from "next/font/google";
 import Link from "next/link";
-
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-montserrat",
-});
 
 // Helper for static asset URLs
 const STATIC_ASSETS_BASE_URL = process.env.NEXT_PUBLIC_STATIC_ASSETS_URL;
@@ -44,16 +37,18 @@ const Herowws = () => {
 
   const images = isMobile ? mobileImages : desktopImages;
 
+  // Fix the interval restart bug by relying on static length of images rather than dynamic array reference re-evaluation
   useEffect(() => {
+    const total = images.length || 3;
     const interval = setInterval(() => {
-      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % images.length);
+      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % total);
     }, 5000);
     return () => clearInterval(interval);
-  }, [images.length, images]);
+  }, [images.length]);
 
   return (
     <section
-      className={`relative w-full h-[550px] md:h-[865px] flex flex-col items-center justify-center overflow-hidden ${montserrat.variable}`}
+      className="relative w-full h-[550px] md:h-[865px] flex flex-col items-center justify-center overflow-hidden font-montserrat"
     >
       {/* Carousel Images */}
       <div className="absolute inset-0 w-full h-full z-0">
@@ -78,7 +73,7 @@ const Herowws = () => {
 
       {/* Header overlays the hero image - INCREASED Z-INDEX */}
       <header
-        className={`absolute top-0 left-0 w-full bg-gradient-to-b from-black/80 to-black/0 z-30 ${montserrat.variable}`}
+        className="absolute top-0 left-0 w-full bg-gradient-to-b from-black/80 to-black/0 z-30 font-montserrat"
       >
         {/* Top bar with contact info and icons */}
         <div className="w-full px-4 md:px-6 py-3 flex justify-between items-center">
@@ -327,33 +322,31 @@ const Herowws = () => {
       {/* Hero Content - REDUCED Z-INDEX */}
       <div className="relative z-10 flex flex-col items-center justify-end h-full w-full px-4 pb-8 md:pb-24 lg:pb-32">
         <h1
-          className={`text-white text-center font-extrabold ${montserrat.variable}`}
+          className="text-white text-center font-extrabold font-montserrat"
           style={{
             letterSpacing: "-1px",
             alignSelf: "stretch",
-            fontFamily: "var(--font-montserrat)",
           }}
         >
           <span
             className="block md:inline text-2xl xs:text-3xl sm:text-4xl md:text-[48px] md:leading-[52px] md:h-[60px] font-extrabold tracking-wider"
             style={{
               letterSpacing: "0.04em",
-              fontFamily: "var(--font-montserrat)",
             }}
           >
             Crafting Quality Shirts for India Since 1991
           </span>
         </h1>
         <p
-          className={`mt-3 sm:mt-5 text-white text-base xs:text-lg sm:text-xl md:text-2xl font-medium text-center ${montserrat.variable}`}
-          style={{ fontWeight: 400, fontFamily: "var(--font-montserrat)" }}
+          className="mt-3 sm:mt-5 text-white text-base xs:text-lg sm:text-xl md:text-2xl font-medium text-center font-montserrat"
+          style={{ fontWeight: 400 }}
         >
           With over three decades of excellence, we've been crafting premium
           quality shirts that define style and comfort for millions of Indians.
         </p>
         {/* Buttons Row - Always in a row, font size increased, Montserrat font applied */}
         <div
-          className={`flex flex-row gap-2 md:gap-4 mt-5 md:mt-8 justify-center items-center w-full max-w-[500px] ${montserrat.variable}`}
+          className="flex flex-row gap-2 md:gap-4 mt-5 md:mt-8 justify-center items-center w-full max-w-[500px] font-montserrat"
         >
           <button
             className="gradient-header-btn hover:bg-gray-200 transition-colors duration-200 w-40 xs:w-44 sm:w-48 md:w-[234px] h-9 md:h-[41px] text-sm xs:text-base md:text-lg lg:text-xl font-montserrat whitespace-nowrap"
@@ -368,7 +361,6 @@ const Herowws = () => {
               color: "#021137",
               fontWeight: 600,
               letterSpacing: "-0.64px",
-              fontFamily: "var(--font-montserrat)",
             }}
             onClick={() => {
               const journeyElement =

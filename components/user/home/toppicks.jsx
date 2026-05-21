@@ -1,42 +1,124 @@
 "use client";
-import React, { useState, useRef, useEffect } from "react";
-import { Montserrat } from "next/font/google";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
-import Image from "next/image";
 
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  variable: "--font-montserrat",
-  weight: ["400", "500", "700"],
+// Memoized ProductCard component to optimize rendering
+const ProductCard = React.memo(({ card, hasError, onError }) => {
+  return (
+    <Link
+      href={`/ProductPage/${card.id}`}
+      className="flex flex-col shadow-md border border-gray-200 rounded-[12px] bg-white snap-center cursor-pointer hover:shadow-lg transition-shadow"
+      style={{
+        width: "clamp(180px, 45vw, 307px)",
+        minWidth: "clamp(180px, 45vw, 307px)",
+        flexShrink: 0,
+      }}
+    >
+      {/* Card Image */}
+      <div
+        className="w-full overflow-hidden relative bg-gray-50"
+        style={{
+          height: "clamp(240px, 60vw, 400px)",
+          alignSelf: "stretch",
+          borderRadius: "12px 12px 0px 0px",
+          aspectRatio: "1/1",
+        }}
+      >
+        {hasError ? (
+          <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+            <span className="text-gray-500 text-sm font-semibold">
+              Image Unavailable
+            </span>
+          </div>
+        ) : (
+          <img
+            src={card.image}
+            alt={card.title}
+            className="w-full h-full object-cover"
+            loading="lazy"
+            decoding="async"
+            style={{
+              objectFit: "cover",
+              objectPosition: "center",
+            }}
+            onError={onError}
+          />
+        )}
+      </div>
+
+      {/* Caption */}
+      <div
+        className="flex justify-between items-center px-2 sm:px-3"
+        style={{
+          height: "clamp(70px, 18vw, 82px)",
+          borderRadius: "0px 0px 12px 12px",
+          border: "0.5px solid #223C7C",
+          background: "#FFF",
+          alignSelf: "stretch",
+        }}
+      >
+        <div className="flex-1 min-w-0">
+          <img
+            src="aeromen-card-img.png"
+            alt="Aeromen"
+            className="h-3 sm:h-3.5 mb-1 object-contain"
+            loading="lazy"
+          />
+          <div
+            className="text-sm sm:text-base font-medium text-[#021137] mb-0.5 break-words leading-snug"
+            title={card.title}
+            style={{ wordBreak: "break-word" }}
+          >
+            {card.title}
+          </div>
+          <div className="flex items-center gap-1 sm:gap-2 text-sm sm:text-base mt-1">
+            <span className="font-bold" style={{ color: "#021137" }}>
+              ₹{card.price}
+            </span>
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
 });
+
+ProductCard.displayName = "ProductCard";
 
 export default function TopPicks() {
   const [cards, setCards] = useState([]);
   const [loading, setLoading] = useState(true);
   const [startIdx, setStartIdx] = useState(0);
   const scrollContainerRef = useRef(null);
-  const [isMobile, setIsMobile] = useState(false);
   const [cardsPerView, setCardsPerView] = useState(4);
   const [imageErrors, setImageErrors] = useState({});
 
-  // Single useEffect for responsive detection
+  // Single useEffect for responsive detection with inline debounce
   useEffect(() => {
-    function handleResize() {
-      const mobile = window.innerWidth < 640;
-      setIsMobile(mobile);
-      setCardsPerView(mobile ? 1 : 4);
-    }
-    handleResize();
+    let timeoutId;
+    const handleResize = () => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
+        const mobile = window.innerWidth < 640;
+        setCardsPerView(mobile ? 1 : 4);
+      }, 150);
+    };
+
+    // Initial check
+    const mobile = window.innerWidth < 640;
+    setCardsPerView(mobile ? 1 : 4);
+
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
   // Optimized product fetch with server-side randomization
   useEffect(() => {
     async function fetchProducts() {
       try {
-        // Use the new random parameter for server-side randomization
-        const res = await fetch("/api/products?limit=8&random=true", {
+        const res = await fetch("/api/products?limit=8&random=true&segment=toppicks", {
           headers: {
             "Cache-Control": "public, max-age=300",
           },
@@ -45,7 +127,6 @@ export default function TopPicks() {
         if (!res.ok) throw new Error();
         const data = await res.json();
 
-        // No shuffling needed - server handles randomization
         const products = data.products.map((p, i) => ({
           id: p.id || p.itemCode || i,
           image: p.image || `/api/images/${p.itemCode || p.id}`,
@@ -69,27 +150,27 @@ export default function TopPicks() {
     }
 
     fetchProducts();
-  }, []); // Only run once
+  }, []);
 
-  const handlePrev = () => {
+  const handlePrev = useCallback(() => {
     setStartIdx((prev) => Math.max(0, prev - 1));
-  };
+  }, []);
 
-  const handleNext = () => {
+  const handleNext = useCallback(() => {
     setStartIdx((prev) =>
       prev < cards.length - cardsPerView ? prev + 1 : prev
     );
-  };
+  }, [cards.length, cardsPerView]);
 
-  const handleDotClick = (idx) => {
+  const handleDotClick = useCallback((idx) => {
     setStartIdx(idx);
-  };
+  }, []);
 
-  const handleImageError = (cardId) => {
+  const handleImageError = useCallback((cardId) => {
     setImageErrors((prev) => ({ ...prev, [cardId]: true }));
-  };
+  }, []);
 
-  // Scroll handling
+  // Scroll handling with rAF
   useEffect(() => {
     if (scrollContainerRef.current && cards.length > 0) {
       const container = scrollContainerRef.current;
@@ -108,7 +189,7 @@ export default function TopPicks() {
     }
   }, [startIdx, cardsPerView, cards.length]);
 
-  // Sync dots with scroll
+  // Sync dots with scroll using passive scroll listener
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container || cards.length === 0) return;
@@ -142,12 +223,12 @@ export default function TopPicks() {
   // Show loading skeleton
   if (loading) {
     return (
-      <div className="flex flex-col items-center mx-auto relative font-montserrat w-full max-w-[1447px] px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <div className="flex flex-col items-center mx-auto relative w-full max-w-[1447px] px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <h2
-          className="font-bold mb-1 sm:mb-2 font-montserrat text-center"
+          className="font-bold mb-1 sm:mb-2 text-center"
           style={{
             color: "#021137",
-            fontFamily: "Montserrat, sans-serif",
+            fontFamily: "var(--font-montserrat), Montserrat, sans-serif",
             fontSize: "clamp(24px, 4vw, 36px)",
             fontWeight: 700,
             lineHeight: "1.2",
@@ -161,7 +242,7 @@ export default function TopPicks() {
           style={{
             marginTop: -4,
             color: "#021137",
-            fontFamily: '"Open Sans", sans-serif',
+            fontFamily: "var(--font-open-sans), sans-serif",
             fontSize: "clamp(14px, 2.5vw, 16px)",
           }}
         >
@@ -185,13 +266,13 @@ export default function TopPicks() {
   }
 
   return (
-    <div className="flex flex-col items-center mx-auto relative font-montserrat w-full max-w-[1447px] px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <div className="flex flex-col items-center mx-auto relative w-full max-w-[1447px] px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       {/* Heading */}
       <h2
-        className="font-bold mb-1 sm:mb-2 font-montserrat text-center"
+        className="font-bold mb-1 sm:mb-2 text-center"
         style={{
           color: "#021137",
-          fontFamily: "Montserrat, sans-serif",
+          fontFamily: "var(--font-montserrat), Montserrat, sans-serif",
           fontSize: "clamp(24px, 4vw, 36px)",
           fontStyle: "normal",
           fontWeight: 700,
@@ -206,7 +287,7 @@ export default function TopPicks() {
         style={{
           marginTop: -4,
           color: "#021137",
-          fontFamily: '"Open Sans", sans-serif',
+          fontFamily: "var(--font-open-sans), sans-serif",
           fontSize: "clamp(14px, 2.5vw, 16px)",
         }}
       >
@@ -221,81 +302,12 @@ export default function TopPicks() {
           style={{ scrollBehavior: "smooth" }}
         >
           {cards.map((card) => (
-            <Link
+            <ProductCard
               key={card.id}
-              href={`/ProductPage/${card.id}`}
-              className="flex flex-col shadow-md border border-gray-200 rounded-[12px] bg-white snap-center cursor-pointer hover:shadow-lg transition-shadow"
-              style={{
-                width: "clamp(180px, 45vw, 307px)",
-                minWidth: "clamp(180px, 45vw, 307px)",
-                flexShrink: 0,
-              }}
-            >
-              {/* Card Image with Next.js Image optimization */}
-              <div
-                className="w-full overflow-hidden relative"
-                style={{
-                  height: "clamp(240px, 60vw, 400px)",
-                  alignSelf: "stretch",
-                  borderRadius: "12px 12px 0px 0px",
-                  aspectRatio: "1/1",
-                }}
-              >
-                {imageErrors[card.id] ? (
-                  <div className="w-full h-full bg-gray-200 flex items-center justify-center">
-                    <span className="text-gray-500 text-sm">
-                      Image Unavailable
-                    </span>
-                  </div>
-                ) : (
-                  <img
-                    src={card.image}
-                    alt={card.title}
-                    className="w-full h-full object-cover bg-gray-50"
-                    loading="lazy"
-                    decoding="async"
-                    style={{
-                      objectFit: "cover",
-                      objectPosition: "center",
-                    }}
-                    onError={() => handleImageError(card.id)}
-                  />
-                )}
-              </div>
-
-              {/* Caption */}
-              <div
-                className="flex justify-between items-center px-2 sm:px-3"
-                style={{
-                  height: "clamp(70px, 18vw, 82px)",
-                  borderRadius: "0px 0px 12px 12px",
-                  border: "0.5px solid #223C7C",
-                  background: "#FFF",
-                  alignSelf: "stretch",
-                }}
-              >
-                <div className="flex-1 min-w-0">
-                  <img
-                    src="aeromen-card-img.png"
-                    alt="Aeromen"
-                    className="h-3 sm:h-3.5 mb-1"
-                    loading="lazy"
-                  />
-                  <div
-                    className="text-sm sm:text-base font-medium text-[#021137] mb-0.5 break-words leading-snug"
-                    title={card.title}
-                    style={{ wordBreak: "break-word" }}
-                  >
-                    {card.title}
-                  </div>
-                  <div className="flex items-center gap-1 sm:gap-2 text-sm sm:text-base mt-1">
-                    <span className="font-bold" style={{ color: "#021137" }}>
-                      ₹{card.price}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </Link>
+              card={card}
+              hasError={!!imageErrors[card.id]}
+              onError={() => handleImageError(card.id)}
+            />
           ))}
         </div>
 
@@ -303,7 +315,7 @@ export default function TopPicks() {
         <button
           onClick={handlePrev}
           disabled={startIdx === 0}
-          className="absolute left-0 sm:left-4 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50"
+          className="absolute left-0 sm:left-4 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50 cursor-pointer"
           aria-label="Previous"
         >
           <svg
@@ -322,7 +334,7 @@ export default function TopPicks() {
         <button
           onClick={handleNext}
           disabled={startIdx >= cards.length - cardsPerView}
-          className="absolute right-0 sm:right-4 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50"
+          className="absolute right-0 sm:right-4 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50 cursor-pointer"
           aria-label="Next"
         >
           <svg
@@ -361,7 +373,7 @@ export default function TopPicks() {
           className="text-center mb-2 font-medium"
           style={{
             color: "#021137",
-            fontFamily: '"Open Sans", sans-serif',
+            fontFamily: "var(--font-open-sans), sans-serif",
             fontSize: "clamp(12px, 2.5vw, 14px)",
           }}
         >
@@ -369,7 +381,7 @@ export default function TopPicks() {
         </div>
         <Link href="/collections">
           <button
-            className={`flex justify-center items-center gap-2 text-white font-semibold ${montserrat.variable}`}
+            className="flex justify-center items-center gap-2 text-white font-semibold cursor-pointer hover:bg-[#03226a] transition-colors"
             style={{
               width: "clamp(150px, 30vw, 187px)",
               height: "clamp(35px, 6vw, 41px)",
@@ -379,7 +391,6 @@ export default function TopPicks() {
               fontSize: "clamp(12px, 2.5vw, 14px)",
               fontFamily: "var(--font-montserrat), Montserrat, sans-serif",
               fontWeight: 600,
-              cursor: "pointer",
             }}
           >
             Shop Now

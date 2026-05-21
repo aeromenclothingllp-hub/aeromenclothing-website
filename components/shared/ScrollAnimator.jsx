@@ -7,6 +7,10 @@ const ScrollAnimator = ({ children, animationClass }) => {
   const ref = useRef(null);
 
   useEffect(() => {
+    // Cache the element so the cleanup can reference it even after unmount
+    const el = ref.current;
+    if (!el) return;
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -14,20 +18,12 @@ const ScrollAnimator = ({ children, animationClass }) => {
           observer.disconnect();
         }
       },
-      {
-        threshold: 0.1, // Adjust this value as needed
-      }
+      { threshold: 0.1 }
     );
 
-    if (ref.current) {
-      observer.observe(ref.current);
-    }
+    observer.observe(el);
 
-    return () => {
-      if (ref.current) {
-        observer.disconnect();
-      }
-    };
+    return () => observer.disconnect();
   }, []);
 
   return (
@@ -37,4 +33,4 @@ const ScrollAnimator = ({ children, animationClass }) => {
   );
 };
 
-export default ScrollAnimator; 
+export default ScrollAnimator;

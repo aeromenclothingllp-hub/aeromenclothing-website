@@ -5,6 +5,13 @@ import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { Redis } from "@upstash/redis";
 import pako from "pako";
 
+// Environment-conditional logger to reduce stdout I/O overhead in production
+const devLog = (...args) => {
+  if (process.env.NODE_ENV !== "production") {
+    console.log(...args);
+  }
+};
+
 // CloudFront domain for images
 const CLOUDFRONT_DOMAIN = process.env.NEXT_PUBLIC_CLOUDFRONT_DOMAIN;
 
@@ -131,6 +138,7 @@ const determineCategoryFromName = (itemName) => {
     category = "Striped Shirts";
   else category = "Plain Shirts";
 
+  if (categoryCache.size >= 1000) categoryCache.clear();
   categoryCache.set(itemName, category);
   return category;
 };
@@ -155,6 +163,7 @@ const detectSleeveType = (itemName) => {
     sleeve = "Double Cuff";
   else sleeve = "Full Sleeves";
 
+  if (sleeveCache.size >= 1000) sleeveCache.clear();
   sleeveCache.set(itemName, sleeve);
   return sleeve;
 };
@@ -187,6 +196,7 @@ const detectColorsFromName = (itemName) => {
     if (lowerName.includes(color)) colors.push(hex);
   }
 
+  if (colorCache.size >= 1000) colorCache.clear();
   colorCache.set(itemName, colors);
   return colors;
 };
@@ -331,7 +341,7 @@ const getAllProducts = async (options = {}) => {
             images: [getImageUrl(p.itemCode || p.id)]
           }));
         } catch (e) {
-          console.log("⚠️ Cache decompression failed");
+          devLog("⚠️ Cache decompression failed");
           const products = Array.isArray(cachedProducts) ? cachedProducts : [];
           return products.map(p => ({
             ...p,
@@ -370,7 +380,7 @@ const getAllProducts = async (options = {}) => {
       lastEvaluatedKey = result.LastEvaluatedKey;
     }
 
-    console.log(`📦 Fetched ${allItems.length} raw items from DynamoDB`);
+    devLog(`📦 Fetched ${allItems.length} raw items from DynamoDB`);
 
     // Enhanced error tracking
     const enhancedProducts = [];
@@ -429,18 +439,18 @@ const getAllProducts = async (options = {}) => {
     });
 
     // Log summary
-    console.log(`✅ Enhanced ${enhancedProducts.length}/${allItems.length} products`);
+    devLog(`✅ Enhanced ${enhancedProducts.length}/${allItems.length} products`);
     
     if (skippedProducts.length > 0) {
       const skipReasons = {};
       skippedProducts.forEach(skip => {
         skipReasons[skip.reason] = (skipReasons[skip.reason] || 0) + 1;
       });
-      console.log(`⚠️ Skipped ${skippedProducts.length}:`, skipReasons);
+      devLog(`⚠️ Skipped ${skippedProducts.length}:`, skipReasons);
     }
     
     if (errors.length > 0) {
-      console.log(`❌ Errors: ${errors.length}`);
+      console.error(`❌ Errors: ${errors.length}`);
     }
 
     // Store in Redis
@@ -455,7 +465,7 @@ const getAllProducts = async (options = {}) => {
     );
 
     const fetchTime = Date.now() - startTime;
-    console.log(`✅ Cached ${enhancedProducts.length} products (${fetchTime}ms)`);
+    devLog(`✅ Cached ${enhancedProducts.length} products (${fetchTime}ms)`);
 
     return enhancedProducts;
   } catch (error) {
@@ -467,26 +477,26 @@ const getAllProducts = async (options = {}) => {
 // Enhanced product search function for barcode lookups
 const findProductByBarcode = async (barcode) => {
   try {
-    // STRATEGY 1: Check if specific product is cached
-    console.log(`🔍 [Strategy 1] Checking Redis for product: ${barcode}`);
-    const cachedProduct = await safeRedisGet(CACHE_KEYS.PRODUCT_BY_CODE(barcode));
+    devLog(`🔍 Checking Redis for product/negative cache for barcode: ${barcode}`);
+    
+    // Check both cached product and negative cache in parallel
+    const [cachedProduct, notFoundCache] = await Promise.all([
+      safeRedisGet(CACHE_KEYS.PRODUCT_BY_CODE(barcode)),
+      safeRedisGet(CACHE_KEYS.PRODUCT_NOT_FOUND(barcode)),
+    ]);
 
     if (cachedProduct) {
-      console.log(`✅ Cache HIT - Found product in Redis: ${barcode}`);
+      devLog(`✅ Cache HIT - Found product in Redis: ${barcode}`);
       return cachedProduct;
     }
 
-    // STRATEGY 2: Check if we know this product doesn't exist (avoid repeated searches)
-    const notFoundCache = await safeRedisGet(
-      CACHE_KEYS.PRODUCT_NOT_FOUND(barcode)
-    );
     if (notFoundCache) {
-      console.log(`⚠️ Product ${barcode} is cached as NOT FOUND`);
+      devLog(`⚠️ Product ${barcode} is cached as NOT FOUND`);
       return null;
     }
 
     // STRATEGY 3: Search through all products
-    console.log(`❌ Cache MISS - Searching all products for: ${barcode}`);
+    devLog(`❌ Cache MISS - Searching all products for: ${barcode}`);
     const products = await getAllProducts();
 
     // Multiple search strategies for barcode matching
@@ -507,30 +517,28 @@ const findProductByBarcode = async (barcode) => {
     for (const strategy of searchStrategies) {
       const found = products.find(strategy);
       if (found) {
-        console.log(`✅ Found product using strategy for: ${barcode}`);
+        devLog(`✅ Found product using strategy for: ${barcode}`);
 
-        // Cache this specific product
-        await safeRedisSet(
-          CACHE_KEYS.PRODUCT_BY_CODE(barcode),
-          found,
-          CACHE_TTL.SINGLE_PRODUCT
-        );
-
-        // Also cache by actual itemCode for faster future lookups
-        if (barcode !== found.itemCode) {
-          await safeRedisSet(
+        // Cache this specific product concurrently
+        await Promise.all([
+          safeRedisSet(
+            CACHE_KEYS.PRODUCT_BY_CODE(barcode),
+            found,
+            CACHE_TTL.SINGLE_PRODUCT
+          ),
+          barcode !== found.itemCode ? safeRedisSet(
             CACHE_KEYS.PRODUCT_BY_CODE(found.itemCode),
             found,
             CACHE_TTL.SINGLE_PRODUCT
-          );
-        }
+          ) : Promise.resolve()
+        ]);
 
         return found;
       }
     }
 
     // Cache not found
-    console.log(`❌ Product not found: ${barcode} - Caching negative result`);
+    devLog(`❌ Product not found: ${barcode} - Caching negative result`);
     await safeRedisSet(
       CACHE_KEYS.PRODUCT_NOT_FOUND(barcode),
       "not_found",
@@ -593,19 +601,19 @@ export async function POST(request) {
 
     // Verify secret
     if (!expectedSecret || secret !== expectedSecret) {
-      console.log("❌ Unauthorized cache purge attempt");
+      devLog("❌ Unauthorized cache purge attempt");
       return NextResponse.json(
         { error: "Unauthorized" },
         { status: 401 }
       );
     }
 
-    console.log("🗑️ Purging product cache...");
+    devLog("🗑️ Purging product cache...");
     
     // Delete all product-related cache keys
     try {
       await redis.del(CACHE_KEYS.ALL_PRODUCTS);
-      console.log("✅ Cleared all products cache");
+      devLog("✅ Cleared all products cache");
     } catch (e) {
       console.error("⚠️ Error clearing cache:", e.message);
     }
@@ -613,7 +621,7 @@ export async function POST(request) {
     // Force fresh scan on next request
     const allProducts = await getAllProducts({ forceRefresh: true });
 
-    console.log(`✅ Cache purged and refreshed. Now showing ${allProducts.length} products`);
+    devLog(`✅ Cache purged and refreshed. Now showing ${allProducts.length} products`);
 
     return NextResponse.json(
       {
@@ -649,12 +657,12 @@ export async function GET(request) {
       itemCode && itemCode !== "products" && !pathname.endsWith("/products");
 
     if (isSpecificProduct) {
-      console.log(`🔍 Looking up product with code/barcode: ${itemCode}`);
+      devLog(`🔍 Looking up product with code/barcode: ${itemCode}`);
 
       const product = await findProductByBarcode(itemCode);
 
       if (!product) {
-        console.log(`❌ Product not found for: ${itemCode}`);
+        devLog(`❌ Product not found for: ${itemCode}`);
         return NextResponse.json(
           {
             found: false,
@@ -666,7 +674,7 @@ export async function GET(request) {
         );
       }
 
-      console.log(`✅ Product found: ${product.itemName}`);
+      devLog(`✅ Product found: ${product.itemName}`);
 
       return NextResponse.json(
         {
@@ -700,7 +708,8 @@ export async function GET(request) {
 
       // Handle random products request (simple cache)
       if (random && limit) {
-        const cacheKey = `products:random:${limit}`;
+        const segment = searchParams.get("segment") || "";
+        const cacheKey = `products:random:${limit}${segment ? ':' + segment : ''}`;
         const cached = await safeRedisGet(cacheKey);
 
         if (cached) {
@@ -713,12 +722,31 @@ export async function GET(request) {
         }
 
         const allProducts = await getAllProducts();
-        const shuffled = [...allProducts]
-          .sort(() => 0.5 - Math.random())
-          .slice(0, parseInt(limit));
+        
+        // Fisher-Yates shuffle
+        const shuffled = [...allProducts];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
 
-        await safeRedisSet(cacheKey, shuffled, CACHE_TTL.RANDOM);
-        return NextResponse.json({ products: shuffled }, {
+        let selectedProducts;
+        const limitNum = parseInt(limit);
+        
+        if (segment === "365days") {
+          // Take the second batch of products to prevent overlap with toppicks
+          selectedProducts = shuffled.slice(limitNum, limitNum * 2);
+          // If we don't have enough products for a full second batch, fallback to the first batch
+          if (selectedProducts.length < limitNum) {
+            selectedProducts = shuffled.slice(0, limitNum);
+          }
+        } else {
+          // For toppicks or other requests, take the first batch
+          selectedProducts = shuffled.slice(0, limitNum);
+        }
+
+        await safeRedisSet(cacheKey, selectedProducts, CACHE_TTL.RANDOM);
+        return NextResponse.json({ products: selectedProducts }, {
           headers: {
             "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
             "CDN-Cache-Control": "max-age=3600",
@@ -784,7 +812,7 @@ export async function GET(request) {
         }
       }
 
-      console.log(
+      devLog(
         `📦 Returning ${filteredProducts.length} products out of ${allProducts.length} total`
       );
 

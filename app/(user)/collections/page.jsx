@@ -4,6 +4,21 @@ import SolidHeader from "@/components/shared/SolidHeader";
 import HeroSection from "@/components/user/collections/hero-section";
 import Footer from "@/components/shared/Footer";
 
+export const metadata = {
+  title: "Shirt Collections - Bulk Formal, Casual & Custom Shirts",
+  description:
+    "Browse Aeromen's full shirt catalogue: checked, printed, plain, striped, luxury and casual styles. Bulk B2B orders from MOQ 200 pcs with fast pan-India delivery.",
+  alternates: {
+    canonical: "https://www.aeromenclothing.com/collections",
+  },
+  openGraph: {
+    title: "Shirt Collections | Aeromen Clothing LLP",
+    description:
+      "Premium bulk shirts for retailers, exporters & corporates. Formal, casual & custom styles. MOQ 200 pcs.",
+    url: "https://www.aeromenclothing.com/collections",
+  },
+};
+
 // Loading component for Suspense fallback
 function CollectionsLoading() {
   return (

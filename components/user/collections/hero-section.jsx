@@ -20,7 +20,7 @@ const mobileImages = [
   // getHeaderImageUrl("m4.jpg"),
 ];
 
-const HeroSection = () => {
+const HeroSection = React.memo(() => {
   const [isMobile, setIsMobile] = useState(false);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -38,7 +38,7 @@ const HeroSection = () => {
       setCurrentImageIndex((prevIndex) => (prevIndex + 1) % images.length);
     }, 5000);
     return () => clearInterval(interval);
-  }, [images.length, images]);
+  }, [images.length]); // Fix: target images.length (scalar) instead of the dynamic images array reference
 
   return (
     <section
@@ -106,6 +106,8 @@ const HeroSection = () => {
       </div>
     </section>
   );
-};
+});
+
+HeroSection.displayName = "HeroSection";
 
 export default HeroSection;
