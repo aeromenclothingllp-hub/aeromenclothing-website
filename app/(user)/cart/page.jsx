@@ -66,6 +66,7 @@ const QuantityCounter = memo(({ quantity, onQuantityChange }) => {
 // Memoize CartItem to prevent re-renders unless props change
 const CartItem = memo(({ product, onQuantityChange, productStockMap }) => {
   const { removeFromCart } = useCart();
+  const [imgError, setImgError] = useState(false);
 
   const renderStatusBadge = useCallback((status) => {
     if (!status) return null;
@@ -153,14 +154,21 @@ const CartItem = memo(({ product, onQuantityChange, productStockMap }) => {
       </div>
       <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
         <div className="flex flex-row sm:flex-col gap-2 sm:gap-0 w-full sm:w-[220px]">
-          <div className="w-[70px] h-[100px] sm:w-[195px] sm:h-[282px] flex-shrink-0 rounded-md overflow-hidden mx-0 sm:mx-0">
-            <img
-              src={product.image}
-              alt={product.name || "Product image"}
-              className="w-full h-full object-cover"
-              loading="lazy"
-              onError={(e) => { e.target.src = "/home-image1.jpg"; }}
-            />
+          <div className="w-[70px] h-[100px] sm:w-[195px] sm:h-[282px] flex-shrink-0 rounded-md overflow-hidden mx-0 sm:mx-0 bg-gray-200">
+            {imgError ? (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-0.5">
+                <span className="text-gray-500 text-[10px] sm:text-xs font-semibold leading-tight">Image</span>
+                <span className="text-gray-500 text-[10px] sm:text-xs font-semibold leading-tight">Unavailable</span>
+              </div>
+            ) : (
+              <img
+                src={product.image}
+                alt={product.name || "Product image"}
+                className="w-full h-full object-cover"
+                loading="lazy"
+                onError={() => setImgError(true)}
+              />
+            )}
           </div>
           <div className="flex flex-row sm:flex-col justify-center sm:w-[185px] mt-0 sm:mt-2 ml-2 sm:ml-0 items-center">
             <div className="flex-1">

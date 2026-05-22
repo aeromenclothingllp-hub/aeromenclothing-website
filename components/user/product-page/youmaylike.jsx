@@ -253,8 +253,7 @@ export default function YouMayLike({ category, excludeId }) {
         <button
           onClick={handlePrev}
           disabled={startIdx === 0}
-          className="absolute top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50"
-          style={{ left: "-3rem" }}
+          className="absolute top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50 left-2 sm:-left-10"
           aria-label="Previous"
         >
           <svg
@@ -272,7 +271,7 @@ export default function YouMayLike({ category, excludeId }) {
         {/* Cards */}
         <div
           ref={scrollContainerRef}
-          className="flex gap-4 w-full overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-hide"
+          className="flex gap-4 w-full overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-hide px-10 sm:px-0"
         >
           {cards.map((card) => (
             <YouMayLikeCard
@@ -288,8 +287,7 @@ export default function YouMayLike({ category, excludeId }) {
         <button
           onClick={handleNext}
           disabled={startIdx >= cards.length - cardsPerView}
-          className="absolute top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50"
-          style={{ right: "-3rem" }}
+          className="absolute top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50 right-2 sm:-right-10"
           aria-label="Next"
         >
           <svg
