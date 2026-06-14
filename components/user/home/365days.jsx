@@ -310,14 +310,15 @@ export default function Days365() {
               style={{
                 width: "clamp(180px, 45vw, 307px)",
                 minWidth: "clamp(180px, 45vw, 307px)",
-                height: "clamp(270px, 68vw, 420px)",
+                // matches image height + caption height so card is identical in size
+                height: "calc(clamp(240px, 60vw, 400px) + clamp(70px, 18vw, 82px))",
                 flexShrink: 0,
               }}
             >
-              <div className="mb-4">
+              <div className="mb-2 sm:mb-4">
                 <svg
-                  width="48"
-                  height="48"
+                  width="32"
+                  height="32"
                   className="sm:w-12 sm:h-12"
                   fill="none"
                   stroke="#223C7C"
@@ -327,22 +328,27 @@ export default function Days365() {
                   <path d="M12 5v14M5 12h14" />
                 </svg>
               </div>
-              <h3
-                className="font-bold mb-2"
-                style={{
-                  color: "#223C7C",
-                  fontFamily: "Montserrat, sans-serif",
-                  fontSize: "clamp(16px, 3vw, 20px)",
-                }}
-              >
-                Show More
-              </h3>
+              <div className="flex items-center gap-1 mb-1">
+                <h3
+                  className="font-bold"
+                  style={{
+                    color: "#223C7C",
+                    fontFamily: "Montserrat, sans-serif",
+                    fontSize: "clamp(14px, 3vw, 20px)",
+                  }}
+                >
+                  Show More
+                </h3>
+                <svg width="16" height="16" fill="none" stroke="#223C7C" strokeWidth="2" viewBox="0 0 24 24">
+                  <path d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
               <p
-                className="text-sm"
+                className="text-center px-2"
                 style={{
                   color: "#696969",
                   fontFamily: '"Open Sans", sans-serif',
-                  fontSize: "clamp(12px, 2.5vw, 14px)",
+                  fontSize: "clamp(10px, 2.2vw, 14px)",
                 }}
               >
                 Explore our complete collection

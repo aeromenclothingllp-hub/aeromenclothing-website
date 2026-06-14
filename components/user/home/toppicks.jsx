@@ -152,15 +152,17 @@ export default function TopPicks() {
     fetchProducts();
   }, []);
 
+  const totalCards = cards.length + 1; // +1 for Show More card
+
   const handlePrev = useCallback(() => {
     setStartIdx((prev) => Math.max(0, prev - 1));
   }, []);
 
   const handleNext = useCallback(() => {
     setStartIdx((prev) =>
-      prev < cards.length - cardsPerView ? prev + 1 : prev
+      prev < totalCards - cardsPerView ? prev + 1 : prev
     );
-  }, [cards.length, cardsPerView]);
+  }, [totalCards, cardsPerView]);
 
   const handleDotClick = useCallback((idx) => {
     setStartIdx(idx);
@@ -204,7 +206,7 @@ export default function TopPicks() {
         const gap = 16;
         const scrollLeft = container.scrollLeft;
         const newStartIdx = Math.round(scrollLeft / (cardWidth + gap));
-        const maxIndex = Math.max(0, cards.length - cardsPerView);
+        const maxIndex = Math.max(0, totalCards - cardsPerView);
         const clampedIndex = Math.max(0, Math.min(newStartIdx, maxIndex));
 
         if (clampedIndex !== startIdx) {
@@ -309,6 +311,58 @@ export default function TopPicks() {
               onError={() => handleImageError(card.id)}
             />
           ))}
+
+          {/* Show More Card */}
+          <Link href="/collections">
+            <div
+              className="flex flex-col items-center justify-center shadow-md border border-gray-200 rounded-[12px] bg-white snap-center hover:shadow-lg transition-shadow cursor-pointer"
+              style={{
+                width: "clamp(180px, 45vw, 307px)",
+                minWidth: "clamp(180px, 45vw, 307px)",
+                height: "calc(clamp(240px, 60vw, 400px) + clamp(70px, 18vw, 82px))",
+                flexShrink: 0,
+              }}
+            >
+              <div className="mb-2 sm:mb-4">
+                <svg
+                  width="32"
+                  height="32"
+                  className="sm:w-12 sm:h-12"
+                  fill="none"
+                  stroke="#223C7C"
+                  strokeWidth="1.5"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </div>
+              <div className="flex items-center gap-1 mb-1">
+                <h3
+                  className="font-bold"
+                  style={{
+                    color: "#223C7C",
+                    fontFamily: "Montserrat, sans-serif",
+                    fontSize: "clamp(14px, 3vw, 20px)",
+                  }}
+                >
+                  Show More
+                </h3>
+                <svg width="16" height="16" fill="none" stroke="#223C7C" strokeWidth="2" viewBox="0 0 24 24">
+                  <path d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+              <p
+                className="text-center px-2"
+                style={{
+                  color: "#696969",
+                  fontFamily: "var(--font-open-sans), sans-serif",
+                  fontSize: "clamp(10px, 2.2vw, 14px)",
+                }}
+              >
+                Explore our complete collection
+              </p>
+            </div>
+          </Link>
         </div>
 
         {/* Navigation Arrows */}
@@ -333,7 +387,7 @@ export default function TopPicks() {
 
         <button
           onClick={handleNext}
-          disabled={startIdx >= cards.length - cardsPerView}
+          disabled={startIdx >= totalCards - cardsPerView}
           className="absolute right-0 sm:right-4 top-1/2 -translate-y-1/2 z-10 flex items-center justify-center bg-white/80 rounded-full shadow-md w-8 h-8 sm:w-10 sm:h-10 border border-gray-200 hover:bg-white transition disabled:opacity-50 cursor-pointer"
           aria-label="Next"
         >
@@ -353,9 +407,9 @@ export default function TopPicks() {
 
       {/* Dots */}
       <div className="flex gap-2 mt-4 mb-2">
-        {cards.length > cardsPerView &&
+        {totalCards > cardsPerView &&
           Array.from({
-            length: Math.max(1, cards.length - cardsPerView + 1),
+            length: Math.max(1, totalCards - cardsPerView + 1),
           }).map((_, idx) => (
             <span
               key={idx}
