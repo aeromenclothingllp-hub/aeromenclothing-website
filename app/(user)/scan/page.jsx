@@ -3,7 +3,7 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import SolidHeader from "@/components/shared/SolidHeader";
 import Footer from "@/components/shared/Footer";
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
-import { FaCamera, FaTrash, FaSearch } from "react-icons/fa";
+import { FaCamera, FaTrash, FaSearch, FaCheckCircle, FaTimesCircle, FaExclamationTriangle } from "react-icons/fa";
 import Link from "next/link";
 import { useCart } from "@/components/shared/CartContext";
 
@@ -531,7 +531,7 @@ export default function ScanPage() {
       // Check if already in scanned items
       const existingItem = scannedItems.find((item) => item.itemCode === code);
       if (existingItem) {
-        setScanStatus("✅ Already in list");
+        setScanStatus("Already in list");
         setLastScannedCode(
           validation.product.item_name ||
             validation.product.itemName ||
@@ -548,7 +548,7 @@ export default function ScanPage() {
       }
 
       // Add to scanned items immediately
-      setScanStatus("✅ Added to list!");
+      setScanStatus("Added to list!");
       setLastScannedCode(
         validation.product.item_name ||
           validation.product.itemName ||
@@ -575,7 +575,7 @@ export default function ScanPage() {
         setLastScannedCode("");
       }, 2000); // Reduced from 3000ms to 2000ms for faster scanning
 
-      console.log(`✅ Added to bulk list: ${code}`);
+      console.log(`Added to bulk list: ${code}`);
     },
     [scanLocked, validateProduct, scannedItems]
   );
@@ -614,15 +614,15 @@ export default function ScanPage() {
 
           setScanStatus("Scanning for barcodes...");
 
-          console.log("✅ Scanner initialized successfully");
+          console.log("Scanner initialized successfully");
         } catch (startError) {
           console.error("Scanner start error:", startError);
-          setScanStatus("❌ Failed to start scanner");
+          setScanStatus("Failed to start scanner");
         }
       })
       .catch((err) => {
         console.error("Scanner init error:", err);
-        setScanStatus("❌ Camera initialization failed");
+        setScanStatus("Camera initialization failed");
       });
   }, [handleDetection]);
 
@@ -646,7 +646,7 @@ export default function ScanPage() {
     } catch (error) {
       console.error("Camera access error:", error);
       setCameraOpen(false);
-      setScanStatus("❌ Camera access required");
+      setScanStatus("Camera access required");
 
       setTimeout(() => {
         alert(
@@ -982,9 +982,12 @@ export default function ScanPage() {
                   </div>
                 )}
 
-                {scanStatus === "✅ Added to list!" && (
-                  <div className="text-green-600 font-bold text-lg">
-                    <p>{scanStatus}</p>
+                {scanStatus === "Added to list!" && (
+                  <div className="text-green-600 font-bold text-lg flex flex-col items-center">
+                    <div className="flex items-center gap-2">
+                      <FaCheckCircle className="w-6 h-6" />
+                      <p>{scanStatus}</p>
+                    </div>
                     {lastScannedCode && (
                       <p className="text-sm text-[#021137] mt-1">
                         {lastScannedCode}
@@ -993,9 +996,12 @@ export default function ScanPage() {
                   </div>
                 )}
 
-                {scanStatus === " Product not found" && (
-                  <div className="text-red-600 font-semibold">
-                    <p className="text-lg">{scanStatus}</p>
+                {scanStatus === "Product not found" && (
+                  <div className="text-red-600 font-semibold flex flex-col items-center">
+                    <div className="flex items-center gap-2">
+                      <FaTimesCircle className="w-6 h-6" />
+                      <p className="text-lg">{scanStatus}</p>
+                    </div>
                     {lastScannedCode && (
                       <p className="text-xs text-gray-600 font-mono bg-gray-100 p-2 rounded mt-2 break-all">
                         {lastScannedCode}
@@ -1004,14 +1010,26 @@ export default function ScanPage() {
                   </div>
                 )}
 
-                {scanStatus === "✅ Already in list" && (
-                  <div className="text-orange-600 font-semibold text-lg">
-                    <p>{scanStatus}</p>
+                {scanStatus === "Already in list" && (
+                  <div className="text-orange-600 font-semibold text-lg flex flex-col items-center">
+                    <div className="flex items-center gap-2">
+                      <FaExclamationTriangle className="w-6 h-6" />
+                      <p>{scanStatus}</p>
+                    </div>
                     {lastScannedCode && (
                       <p className="text-sm text-[#021137] mt-1">
                         {lastScannedCode}
                       </p>
                     )}
+                  </div>
+                )}
+
+                {["Failed to start scanner", "Camera initialization failed", "Camera access required"].includes(scanStatus) && (
+                  <div className="text-orange-600 font-semibold flex flex-col items-center">
+                    <div className="flex items-center gap-2">
+                      <FaExclamationTriangle className="w-5 h-5" />
+                      <p>{scanStatus}</p>
+                    </div>
                   </div>
                 )}
 

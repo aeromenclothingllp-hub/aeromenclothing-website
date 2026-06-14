@@ -3,7 +3,7 @@ import React, { useRef, useState, useEffect, useCallback } from "react";
 import SolidHeader from "@/components/shared/SolidHeader";
 import Footer from "@/components/shared/Footer";
 import QuickEnquiry from "@/components/shared/QuickEnquiry";
-import { FaCamera } from "react-icons/fa";
+import { FaCamera, FaCheckCircle, FaTimesCircle, FaExclamationTriangle } from "react-icons/fa";
 import { useRouter } from "next/navigation";
 import Quagga from "@ericblade/quagga2";
 
@@ -151,7 +151,7 @@ export default function UserScanPage() {
 
       // Product found - immediate redirect
       setScanLocked(true);
-      setScanStatus("✅ Product found!");
+      setScanStatus("Product found!");
       setLastScannedCode(`${code} - Redirecting...`);
 
       // Stop scanner immediately
@@ -202,7 +202,7 @@ export default function UserScanPage() {
           // Set up detection handler
           Quagga.onDetected(handleDetection);
 
-          console.log("✅ Scanner initialized successfully");
+          console.log("Scanner initialized successfully");
         } catch (startError) {
           console.error("Scanner start error:", startError);
           setScanStatus("Failed to start scanner");
@@ -351,18 +351,24 @@ export default function UserScanPage() {
                   </div>
                 )}
 
-                {scanStatus === "✅ Product found!" && (
-                  <div className="text-green-600 font-bold text-lg">
-                    <p>{scanStatus}</p>
+                {scanStatus === "Product found!" && (
+                  <div className="text-green-600 font-bold text-lg flex flex-col items-center">
+                    <div className="flex items-center gap-2">
+                      <FaCheckCircle className="w-6 h-6" />
+                      <p>{scanStatus}</p>
+                    </div>
                     <p className="text-sm text-[#021137] mt-1">
                       Redirecting...
                     </p>
                   </div>
                 )}
 
-                {scanStatus === " Product not found" && (
-                  <div className="text-red-600 font-semibold">
-                    <p className="text-lg">{scanStatus}</p>
+                {scanStatus === "Product not found" && (
+                  <div className="text-red-600 font-semibold flex flex-col items-center">
+                    <div className="flex items-center gap-2">
+                      <FaTimesCircle className="w-6 h-6" />
+                      <p className="text-lg">{scanStatus}</p>
+                    </div>
                     {lastScannedCode && (
                       <p className="text-xs text-gray-600 font-mono bg-gray-100 p-2 rounded mt-2 break-all">
                         {lastScannedCode}
@@ -371,8 +377,13 @@ export default function UserScanPage() {
                   </div>
                 )}
 
-                {scanStatus.startsWith("⚠️") && (
-                  <p className="text-orange-600 font-semibold">{scanStatus}</p>
+                {["Failed to start scanner", "Camera initialization failed", "Camera access required"].includes(scanStatus) && (
+                  <div className="text-orange-600 font-semibold flex flex-col items-center">
+                    <div className="flex items-center gap-2">
+                      <FaExclamationTriangle className="w-5 h-5" />
+                      <p>{scanStatus}</p>
+                    </div>
+                  </div>
                 )}
 
                 {scanStatus === "Initializing camera..." && (
