@@ -18,15 +18,32 @@ const FloatingCameraButton = lazy(() =>
   import("@/components/shared/FloatingCameraButton")
 );
 
-// Skeleton loading component
+// Skeleton shimmer box — matches loading.jsx style
+function SkeletonBox({ className = "" }) {
+  return (
+    <div
+      className={`bg-gray-200 rounded ${className}`}
+      style={{
+        backgroundImage:
+          "linear-gradient(90deg,#e5e7eb 25%,#f3f4f6 50%,#e5e7eb 75%)",
+        backgroundSize: "200% 100%",
+        animation: "shimmer 1.4s infinite",
+      }}
+    />
+  );
+}
+
+// Skeleton card used during sleeve-filter reload
 function ProductCardSkeleton() {
   return (
-    <div className="product-card flex flex-col rounded-[12px] border border-[#9EAFC6] bg-white overflow-hidden w-full max-w-[180px] mx-auto min-w-0 md:rounded-[16px] md:max-w-[250px] md:mx-auto animate-pulse">
-      <div className="w-full relative rounded-t-[12px] h-[200px] md:rounded-t-[16px] md:h-[320px] bg-gray-300" />
-      <div className="flex flex-col px-2 pt-1 pb-2 gap-0.5 relative min-h-[60px] rounded-b-[12px] bg-white md:px-4 md:pt-2 md:pb-2 md:gap-1 md:min-h-[120px] md:rounded-b-[16px]">
-        <div className="w-12 h-4 bg-gray-300 rounded md:w-20 md:h-7 mb-0.5 md:mb-0" />
-        <div className="w-full h-4 bg-gray-300 rounded mb-0.5 md:mb-1" />
-        <div className="w-16 h-4 bg-gray-300 rounded" />
+    <div className="flex flex-col rounded-[12px] md:rounded-[16px] border border-gray-200 bg-white overflow-hidden w-full">
+      <style>{`@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}`}</style>
+      <SkeletonBox className="w-full h-[200px] md:h-[320px] rounded-none rounded-t-[12px] md:rounded-t-[16px]" />
+      <div className="flex flex-col px-2 pt-1 pb-2 gap-1.5 md:px-4 md:pt-2 md:pb-3 md:gap-2 min-h-[80px] md:min-h-[120px]">
+        <SkeletonBox className="h-4 w-12 md:h-6 md:w-20" />
+        <SkeletonBox className="h-3 w-full md:h-4" />
+        <SkeletonBox className="h-3 w-3/4 md:h-4" />
+        <SkeletonBox className="h-4 w-16 md:h-5 mt-1" />
       </div>
     </div>
   );

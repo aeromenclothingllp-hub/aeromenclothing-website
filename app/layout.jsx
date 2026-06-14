@@ -5,6 +5,7 @@ import QuickEnquiry from "@/components/shared/QuickEnquiry";
 import { CartProvider } from "@/components/shared/CartContext";
 import { Analytics } from "@vercel/analytics/next";
 import AnalyticsTracker from "@/components/shared/AnalyticsTracker";
+import NavigationProgress from "@/components/shared/NavigationProgress";
 
 const BASE_URL = "https://www.aeromenclothing.com";
 
@@ -149,6 +150,7 @@ export default function RootLayout({ children }) {
         />
 
         <CartProvider>
+          <NavigationProgress />
           {children}
           <QuickEnquiry />
           <AnalyticsTracker />

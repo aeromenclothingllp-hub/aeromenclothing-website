@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 
 // Helper function for image URLs
@@ -33,7 +33,7 @@ const collectionsData = [
   },
 ];
 
-const CollectionCard = React.memo(({ label, img, hoverImg, isMobile }) => {
+const CollectionCard = React.memo(({ label, img, hoverImg, isMobile, isClicked }) => {
   return (
     <div
       className={
@@ -41,8 +41,15 @@ const CollectionCard = React.memo(({ label, img, hoverImg, isMobile }) => {
           ? "w-[140px] h-[180px] rounded-lg relative overflow-hidden cursor-pointer flex items-end justify-center bg-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-all duration-300 hover:scale-[1.02] group"
           : "w-[242px] h-[323px] rounded-xl flex-shrink-0 relative overflow-hidden cursor-pointer flex items-end justify-center transition-all duration-300 hover:scale-[1.02] bg-gray-100 mx-[15px] group"
       }
+      style={{
+        boxShadow: isClicked
+          ? "inset 0 0 0 3px #021137, 0 2px 8px rgba(0,0,0,0.06)"
+          : undefined,
+        filter: isClicked ? "brightness(0.85)" : undefined,
+        transition: "box-shadow 0.08s ease, filter 0.08s ease, transform 0.3s ease",
+      }}
     >
-      {/* Primary Image (Loaded eagerly for visual responsiveness) */}
+      {/* Primary Image */}
       <img
         src={img}
         alt={label}
@@ -50,7 +57,7 @@ const CollectionCard = React.memo(({ label, img, hoverImg, isMobile }) => {
         draggable={false}
         loading="eager"
       />
-      {/* Hover Image (Loaded lazily to save bandwidth until hover) */}
+      {/* Hover Image */}
       <img
         src={hoverImg}
         alt={`${label} hover`}
@@ -75,6 +82,8 @@ const CollectionCard = React.memo(({ label, img, hoverImg, isMobile }) => {
 CollectionCard.displayName = "CollectionCard";
 
 const Collections = React.memo(() => {
+  const [clickedLabel, setClickedLabel] = useState(null);
+
   return (
     <section
       className="w-full flex flex-col items-center py-10"
@@ -91,8 +100,6 @@ const Collections = React.memo(() => {
         Explore our most-ordered styles, designed to move quickly off your shelves.
       </p>
 
-      {/* Responsive layout: completely CSS-driven to eliminate server-to-client Loading... flash */}
-
       {/* Mobile Grid (shows on small screens only) */}
       <div className="grid grid-cols-2 gap-4 justify-center w-full max-w-[320px] mx-auto sm:hidden">
         {collectionsData.map((col) => (
@@ -100,8 +107,9 @@ const Collections = React.memo(() => {
             key={col.label}
             href={`/collections/${col.label.toLowerCase().replace(/\s+/g, "")}`}
             className="no-underline flex justify-center"
+            onClick={() => setClickedLabel(col.label)}
           >
-            <CollectionCard {...col} isMobile={true} />
+            <CollectionCard {...col} isMobile={true} isClicked={clickedLabel === col.label} />
           </Link>
         ))}
       </div>
@@ -113,8 +121,9 @@ const Collections = React.memo(() => {
             key={col.label}
             href={`/collections/${col.label.toLowerCase().replace(/\s+/g, "")}`}
             className="no-underline"
+            onClick={() => setClickedLabel(col.label)}
           >
-            <CollectionCard {...col} isMobile={false} />
+            <CollectionCard {...col} isMobile={false} isClicked={clickedLabel === col.label} />
           </Link>
         ))}
       </div>

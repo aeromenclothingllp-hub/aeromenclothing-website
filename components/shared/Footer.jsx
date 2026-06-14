@@ -54,6 +54,10 @@ const Footer = () => {
   const [category, setCategory] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  // Suppress Headless UI Listbox on SSR — it generates dynamic IDs that
+  // differ between server and client, causing a hydration mismatch.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
 
   // Memoised handler — prevents new function reference on every render
   const handleInputChange = useCallback((e) => {
@@ -173,36 +177,52 @@ const Footer = () => {
                 disabled={isSubmitting}
               />
 
-              <Listbox value={category} onChange={setCategory} disabled={isSubmitting}>
+              {mounted ? (
+                <Listbox value={category} onChange={setCategory} disabled={isSubmitting}>
+                  <div className="relative w-full mb-1">
+                    <Listbox.Button className="w-full p-2 bg-white/20 rounded-md outline outline-1 outline-white/25 text-xs sm:text-base font-medium text-left text-white flex items-center justify-between disabled:opacity-50">
+                      <span>
+                        {productCategories.find((c) => c.value === category)?.label ||
+                          "Product Category (e.g., Formal, Casual, Uniform)"}
+                      </span>
+                      <svg className="w-4 h-4 ml-2 text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </Listbox.Button>
+                    <Listbox.Options className="absolute z-10 mt-1 w-full bg-white rounded-md shadow-lg max-h-60 ring-1 ring-black/5 overflow-auto focus:outline-none">
+                      {productCategories
+                        .filter((c) => c.value !== "")
+                        .map((cat) => (
+                          <Listbox.Option
+                            key={cat.value}
+                            value={cat.value}
+                            className={({ active }) =>
+                              `cursor-pointer select-none relative py-2 pl-4 pr-4 ${
+                                active ? "bg-blue-100 text-blue-900" : "text-blue-900"
+                              }`
+                            }
+                          >
+                            {cat.label}
+                          </Listbox.Option>
+                        ))}
+                    </Listbox.Options>
+                  </div>
+                </Listbox>
+              ) : (
+                // Static SSR placeholder — no dynamic IDs, no hydration mismatch
                 <div className="relative w-full mb-1">
-                  <Listbox.Button className="w-full p-2 bg-white/20 rounded-md outline outline-1 outline-white/25 text-xs sm:text-base font-medium text-left text-white flex items-center justify-between disabled:opacity-50">
-                    <span>
-                      {productCategories.find((c) => c.value === category)?.label ||
-                        "Product Category (e.g., Formal, Casual, Uniform)"}
-                    </span>
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full p-2 bg-white/20 rounded-md outline outline-1 outline-white/25 text-xs sm:text-base font-medium text-left text-white flex items-center justify-between disabled:opacity-50"
+                  >
+                    <span>Product Category (e.g., Formal, Casual, Uniform)</span>
                     <svg className="w-4 h-4 ml-2 text-white" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
-                  </Listbox.Button>
-                  <Listbox.Options className="absolute z-10 mt-1 w-full bg-white rounded-md shadow-lg max-h-60 ring-1 ring-black/5 overflow-auto focus:outline-none">
-                    {productCategories
-                      .filter((c) => c.value !== "")
-                      .map((cat) => (
-                        <Listbox.Option
-                          key={cat.value}
-                          value={cat.value}
-                          className={({ active }) =>
-                            `cursor-pointer select-none relative py-2 pl-4 pr-4 ${
-                              active ? "bg-blue-100 text-blue-900" : "text-blue-900"
-                            }`
-                          }
-                        >
-                          {cat.label}
-                        </Listbox.Option>
-                      ))}
-                  </Listbox.Options>
+                  </button>
                 </div>
-              </Listbox>
+              )}
 
               <input
                 type="number"

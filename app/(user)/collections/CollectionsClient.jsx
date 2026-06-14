@@ -403,6 +403,11 @@ export default function CollectionsClient({ initialProducts = [], initialFilters
       const styleSheet = document.createElement("style");
       styleSheet.id = "collections-styles";
       styleSheet.innerHTML = `
+        @keyframes shimmer {
+          0% { background-position: 200% 0; }
+          100% { background-position: -200% 0; }
+        }
+
         @keyframes slideUp {
           from {
             transform: translateY(100%);
@@ -719,33 +724,43 @@ export default function CollectionsClient({ initialProducts = [], initialFilters
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: 14,
+                  gap: 8,
                   width: 233,
                 }}
               >
-                {categories.map((cat) => (
-                  <label
-                    key={cat}
-                    className="flex items-center gap-2 text-[#021137] text-sm font-semibold cursor-pointer hover:text-blue-800 transition-colors"
-                  >
-                    <input
-                      type="checkbox"
-                      className="accent-[#021137] filter-checkbox"
-                      checked={selectedCategories.includes(cat)}
-                      onChange={() => {
-                        setSelectedCategories((prev) =>
-                          prev.includes(cat)
-                            ? prev.filter((c) => c !== cat)
-                            : [...prev, cat]
-                        );
+                {categories.map((cat) => {
+                  const isSelected = selectedCategories.includes(cat);
+                  return (
+                    <label
+                      key={cat}
+                      className="flex items-center gap-2 cursor-pointer rounded-md px-2 py-1.5 transition-all duration-150"
+                      style={{
+                        border: isSelected ? "1.5px solid #021137" : "1.5px solid transparent",
+                        background: isSelected ? "#f0f4ff" : "transparent",
+                        color: isSelected ? "#021137" : "#021137",
                       }}
-                    />
-                    {cat}{" "}
-                    <span className="text-[#B0B0B0]">
-                      ({getCategoryCount(cat)})
-                    </span>
-                  </label>
-                ))}
+                    >
+                      <input
+                        type="checkbox"
+                        className="accent-[#021137] filter-checkbox"
+                        checked={isSelected}
+                        onChange={() => {
+                          setSelectedCategories((prev) =>
+                            prev.includes(cat)
+                              ? prev.filter((c) => c !== cat)
+                              : [...prev, cat]
+                          );
+                        }}
+                      />
+                      <span className={`text-sm font-semibold transition-colors ${isSelected ? "text-[#021137]" : "text-[#444]"}`}>
+                        {cat}
+                      </span>
+                      <span className="text-[#B0B0B0] text-xs ml-auto">
+                        ({getCategoryCount(cat)})
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
 
@@ -804,29 +819,38 @@ export default function CollectionsClient({ initialProducts = [], initialFilters
                 Sleeves
               </div>
               <div className="flex flex-col gap-2">
-                {sleeves.map((sleeve) => (
-                  <label
-                    key={sleeve}
-                    className="flex items-center gap-2 text-[#021137] text-sm cursor-pointer hover:text-blue-800 transition-colors"
-                  >
-                    <input
-                      type="checkbox"
-                      className="accent-[#021137] filter-checkbox"
-                      checked={selectedSleeves.includes(sleeve)}
-                      onChange={() => {
-                        setSelectedSleeves((prev) =>
-                          prev.includes(sleeve)
-                            ? prev.filter((s) => s !== sleeve)
-                            : [...prev, sleeve]
-                        );
+                {sleeves.map((sleeve) => {
+                  const isSelected = selectedSleeves.includes(sleeve);
+                  return (
+                    <label
+                      key={sleeve}
+                      className="flex items-center gap-2 cursor-pointer rounded-md px-2 py-1.5 transition-all duration-150"
+                      style={{
+                        border: isSelected ? "1.5px solid #021137" : "1.5px solid transparent",
+                        background: isSelected ? "#f0f4ff" : "transparent",
                       }}
-                    />
-                    {sleeve}{" "}
-                    <span className="text-[#B0B0B0]">
-                      ({getSleeveCount(sleeve)})
-                    </span>
-                  </label>
-                ))}
+                    >
+                      <input
+                        type="checkbox"
+                        className="accent-[#021137] filter-checkbox"
+                        checked={isSelected}
+                        onChange={() => {
+                          setSelectedSleeves((prev) =>
+                            prev.includes(sleeve)
+                              ? prev.filter((s) => s !== sleeve)
+                              : [...prev, sleeve]
+                          );
+                        }}
+                      />
+                      <span className={`text-sm transition-colors ${isSelected ? "text-[#021137] font-semibold" : "text-[#444]"}`}>
+                        {sleeve}
+                      </span>
+                      <span className="text-[#B0B0B0] text-xs ml-auto">
+                        ({getSleeveCount(sleeve)})
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
 
@@ -836,29 +860,38 @@ export default function CollectionsClient({ initialProducts = [], initialFilters
                 Status
               </div>
               <div className="flex flex-col gap-2">
-                {statuses.map((status) => (
-                  <label
-                    key={status}
-                    className="flex items-center gap-2 text-[#021137] text-sm cursor-pointer hover:text-blue-800 transition-colors"
-                  >
-                    <input
-                      type="checkbox"
-                      className="accent-[#021137] filter-checkbox"
-                      checked={selectedStatuses.includes(status)}
-                      onChange={() => {
-                        setSelectedStatuses((prev) =>
-                          prev.includes(status)
-                            ? prev.filter((s) => s !== status)
-                            : [...prev, status]
-                        );
+                {statuses.map((status) => {
+                  const isSelected = selectedStatuses.includes(status);
+                  return (
+                    <label
+                      key={status}
+                      className="flex items-center gap-2 cursor-pointer rounded-md px-2 py-1.5 transition-all duration-150"
+                      style={{
+                        border: isSelected ? "1.5px solid #021137" : "1.5px solid transparent",
+                        background: isSelected ? "#f0f4ff" : "transparent",
                       }}
-                    />
-                    {status}{" "}
-                    <span className="text-[#B0B0B0]">
-                      ({getStatusCount(status)})
-                    </span>
-                  </label>
-                ))}
+                    >
+                      <input
+                        type="checkbox"
+                        className="accent-[#021137] filter-checkbox"
+                        checked={isSelected}
+                        onChange={() => {
+                          setSelectedStatuses((prev) =>
+                            prev.includes(status)
+                              ? prev.filter((s) => s !== status)
+                              : [...prev, status]
+                          );
+                        }}
+                      />
+                      <span className={`text-sm transition-colors ${isSelected ? "text-[#021137] font-semibold" : "text-[#444]"}`}>
+                        {status}
+                      </span>
+                      <span className="text-[#B0B0B0] text-xs ml-auto">
+                        ({getStatusCount(status)})
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           </aside>
@@ -1010,7 +1043,26 @@ export default function CollectionsClient({ initialProducts = [], initialFilters
             )}
 
             {/* Product Grid */}
-            {filteredProducts.length === 0 ? (
+            {!isPageLoaded ? (
+              // Show skeleton cards until client has hydrated + processed filters
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 px-3 md:gap-5 md:px-0 w-full max-w-full">
+                {[...Array(12)].map((_, i) => (
+                  <div key={i} className="flex flex-col rounded-[12px] md:rounded-[16px] border border-gray-200 bg-white overflow-hidden w-full">
+                    <div
+                      className="w-full h-[200px] md:h-[320px] bg-gray-200 rounded-t-[12px] md:rounded-t-[16px]"
+                      style={{ backgroundImage: "linear-gradient(90deg,#e5e7eb 25%,#f3f4f6 50%,#e5e7eb 75%)", backgroundSize: "200% 100%", animation: "shimmer 1.4s infinite" }}
+                    />
+                    <div className="flex flex-col px-2 pt-1 pb-2 gap-1.5 md:px-4 md:pt-2 md:pb-3 md:gap-2 min-h-[80px] md:min-h-[120px]">
+                      {["w-12 md:w-20","w-full","w-3/4","w-16"].map((w, j) => (
+                        <div key={j} className={`h-3 md:h-4 bg-gray-200 rounded ${w}`}
+                          style={{ backgroundImage: "linear-gradient(90deg,#e5e7eb 25%,#f3f4f6 50%,#e5e7eb 75%)", backgroundSize: "200% 100%", animation: "shimmer 1.4s infinite" }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : filteredProducts.length === 0 ? (
               <div className="text-center py-20">
                 <p className="text-[#021137] text-lg mb-4">
                   No products found matching your filters.

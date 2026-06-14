@@ -22,6 +22,108 @@ const montserrat = Montserrat({
   weight: ["400", "500", "600", "700"],
 });
 
+// Skeleton shimmer box — used throughout loading state
+function SkeletonBox({ className = "" }) {
+  return (
+    <div
+      className={`bg-gray-200 rounded ${className}`}
+      style={{
+        backgroundImage: "linear-gradient(90deg,#e5e7eb 25%,#f3f4f6 50%,#e5e7eb 75%)",
+        backgroundSize: "200% 100%",
+        animation: "shimmer 1.4s infinite",
+      }}
+    />
+  );
+}
+
+// Full-page product skeleton — mirrors the real product page layout exactly
+function ProductPageSkeleton() {
+  return (
+    <div className={montserrat.className}>
+      <style>{`@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}`}</style>
+      <SolidHeader />
+      <div className="bg-[#F8F8F8] min-h-screen flex justify-center items-start py-6 sm:py-8 xl:py-12">
+        <div className="flex flex-col xl:flex-row gap-8 xl:gap-14 w-full mx-auto px-4 sm:px-6 md:px-8 max-w-[1400px]">
+
+          {/* Left: image skeleton */}
+          <div className="flex flex-col items-center gap-4 w-full xl:w-auto">
+            <SkeletonBox className="w-full xl:w-[560px] h-[340px] sm:h-[420px] xl:h-[630px] rounded-[14px] xl:rounded-[20px]" />
+            {/* Thumbnail row */}
+            <div className="flex gap-3 w-full xl:w-auto">
+              {[...Array(3)].map((_, i) => (
+                <SkeletonBox key={i} className="w-[110px] h-[120px] sm:w-[120px] sm:h-[140px] xl:w-[170px] xl:h-[200px] rounded-[8px] xl:rounded-[10px]" />
+              ))}
+            </div>
+          </div>
+
+          {/* Right: product info skeleton */}
+          <div className="flex flex-col gap-6 flex-1 max-w-full xl:max-w-[800px]">
+            {/* Title */}
+            <div className="flex flex-col gap-3">
+              <SkeletonBox className="h-9 w-3/4" />
+              <SkeletonBox className="h-5 w-1/2" />
+              <div className="flex items-center justify-between mt-1">
+                <SkeletonBox className="h-4 w-36" />
+                <SkeletonBox className="h-6 w-20 rounded-full" />
+              </div>
+            </div>
+
+            {/* Size rows skeleton */}
+            <div className="flex flex-col w-full gap-0">
+              {[...Array(6)].map((_, i) => (
+                <div key={i}>
+                  <div className="flex items-center w-full h-[60px] px-2 gap-4">
+                    <SkeletonBox className="w-[45px] h-[43px] rounded-[6px]" />
+                    <div className="flex flex-col gap-1.5 w-[160px]">
+                      <SkeletonBox className="h-3 w-24" />
+                      <SkeletonBox className="h-3 w-16" />
+                    </div>
+                    <div className="flex items-center gap-3 ml-auto">
+                      <SkeletonBox className="w-10 h-10 rounded-full" />
+                      <SkeletonBox className="w-8 h-5" />
+                      <SkeletonBox className="w-10 h-10 rounded-full" />
+                    </div>
+                    <SkeletonBox className="w-20 h-5 ml-4" />
+                  </div>
+                  {i < 5 && <div className="w-full h-px bg-gray-200" />}
+                </div>
+              ))}
+            </div>
+
+            {/* Total bar skeleton */}
+            <SkeletonBox className="w-full h-[60px] rounded-[14px]" />
+
+            {/* Available colors skeleton */}
+            <div className="bg-white rounded-[14px] p-6 flex flex-col gap-4">
+              <SkeletonBox className="h-5 w-36" />
+              <div className="flex gap-3 flex-wrap">
+                {[...Array(4)].map((_, i) => (
+                  <SkeletonBox key={i} className="w-24 h-28 sm:w-28 sm:h-32 xl:w-32 xl:h-36 rounded-lg" />
+                ))}
+              </div>
+            </div>
+
+            {/* Specs skeleton */}
+            <div className="bg-white rounded-[14px] p-6 flex flex-col gap-3">
+              <SkeletonBox className="h-5 w-44 mb-2" />
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <SkeletonBox className="w-6 h-6 rounded-full flex-shrink-0" />
+                  <SkeletonBox className="h-4 flex-1" />
+                </div>
+              ))}
+            </div>
+
+            {/* Add to cart button skeleton */}
+            <SkeletonBox className="w-full h-[60px] rounded-[14px]" />
+          </div>
+        </div>
+      </div>
+      <Footer />
+    </div>
+  );
+}
+
 export default function ProductPage() {
   const { productId } = useParams();
   const router = useRouter();
@@ -227,18 +329,7 @@ export default function ProductPage() {
   }, []);
 
   if (loading || !product) {
-    return (
-      <div className={montserrat.className}>
-        <SolidHeader />
-        <div className="min-h-screen flex items-center justify-center bg-[#F8F8F8]">
-          <div className="flex flex-col items-center">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#021137] mb-4"></div>
-            <p className="text-[#021137] text-sm">Loading product...</p>
-          </div>
-        </div>
-        <Footer />
-      </div>
-    );
+    return <ProductPageSkeleton />;
   }
 
   const totalUnits = counts.reduce((a, b) => a + b, 0);
@@ -626,76 +717,70 @@ export default function ProductPage() {
                 Available Colors
               </h2>
 
-              {loadingRelated ? (
-                <div className="flex items-center gap-2">
-                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-[#021137]"></div>
-                  <span className="text-sm text-[#696969]">
-                    Loading colors...
-                  </span>
+              {/* Current product swatch — always show */}
+              <div className="flex gap-3 sm:gap-4 xl:gap-4 flex-wrap">
+                <div className="flex flex-col items-center gap-1 sm:gap-2">
+                  <div
+                    className="w-24 h-28 sm:w-28 sm:h-32 xl:w-32 xl:h-36 rounded-lg cursor-pointer overflow-hidden border-2 border-[#021137] transform transition-transform duration-300 ease-out will-change-transform"
+                    style={{
+                      backgroundImage: `url('${product.image}')`,
+                      backgroundPosition: "center center",
+                      backgroundSize: "cover",
+                    }}
+                    aria-label="Current product"
+                  />
                 </div>
-              ) : (
-                <div className="flex gap-3 sm:gap-4 xl:gap-4 flex-wrap">
-                  <div className="flex flex-col items-center gap-1 sm:gap-2">
-                    <div
-                      className="w-24 h-28 sm:w-28 sm:h-32 xl:w-32 xl:h-36 rounded-lg cursor-pointer overflow-hidden border-2 border-[#021137] transform transition-transform duration-300 ease-out will-change-transform"
-                      style={{
-                        backgroundImage: `url('${product.image}')`,
-                        backgroundPosition: "center center",
-                        backgroundSize: "cover",
-                      }}
-                      aria-label="Current product"
-                    />
-                  </div>
 
-                  {availableColors.map((colorProduct, idx) => {
-                    const colorImageUrl = colorProduct.image || `/api/images/${colorProduct.itemCode || colorProduct.id}`;
-                    return (
-                      <div
-                        key={`${colorProduct.id || colorProduct.itemCode}-${idx}`}
-                        className="flex flex-col items-center gap-1 sm:gap-2"
-                      >
+                {/* Color variants — show skeleton placeholders while loading */}
+                {loadingRelated
+                  ? [...Array(3)].map((_, i) => (
+                      <div key={i} className="w-24 h-28 sm:w-28 sm:h-32 xl:w-32 xl:h-36 rounded-lg bg-gray-200" style={{ backgroundImage: "linear-gradient(90deg,#e5e7eb 25%,#f3f4f6 50%,#e5e7eb 75%)", backgroundSize: "200% 100%", animation: "shimmer 1.4s infinite" }} />
+                    ))
+                  : availableColors.map((colorProduct, idx) => {
+                      const colorImageUrl = colorProduct.image || `/api/images/${colorProduct.itemCode || colorProduct.id}`;
+                      return (
                         <div
-                          className="w-24 h-28 sm:w-28 sm:h-32 xl:w-32 xl:h-36 rounded-lg cursor-pointer overflow-hidden border-2 border-[#E5E5E5] transform transition-all duration-300 ease-out hover:border-[#021137] hover:shadow-lg hover:scale-105 will-change-transform bg-gray-100"
-                          style={{
-                            backgroundImage: `url('${colorImageUrl}')`,
-                            backgroundPosition: "center center",
-                            backgroundSize: "cover",
-                          }}
-                          onClick={() => handleColorProductClick(colorProduct)}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter")
-                              handleColorProductClick(colorProduct);
-                          }}
-                          aria-label={`Switch to ${
-                            colorProduct.title || colorProduct.website
-                          }`}
+                          key={`${colorProduct.id || colorProduct.itemCode}-${idx}`}
+                          className="flex flex-col items-center gap-1 sm:gap-2"
                         >
-                          <img
-                            src={colorImageUrl}
-                            alt={colorProduct.title || colorProduct.item_name || "Color variant"}
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              const fallbackUrl = `/api/images/${colorProduct.itemCode || colorProduct.id}`;
-                              if (e.target.src !== fallbackUrl) {
-                                e.target.src = fallbackUrl;
-                                e.target.parentElement.style.backgroundImage = `url('${fallbackUrl}')`;
-                              }
+                          <div
+                            className="w-24 h-28 sm:w-28 sm:h-32 xl:w-32 xl:h-36 rounded-lg cursor-pointer overflow-hidden border-2 border-[#E5E5E5] transform transition-all duration-300 ease-out hover:border-[#021137] hover:shadow-lg hover:scale-105 will-change-transform bg-gray-100"
+                            style={{
+                              backgroundImage: `url('${colorImageUrl}')`,
+                              backgroundPosition: "center center",
+                              backgroundSize: "cover",
                             }}
-                          />
+                            onClick={() => handleColorProductClick(colorProduct)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") handleColorProductClick(colorProduct);
+                            }}
+                            aria-label={`Switch to ${colorProduct.title || colorProduct.website}`}
+                          >
+                            <img
+                              src={colorImageUrl}
+                              alt={colorProduct.title || colorProduct.item_name || "Color variant"}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                const fallbackUrl = `/api/images/${colorProduct.itemCode || colorProduct.id}`;
+                                if (e.target.src !== fallbackUrl) {
+                                  e.target.src = fallbackUrl;
+                                  e.target.parentElement.style.backgroundImage = `url('${fallbackUrl}')`;
+                                }
+                              }}
+                            />
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
 
-                  {availableColors.length === 0 && !loadingRelated && (
-                    <div className="text-[#696969] text-sm">
-                      No other colors available for this style
-                    </div>
-                  )}
-                </div>
-              )}
+                {availableColors.length === 0 && !loadingRelated && (
+                  <div className="text-[#696969] text-sm">
+                    No other colors available for this style
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Product Specifications */}

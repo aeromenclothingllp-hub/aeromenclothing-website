@@ -1,7 +1,7 @@
 "use client";
 import GradientHeader from "@/components/shared/GradientHeader";
 import Footer from "@/components/shared/Footer";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import Services from "@/components/user/home/services";
 import Testimonials from "@/components/user/home/testimonials";
 import Collections from "@/components/user/home/collections";
@@ -20,6 +20,12 @@ const HomeClient = () => {
     // Trigger page load animation after first paint
     const timer = setTimeout(() => setIsPageLoaded(true), 100);
     return () => clearTimeout(timer);
+  }, []);
+
+  // Ensure page always starts at the top — prevents scroll-restoration
+  // from landing mid-page after a hard reload.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
   }, []);
 
   const fadeClass = (delay = "") =>
