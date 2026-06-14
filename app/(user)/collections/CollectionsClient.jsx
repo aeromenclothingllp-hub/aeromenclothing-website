@@ -602,9 +602,9 @@ export default function CollectionsClient({ initialProducts = [], initialFilters
       {/* Mobile Filter Modal/Drawer */}
       {mobileFilterOpen && (
         <div className="fixed inset-0 z-50 flex items-end md:hidden">
-          {/* Overlay */}
+          {/* Backdrop — frosted glass blur instead of solid black */}
           <div
-            className="absolute inset-0 bg-black bg-opacity-40"
+            className="absolute inset-0 bg-black/30 backdrop-blur-sm"
             onClick={() => setMobileFilterOpen(false)}
           />
           {/* Drawer */}
@@ -1426,26 +1426,38 @@ function MobileFilters({
           Category
         </div>
         <div className="flex flex-wrap gap-2">
-          {categories.map((cat) => (
-            <label
-              key={cat}
-              className="flex items-center gap-2 text-[#021137] text-sm font-semibold cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                className="accent-[#021137]"
-                checked={selectedCategories.includes(cat)}
-                onChange={() => {
-                  setSelectedCategories((prev) =>
-                    prev.includes(cat)
-                      ? prev.filter((c) => c !== cat)
-                      : [...prev, cat]
-                  );
+          {categories.map((cat) => {
+            const isSelected = selectedCategories.includes(cat);
+            return (
+              <label
+                key={cat}
+                className="flex items-center gap-1.5 cursor-pointer rounded-md px-2 py-1.5 transition-all duration-150"
+                style={{
+                  border: isSelected ? "1.5px solid #021137" : "1.5px solid transparent",
+                  background: isSelected ? "#f0f4ff" : "transparent",
                 }}
-              />
-              {cat}
-            </label>
-          ))}
+              >
+                <input
+                  type="checkbox"
+                  className="accent-[#021137]"
+                  checked={isSelected}
+                  onChange={() => {
+                    setSelectedCategories((prev) =>
+                      prev.includes(cat)
+                        ? prev.filter((c) => c !== cat)
+                        : [...prev, cat]
+                    );
+                  }}
+                />
+                <span className={`text-sm font-semibold ${isSelected ? "text-[#021137]" : "text-[#333]"}`}>
+                  {cat}
+                </span>
+                <span className="text-[#B0B0B0] text-xs">
+                  ({getCategoryCount(cat)})
+                </span>
+              </label>
+            );
+          })}
         </div>
       </div>
 
@@ -1492,27 +1504,39 @@ function MobileFilters({
         <div className="mb-3 text-base font-semibold text-[#021137]">
           Sleeves
         </div>
-        <div className="flex flex-col gap-2">
-          {sleeves.map((sleeve) => (
-            <label
-              key={sleeve}
-              className="flex items-center gap-2 text-[#021137] text-sm cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                className="accent-[#021137]"
-                checked={selectedSleeves.includes(sleeve)}
-                onChange={() => {
-                  setSelectedSleeves((prev) =>
-                    prev.includes(sleeve)
-                      ? prev.filter((s) => s !== sleeve)
-                      : [...prev, sleeve]
-                  );
+        <div className="flex flex-col gap-1">
+          {sleeves.map((sleeve) => {
+            const isSelected = selectedSleeves.includes(sleeve);
+            return (
+              <label
+                key={sleeve}
+                className="flex items-center gap-1.5 cursor-pointer rounded-md px-2 py-1.5 transition-all duration-150"
+                style={{
+                  border: isSelected ? "1.5px solid #021137" : "1.5px solid transparent",
+                  background: isSelected ? "#f0f4ff" : "transparent",
                 }}
-              />
-              {sleeve}
-            </label>
-          ))}
+              >
+                <input
+                  type="checkbox"
+                  className="accent-[#021137]"
+                  checked={isSelected}
+                  onChange={() => {
+                    setSelectedSleeves((prev) =>
+                      prev.includes(sleeve)
+                        ? prev.filter((s) => s !== sleeve)
+                        : [...prev, sleeve]
+                    );
+                  }}
+                />
+                <span className={`text-sm ${isSelected ? "text-[#021137] font-semibold" : "text-[#333]"}`}>
+                  {sleeve}
+                </span>
+                <span className="text-[#B0B0B0] text-xs ml-auto">
+                  ({getSleeveCount(sleeve)})
+                </span>
+              </label>
+            );
+          })}
         </div>
       </div>
 
@@ -1521,30 +1545,39 @@ function MobileFilters({
         <div className="mb-3 text-base font-semibold text-[#021137]">
           Status
         </div>
-        <div className="flex flex-col gap-2">
-          {statuses.map((status) => (
-            <label
-              key={status}
-              className="flex items-center gap-2 text-[#021137] text-sm cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                className="accent-[#021137]"
-                checked={selectedStatuses.includes(status)}
-                onChange={() => {
-                  setSelectedStatuses((prev) =>
-                    prev.includes(status)
-                      ? prev.filter((s) => s !== status)
-                      : [...prev, status]
-                  );
+        <div className="flex flex-col gap-1">
+          {statuses.map((status) => {
+            const isSelected = selectedStatuses.includes(status);
+            return (
+              <label
+                key={status}
+                className="flex items-center gap-1.5 cursor-pointer rounded-md px-2 py-1.5 transition-all duration-150"
+                style={{
+                  border: isSelected ? "1.5px solid #021137" : "1.5px solid transparent",
+                  background: isSelected ? "#f0f4ff" : "transparent",
                 }}
-              />
-              {status}{" "}
-              <span className="text-[#B0B0B0]">
-                ({getStatusCount(status)})
-              </span>
-            </label>
-          ))}
+              >
+                <input
+                  type="checkbox"
+                  className="accent-[#021137]"
+                  checked={isSelected}
+                  onChange={() => {
+                    setSelectedStatuses((prev) =>
+                      prev.includes(status)
+                        ? prev.filter((s) => s !== status)
+                        : [...prev, status]
+                    );
+                  }}
+                />
+                <span className={`text-sm ${isSelected ? "text-[#021137] font-semibold" : "text-[#333]"}`}>
+                  {status}
+                </span>
+                <span className="text-[#B0B0B0] text-xs ml-auto">
+                  ({getStatusCount(status)})
+                </span>
+              </label>
+            );
+          })}
         </div>
       </div>
 

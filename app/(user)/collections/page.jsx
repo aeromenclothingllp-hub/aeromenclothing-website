@@ -3,6 +3,7 @@ import CollectionsClient from "./CollectionsClient";
 import SolidHeader from "@/components/shared/SolidHeader";
 import HeroSection from "@/components/user/collections/hero-section";
 import Footer from "@/components/shared/Footer";
+import { getAllProductsDirect, buildFilterMetadata } from "@/lib/getProducts";
 
 export const metadata = {
   title: "Shirt Collections - Bulk Formal, Casual & Custom Shirts",
@@ -86,29 +87,24 @@ function CollectionsLoading() {
   );
 }
 
-// Server Component - fetches data on the server before sending HTML
+// Server Component — reads directly from Redis (no HTTP hop)
 export default async function CollectionsPage() {
   let products = [];
   let filters = {};
   let error = null;
 
   try {
-    // Fetch products on the server - skip Next.js cache (uses Redis caching on API)
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || (process.env.VERCEL_URL 
-      ? `https://${process.env.VERCEL_URL}` 
-      : 'http://localhost:3000');
-    
-    const response = await fetch(`${baseUrl}/api/products`, {
-      cache: 'no-store', // Skip Next.js cache - data is already cached in Redis
-    });
+    const raw = await getAllProductsDirect();
+    filters = buildFilterMetadata(raw);
 
-    if (!response.ok) {
-      throw new Error(`Failed to fetch products: ${response.status}`);
-    }
-
-    const data = await response.json();
-    products = data.products || [];
-    filters = data.filters || {};
+    // Strip to only the fields the collection grid needs —
+    // removes searchKeywords, barcode, isNew, company, fabric, images[]
+    // which are only needed on the product detail page.
+    products = raw.map(({ id, itemCode, itemName, name, title, website,
+      price, category, sleeve, sizes, status, image }) => ({
+      id, itemCode, itemName, name, title, website,
+      price, category, sleeve, sizes, status, image,
+    }));
   } catch (err) {
     console.error("Error fetching products on server:", err);
     error = err.message;

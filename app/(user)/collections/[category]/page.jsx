@@ -1,4 +1,5 @@
 import CategoryClient from "./CategoryClient";
+import { getProductsByCategory, buildFilterMetadata } from "@/lib/getProducts";
 
 const categoryMap = {
   checks: "Checked Shirts",
@@ -7,39 +8,30 @@ const categoryMap = {
   plains: "Plain Shirts",
 };
 
-// Server Component - fetches data at request time for SSR
+// Server Component — reads directly from Redis (no HTTP hop)
 export default async function CategoryCollectionsPage({ params }) {
   const resolvedParams = await params;
   const categoryParam = resolvedParams.category?.toLowerCase() || "";
   const categoryLabel = categoryMap[categoryParam] || categoryParam;
   const backendCategory = categoryParam === "plains" ? "Plain Shirts" : categoryLabel;
 
-  // Fetch products on the server
   let products = [];
   let filters = {};
 
   try {
-    // Use absolute URL for server-side fetch
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 
-                    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 
-                    'http://localhost:3000');
-    
-    const queryParams = new URLSearchParams({ category: backendCategory });
-    const res = await fetch(`${baseUrl}/api/products?${queryParams.toString()}`, {
-      cache: 'no-store', // Always get fresh from Redis cache
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-      products = data.products || [];
-      filters = data.filters || {};
-    }
+    const raw = await getProductsByCategory(backendCategory);
+    filters = buildFilterMetadata(raw);
+    products = raw.map(({ id, itemCode, itemName, name, title, website,
+      price, category, sleeve, sizes, status, image }) => ({
+      id, itemCode, itemName, name, title, website,
+      price, category, sleeve, sizes, status, image,
+    }));
   } catch (error) {
     console.error("SSR: Error fetching category products:", error);
   }
 
   return (
-    <CategoryClient 
+    <CategoryClient
       initialProducts={products}
       initialFilters={filters}
       categoryLabel={categoryLabel}
@@ -48,15 +40,15 @@ export default async function CategoryCollectionsPage({ params }) {
   );
 }
 
-// Generate static params for common categories (optional optimization)
+// Pre-render known categories at build time
 export function generateStaticParams() {
   return [
-    { category: 'checks' },
-    { category: 'prints' },
-    { category: 'stripes' },
-    { category: 'plains' },
+    { category: "checks" },
+    { category: "prints" },
+    { category: "stripes" },
+    { category: "plains" },
   ];
 }
 
-// Enable dynamic rendering for real-time data
-export const dynamic = 'force-dynamic';
+// ISR: re-render at most once every 5 minutes (matches Redis cache TTL)
+export const revalidate = 300;
