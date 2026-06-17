@@ -6,6 +6,7 @@ import QuickEnquiry from "@/components/shared/QuickEnquiry";
 import { FaCamera, FaCheckCircle, FaTimesCircle, FaExclamationTriangle } from "react-icons/fa";
 import { useRouter } from "next/navigation";
 import Quagga from "@ericblade/quagga2";
+import { playScanSuccessFeedback } from "@/lib/scanFeedback";
 
 // Precompiled patterns for faster validation
 const INVALID_PATTERNS = new Set([
@@ -150,6 +151,7 @@ export default function UserScanPage() {
       }
 
       // Product found - immediate redirect
+      playScanSuccessFeedback();
       setScanLocked(true);
       setScanStatus("Product found!");
       setLastScannedCode(`${code} - Redirecting...`);

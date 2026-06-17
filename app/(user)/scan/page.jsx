@@ -9,6 +9,7 @@ import { useCart } from "@/components/shared/CartContext";
 
 // Using Quagga2 instead of Quagga
 import Quagga from "@ericblade/quagga2";
+import { playScanSuccessFeedback } from "@/lib/scanFeedback";
 
 const SIZES = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"];
 
@@ -548,6 +549,7 @@ export default function ScanPage() {
       }
 
       // Add to scanned items immediately
+      playScanSuccessFeedback();
       setScanStatus("Added to list!");
       setLastScannedCode(
         validation.product.item_name ||
